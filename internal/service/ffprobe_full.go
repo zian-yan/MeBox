@@ -45,7 +45,13 @@ type ProbeStream struct {
 	BitDepth       int    `json:"bit_depth,omitempty"`
 	ColorTransfer  string `json:"color_transfer,omitempty"`
 	ColorPrimaries string `json:"color_primaries,omitempty"`
+	ColorSpace     string `json:"color_space,omitempty"`
 	HDRFormat      string `json:"hdr_format,omitempty"`
+	VideoRange     string `json:"video_range,omitempty"`
+	Level          int    `json:"level,omitempty"`
+	RefFrames      int    `json:"ref_frames,omitempty"`
+	AspectRatio    string `json:"aspect_ratio,omitempty"`
+	SampleAspectRatio string `json:"sample_aspect_ratio,omitempty"`
 }
 
 // ProbeChapter 是一个内嵌章节区间。
@@ -215,6 +221,10 @@ type rawFullProbe struct {
 		ColorTransfer    string      `json:"color_transfer"`
 		ColorPrimaries   string      `json:"color_primaries"`
 		ColorSpace       string      `json:"color_space"`
+		Level            probeNumber `json:"level"`
+		Refs             probeNumber `json:"refs"`
+		SampleAspectRatio string     `json:"sample_aspect_ratio"`
+		DisplayAspectRatio string    `json:"display_aspect_ratio"`
 		SideDataList     []probeSideData `json:"side_data_list"`
 		Tags          struct {
 			Language string `json:"language"`
@@ -261,10 +271,14 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 			FrameRate:     normalizeFrameRate(s.AvgFrameRate),
 			Channels:      s.Channels,
 			ChannelLayout: s.ChannelLayout,
-			SampleRate:    s.SampleRate.int(),
-			BitRate:       s.BitRate.int64(),
-			Default:       s.Disposition.Default != 0,
-			Forced:        s.Disposition.Forced != 0,
+			SampleRate:        s.SampleRate.int(),
+			BitRate:           s.BitRate.int64(),
+			Default:           s.Disposition.Default != 0,
+			Forced:            s.Disposition.Forced != 0,
+			Level:             s.Level.int(),
+			RefFrames:         s.Refs.int(),
+			SampleAspectRatio: strings.TrimSpace(s.SampleAspectRatio),
+			AspectRatio:       firstNonEmpty(strings.TrimSpace(s.DisplayAspectRatio), aspectRatio(s.Width, s.Height)),
 		}
 		if stream.Type == "video" {
 			stream.BitDepth = s.BitsPerRawSample.int()
@@ -273,7 +287,9 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 			}
 			stream.ColorTransfer = strings.TrimSpace(s.ColorTransfer)
 			stream.ColorPrimaries = strings.TrimSpace(s.ColorPrimaries)
+			stream.ColorSpace = strings.TrimSpace(s.ColorSpace)
 			stream.HDRFormat = detectHDRFormat(stream.ColorTransfer, stream.ColorPrimaries, s.SideDataList)
+			stream.VideoRange = videoRangeForHDR(stream.HDRFormat)
 		}
 		result.Streams = append(result.Streams, stream)
 	}
@@ -292,6 +308,25 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 // 只做展示与直通判断，不参与转码决策。
 type probeSideData struct {
 	SideDataType string `json:"side_data_type"`
+}
+
+// aspectRatio 用最大公约数得到 480:181 这类显示比例。
+func aspectRatio(width, height int) string {
+	if width <= 0 || height <= 0 {
+		return ""
+	}
+	g := gcdInt(width, height)
+	return fmt.Sprintf("%d:%d", width/g, height/g)
+}
+
+func gcdInt(a, b int) int {
+	for b != 0 {
+		a, b = b, a%b
+	}
+	if a < 0 {
+		return -a
+	}
+	return a
 }
 
 func detectHDRFormat(transfer, primaries string, sideData []probeSideData) string {

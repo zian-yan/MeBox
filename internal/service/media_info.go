@@ -43,7 +43,15 @@ type MediaInfoTrack struct {
 	PixFmt        string `json:"pix_fmt,omitempty"`
 	FrameRate     string `json:"frame_rate,omitempty"`
 	HDRFormat     string `json:"hdr_format,omitempty"`
+	VideoRange    string `json:"video_range,omitempty"`
 	BitDepth      int    `json:"bit_depth,omitempty"`
+	Level         int    `json:"level,omitempty"`
+	RefFrames     int    `json:"ref_frames,omitempty"`
+	AspectRatio   string `json:"aspect_ratio,omitempty"`
+	SampleAspectRatio string `json:"sample_aspect_ratio,omitempty"`
+	ColorSpace    string `json:"color_space,omitempty"`
+	ColorPrimaries string `json:"color_primaries,omitempty"`
+	ColorTransfer string `json:"color_transfer,omitempty"`
 	Width         int    `json:"width,omitempty"`
 	Height        int    `json:"height,omitempty"`
 	BitRate       int64  `json:"bit_rate,omitempty"`
@@ -195,7 +203,15 @@ func mediaInfoTrackFromProbe(stream ProbeStream) MediaInfoTrack {
 		PixFmt:        stream.PixFmt,
 		FrameRate:     stream.FrameRate,
 		HDRFormat:     stream.HDRFormat,
+		VideoRange:    stream.VideoRange,
 		BitDepth:      stream.BitDepth,
+		Level:         stream.Level,
+		RefFrames:     stream.RefFrames,
+		AspectRatio:   stream.AspectRatio,
+		SampleAspectRatio: stream.SampleAspectRatio,
+		ColorSpace:    stream.ColorSpace,
+		ColorPrimaries: stream.ColorPrimaries,
+		ColorTransfer: stream.ColorTransfer,
 		Width:         stream.Width,
 		Height:        stream.Height,
 		BitRate:       stream.BitRate,

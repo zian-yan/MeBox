@@ -529,6 +529,10 @@ func mediaProbeInputKind(m *model.Media) string {
 // 本地文件用路径 + 大小 + 修改时间；STRM / 云盘没有本地文件，用固化的播放目标，
 // 且绝不能用解析后的直链（每次签名都不同，缓存会永远失效）。整体做哈希：
 // 既固定长度，也不把路径或 pickcode 再抄一份进数据库。
+// mediaProbeSchemaVersion 参与签名：新增探测字段后 bump 一次，旧 payload
+// 会在下一次播放时自动重探，而不是一直显示“—”。
+const mediaProbeSchemaVersion = "v2"
+
 func mediaProbeSignature(m *model.Media) string {
 	if m == nil {
 		return ""
@@ -539,11 +543,11 @@ func mediaProbeSignature(m *model.Media) string {
 		if target == "" {
 			target = strings.TrimSpace(m.Path)
 		}
-		base = "strm|" + target
+		base = mediaProbeSchemaVersion + "|strm|" + target
 	} else if info, err := os.Stat(m.Path); err == nil {
-		base = fmt.Sprintf("local|%s|%d|%d", m.Path, info.Size(), info.ModTime().Unix())
+		base = fmt.Sprintf("%s|local|%s|%d|%d", mediaProbeSchemaVersion, m.Path, info.Size(), info.ModTime().Unix())
 	} else {
-		base = "local|" + m.Path
+		base = mediaProbeSchemaVersion + "|local|" + m.Path
 	}
 	sum := sha256.Sum256([]byte(base))
 	return hex.EncodeToString(sum[:16])

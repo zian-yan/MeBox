@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/truewhile/MeBox/internal/model"
@@ -246,44 +247,61 @@ func embyStreamFromProbe(stream ProbeStream) map[string]any {
 	codec := strings.ToLower(strings.TrimSpace(stream.Codec))
 	switch strings.ToLower(strings.TrimSpace(stream.Type)) {
 	case "video":
-		title := fmt.Sprintf("%dx%d %s", stream.Width, stream.Height, codec)
-		if stream.HDRFormat != "" {
-			title += " " + strings.ToUpper(stream.HDRFormat)
+		title := strings.TrimSpace(stream.Title)
+		if title == "" {
+			title = fmt.Sprintf("%dx%d %s", stream.Width, stream.Height, codec)
+			if stream.HDRFormat != "" {
+				title += " " + strings.ToUpper(stream.HDRFormat)
+			}
 		}
 		return map[string]any{
-			"Codec":          codec,
-			"Type":           "Video",
-			"Index":          stream.Index,
-			"Width":          stream.Width,
-			"Height":         stream.Height,
-			"BitRate":        stream.BitRate,
-			"Profile":        stream.Profile,
-			"BitDepth":       stream.BitDepth,
-			"ColorTransfer":  stream.ColorTransfer,
-			"ColorPrimaries": stream.ColorPrimaries,
-			"VideoRange":     videoRangeForHDR(stream.HDRFormat),
-			"IsDefault":      stream.Default,
-			"IsForced":       stream.Forced,
-			"IsExternal":     false,
-			"DisplayTitle":   title,
+			"Codec":             codec,
+			"Type":              "Video",
+			"Index":             stream.Index,
+			"Title":             stream.Title,
+			"Language":          strings.ToLower(strings.TrimSpace(stream.Language)),
+			"Width":             stream.Width,
+			"Height":            stream.Height,
+			"AspectRatio":       stream.AspectRatio,
+			"BitRate":           stream.BitRate,
+			"Profile":           stream.Profile,
+			"Level":             stream.Level,
+			"BitDepth":          stream.BitDepth,
+			"PixelFormat":       stream.PixFmt,
+			"RefFrames":         stream.RefFrames,
+			"ColorSpace":        stream.ColorSpace,
+			"ColorTransfer":     stream.ColorTransfer,
+			"ColorPrimaries":    stream.ColorPrimaries,
+			"VideoRange":        videoRangeForHDR(stream.HDRFormat),
+			"AverageFrameRate":  frameRateFloat(stream.FrameRate),
+			"RealFrameRate":     frameRateFloat(stream.FrameRate),
+			"IsDefault":         stream.Default,
+			"IsForced":          stream.Forced,
+			"IsExternal":        false,
+			"DisplayTitle":      title,
 		}
 	case "audio":
-		title := strings.ToUpper(codec)
-		if stream.Channels > 0 {
-			title = fmt.Sprintf("%s %dch", title, stream.Channels)
-		}
-		if layout := strings.TrimSpace(stream.ChannelLayout); layout != "" {
-			title += " " + layout
+		title := strings.TrimSpace(stream.Title)
+		if title == "" {
+			title = strings.ToUpper(codec)
+			if stream.Channels > 0 {
+				title = fmt.Sprintf("%s %dch", title, stream.Channels)
+			}
+			if layout := strings.TrimSpace(stream.ChannelLayout); layout != "" {
+				title += " " + layout
+			}
 		}
 		return map[string]any{
 			"Codec":         codec,
 			"Type":          "Audio",
 			"Index":         stream.Index,
+			"Title":         stream.Title,
 			"Language":      strings.ToLower(strings.TrimSpace(stream.Language)),
 			"Channels":      stream.Channels,
 			"ChannelLayout": stream.ChannelLayout,
 			"SampleRate":    stream.SampleRate,
 			"BitRate":       stream.BitRate,
+			"Profile":       stream.Profile,
 			"IsDefault":     stream.Default,
 			"IsForced":      stream.Forced,
 			"IsExternal":    false,
@@ -314,6 +332,14 @@ func videoRangeForHDR(hdr string) string {
 		return "HDR"
 	}
 	return "SDR"
+}
+
+func frameRateFloat(value string) float64 {
+	parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	if err != nil || parsed <= 0 {
+		return 0
+	}
+	return parsed
 }
 
 // appendSubtitleStreams discovers sideloaded external subtitle tracks next to

@@ -7,7 +7,15 @@ export interface MediaInfoTrack {
   pix_fmt?: string
   frame_rate?: string
   hdr_format?: string
+  video_range?: string
   bit_depth?: number
+  level?: number
+  ref_frames?: number
+  aspect_ratio?: string
+  sample_aspect_ratio?: string
+  color_space?: string
+  color_primaries?: string
+  color_transfer?: string
   width?: number
   height?: number
   bit_rate?: number

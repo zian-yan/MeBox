@@ -1,6 +1,6 @@
 import { Star } from 'lucide-react'
 
-import type { Media } from '../types'
+import type { Media, MediaInfoTrack } from '../types'
 
 type MediaDetailMetadataProps = {
   media: Media
@@ -86,7 +86,9 @@ export function MediaDetailOverview({ media }: MediaDetailMetadataProps) {
           剧情简介
         </h2>
         <p className="max-w-4xl whitespace-pre-line text-[15px] leading-7 text-[var(--app-subtle)]">
-          {media.overview?.trim() || '暂无简介信息。可在管理后台通过智能刮削或编辑元数据补充。'}
+          {media.overview?.trim() ||
+            media.series_overview?.trim() ||
+            '暂无简介信息。可在管理后台通过智能刮削或编辑元数据补充。'}
         </p>
       </section>
 
@@ -170,86 +172,104 @@ export function MediaDetailMediaInfo({ media }: MediaDetailMetadataProps) {
         </div>
       </section>
 
-      {info && info.video_tracks.length > 0 && (
-        <TrackSection
-          title="视频轨"
-          rows={info.video_tracks.map((track) => ({
-            key: `v-${track.index}`,
-            primary: track.codec?.toUpperCase() || '视频',
-            secondary: [
-              track.width && track.height ? `${track.width}×${track.height}` : null,
-              track.frame_rate ? `${track.frame_rate} fps` : null,
-              track.hdr_format ? track.hdr_format.toUpperCase() : null,
-              track.bit_depth ? `${track.bit_depth}-bit` : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          }))}
-        />
-      )}
-
-      {info && info.audio_tracks.length > 0 && (
-        <TrackSection
-          title="音频轨"
-          rows={info.audio_tracks.map((track) => ({
-            key: `a-${track.index}`,
-            primary: [track.codec?.toUpperCase(), track.channels ? `${track.channels}ch` : null]
-              .filter(Boolean)
-              .join(' '),
-            secondary: [track.language, track.title, track.channel_layout]
-              .filter(Boolean)
-              .join(' · '),
-          }))}
-        />
-      )}
-
-      {info && info.subtitle_tracks.length > 0 && (
-        <TrackSection
-          title="字幕轨"
-          rows={info.subtitle_tracks.map((track) => ({
-            key: `s-${track.index}-${track.path || ''}`,
-            primary: [track.language || 'und', track.codec?.toUpperCase()].filter(Boolean).join(' · '),
-            secondary: [
-              track.external ? '外挂' : '内嵌',
-              track.default ? '默认' : null,
-              track.forced ? '强制' : null,
-              track.title,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          }))}
-        />
+      {info && (
+        <section className="space-y-2">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+            轨道详情
+          </h2>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {info.video_tracks.map((track) => (
+              <TrackInfoCard
+                key={`v-${track.index}`}
+                title="视频"
+                fields={videoTrackFields(track, info.bit_rate)}
+              />
+            ))}
+            {info.audio_tracks.map((track) => (
+              <TrackInfoCard key={`a-${track.index}`} title="音频" fields={audioTrackFields(track)} />
+            ))}
+            {info.subtitle_tracks.map((track) => (
+              <TrackInfoCard
+                key={`s-${track.index}-${track.path || ''}`}
+                title="字幕"
+                fields={subtitleTrackFields(track)}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   )
 }
 
-function TrackSection({
-  title,
-  rows,
-}: {
-  title: string
-  rows: Array<{ key: string; primary: string; secondary: string }>
-}) {
+function videoTrackFields(track: MediaInfoTrack, fallbackBitRate?: number): Array<[string, string]> {
+  const bitRate = track.bit_rate || fallbackBitRate || 0
+  return [
+    ['标题', track.title || '—'],
+    ['语言', track.language || '—'],
+    ['编码', track.codec?.toUpperCase() || '—'],
+    ['配置文件', track.profile || '—'],
+    ['等级', track.level ? String(track.level) : '—'],
+    ['分辨率', track.width && track.height ? `${track.width}x${track.height}` : '—'],
+    ['宽高比', track.aspect_ratio || '—'],
+    ['帧率', track.frame_rate || '—'],
+    ['比特率', formatTrackBitRate(bitRate)],
+    ['视频范围', track.video_range || (track.hdr_format ? 'HDR' : 'SDR')],
+    ['基色', track.color_primaries || '—'],
+    ['色域', track.color_space || '—'],
+    ['色偏', track.color_transfer || '—'],
+    ['位深度', track.bit_depth ? `${track.bit_depth} bit` : '—'],
+    ['像素格式', track.pix_fmt || '—'],
+    ['参考帧', track.ref_frames ? String(track.ref_frames) : '—'],
+  ]
+}
+
+function audioTrackFields(track: MediaInfoTrack): Array<[string, string]> {
+  return [
+    ['标题', track.title || '—'],
+    ['语言', track.language || '—'],
+    ['编码', track.codec?.toUpperCase() || '—'],
+    ['声道布局', track.channel_layout || '—'],
+    ['声道数', track.channels ? `${track.channels} ch` : '—'],
+    ['采样率', track.sample_rate ? `${track.sample_rate} Hz` : '—'],
+    ['配置文件', track.profile || '—'],
+    ['比特率', formatTrackBitRate(track.bit_rate || 0)],
+    ['默认', track.default ? '是' : '否'],
+  ]
+}
+
+function subtitleTrackFields(track: MediaInfoTrack): Array<[string, string]> {
+  return [
+    ['标题', track.title || '—'],
+    ['语言', track.language || 'und'],
+    ['编码', track.codec?.toUpperCase() || '—'],
+    ['类型', track.external ? '外挂' : '内嵌'],
+    ['默认', track.default ? '是' : '否'],
+    ['强制', track.forced ? '是' : '否'],
+    ['格式', track.delivery || '—'],
+  ]
+}
+
+function formatTrackBitRate(value: number): string {
+  if (!value || value <= 0) return '—'
+  return `${Math.round(value / 1000)} kbps`
+}
+
+function TrackInfoCard({ title, fields }: { title: string; fields: Array<[string, string]> }) {
   return (
-    <section className="space-y-2">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+    <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]">
+      <h3 className="border-b border-[var(--app-border)] px-4 py-2.5 text-[13px] font-semibold text-[var(--app-text)]">
         {title}
-      </h2>
-      <div className="overflow-hidden rounded-2xl border border-[var(--app-border)]">
-        {rows.map((row, index) => (
-          <div
-            key={row.key}
-            className={`flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 ${
-              index > 0 ? 'border-t border-[var(--app-border)]' : ''
-            }`}
-          >
-            <span className="text-[13px] font-medium text-[var(--app-text)]">{row.primary}</span>
-            <span className="text-[12px] text-[var(--app-subtle)]">{row.secondary || '—'}</span>
+      </h3>
+      <div className="divide-y divide-[var(--app-border)]">
+        {fields.map(([label, value]) => (
+          <div key={label} className="flex items-start gap-3 px-4 py-2">
+            <span className="w-24 shrink-0 text-[12px] text-[var(--app-muted)]">{label}：</span>
+            <span className="min-w-0 flex-1 break-all text-[13px] text-[var(--app-text)]">{value}</span>
           </div>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 

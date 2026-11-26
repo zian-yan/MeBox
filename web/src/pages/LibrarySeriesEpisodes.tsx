@@ -111,48 +111,54 @@ export function LibrarySeriesEpisodes({
                 className="group border-b border-[var(--app-border)] transition-colors duration-200 last:border-b-0 hover:bg-[var(--app-hover)]"
               >
                 <div className="flex flex-col gap-3 p-3 sm:flex-row sm:gap-4 sm:p-4">
-                  <Link
-                    to={`/play/${ep.id}`}
-                    state={{ from: playbackFrom }}
-                    className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] sm:w-[220px] lg:w-[260px]"
+                  <div
+                    className="group/thumb relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] sm:w-[220px] lg:w-[260px]"
                     title={mainTitle}
                   >
-                    {poster ? (
-                      <img
-                        src={imageURL(poster, ep.updated_at, ARTWORK.backdropStrip)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--app-muted)]">
-                        {formatEpisodeNumber(ep) || '—'}
-                      </div>
-                    )}
+                    {/* 点击缩略图/标题进入单集详情；播放用悬浮按钮，避免误触直接起播。 */}
+                    <Link
+                      to={`/media/${ep.id}`}
+                      state={{ from: playbackFrom }}
+                      className="block h-full w-full"
+                      aria-label={`查看 ${mainTitle}`}
+                    >
+                      {poster ? (
+                        <img
+                          src={imageURL(poster, ep.updated_at, ARTWORK.backdropStrip)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover/thumb:scale-[1.03]"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--app-muted)]">
+                          {formatEpisodeNumber(ep) || '—'}
+                        </div>
+                      )}
+                    </Link>
 
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                    <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/20 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
                         <Play size={18} className="fill-white" />
                       </span>
-                    </div>
+                    </span>
 
                     {ep.duration_sec > 0 && (
-                      <span className="absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white backdrop-blur-[2px]">
+                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 z-20 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white backdrop-blur-[2px]">
                         {Math.floor(ep.duration_sec / 60)} 分钟
                       </span>
                     )}
 
                     {progress && (
-                      <div className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-black/40">
                         <div
                           className="h-full bg-[var(--app-text)]"
                           style={{ width: `${progressPercent(progress)}%` }}
                         />
                       </div>
                     )}
-                  </Link>
+                  </div>
 
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -164,7 +170,7 @@ export function LibrarySeriesEpisodes({
                             </span>
                           )}
                           <Link
-                            to={`/play/${ep.id}`}
+                            to={`/media/${ep.id}`}
                             state={{ from: playbackFrom }}
                             className="truncate text-[15px] font-semibold leading-6 text-[var(--app-text)] transition-colors hover:underline sm:text-[16px]"
                           >
@@ -175,6 +181,14 @@ export function LibrarySeriesEpisodes({
                       </div>
 
                       <div className="flex shrink-0 items-center gap-1.5">
+                        <Link
+                          to={`/play/${ep.id}`}
+                          state={{ from: playbackFrom }}
+                          className="btn-primary !px-2.5 !py-1.5 text-[11px]"
+                        >
+                          <Play size={12} />
+                          播放
+                        </Link>
                         {progress?.completed && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--app-muted)]">
                             <Check size={13} />
