@@ -13,7 +13,7 @@
 
 services:
   mebox:
-    image: ghcr.io/truewhile/mebox:latest
+    image: ghcr.io/zian-yan/mebox:latest
 
     container_name: mebox
     restart: unless-stopped
