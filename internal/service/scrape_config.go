@@ -96,7 +96,7 @@ func AdultLibrarySelected(ctx context.Context, repo *repository.Container, lib *
 	if !AdultContentEnabled(ctx, repo) {
 		return false
 	}
-	return adultLibrarySetContains(AdultLibraryIDs(ctx, repo), lib.ID)
+	return adultLibrarySetContains(AdultLibrarySelection(ctx, repo), lib.ID)
 }
 
 // AdultLibrarySelection loads the explicit adult library ID set once, for batch
