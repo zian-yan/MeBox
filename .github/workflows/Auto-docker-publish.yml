@@ -232,8 +232,15 @@ jobs:
     name: Deploy to Server
     needs: [build-image]
     runs-on: ubuntu-latest
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
     steps:
+      - name: Skip deploy when secrets are missing
+        if: env.SERVER_HOST == ''
+        run: echo "SERVER_HOST secret is not configured; skipping deployment."
+
       - name: Deploy via SSH
+        if: env.SERVER_HOST != ''
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
