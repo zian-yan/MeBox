@@ -512,7 +512,7 @@ func TestPlaybackInfoCarriesPrefetchedDirectURL(t *testing.T) {
 	}
 }
 
-func TestSubtitleListOnlyProbesEmbeddedTracksForHLS(t *testing.T) {
+func TestSubtitleListNeverResolvesStrmMediaAtPlayback(t *testing.T) {
 	router, svc, secret := newPlaybackScopeTestRouter(t)
 	loginToken := signedTestToken(t, secret)
 	resolveCalls := 0
@@ -536,11 +536,12 @@ func TestSubtitleListOnlyProbesEmbeddedTracksForHLS(t *testing.T) {
 		t.Fatalf("direct subtitle request resolved cloud media %d times, want 0", resolveCalls)
 	}
 
+	// STRM 内嵌字幕只读播放 5 秒后的探测缓存；首次 HLS 起播不换链、不跑 ffprobe。
 	if w := request("/api/media/media-1/subtitles?include_embedded=true"); w.Code != http.StatusOK {
 		t.Fatalf("HLS subtitle status = %d body=%s", w.Code, w.Body.String())
 	}
-	if resolveCalls != 1 {
-		t.Fatalf("HLS subtitle request resolved cloud media %d times, want 1", resolveCalls)
+	if resolveCalls != 0 {
+		t.Fatalf("HLS subtitle request resolved cloud media %d times, want 0", resolveCalls)
 	}
 }
 

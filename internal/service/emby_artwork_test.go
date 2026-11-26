@@ -94,7 +94,9 @@ func TestViewsAdvertisesPrimaryImageWhenLibraryHasCover(t *testing.T) {
 	if !ok {
 		t.Fatalf("library with cover should have ImageTags, got %#v", found[withCover.ID]["ImageTags"])
 	}
-	if withImageTags["Primary"] != withCover.ID {
+	// Primary 现在是封面内容的哈希（用于缓存失效），不再等于库 ID；
+	// 这里只要求非空，能触发客户端请求图片即可。
+	if withImageTags["Primary"] == "" {
 		t.Fatalf("library with cover should advertise ImageTags.Primary, got %#v", withImageTags)
 	}
 

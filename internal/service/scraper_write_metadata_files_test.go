@@ -277,10 +277,14 @@ func TestLocalAdultArtworkStoresFaceAwarePosterPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.Media{}); err != nil {
+	if err := db.AutoMigrate(&model.Media{}, &model.Setting{}); err != nil {
 		t.Fatal(err)
 	}
 	repos := repository.New(db)
+	adultLibrary := &model.Library{Base: model.Base{ID: "lib-adult"}, Type: "adult"}
+	if err := repos.Setting.Set(t.Context(), AdultLibraryIDsSettingKey, `["lib-adult"]`); err != nil {
+		t.Fatal(err)
+	}
 	mediaDir := t.TempDir()
 	media := model.Media{
 		Title:        "IPX-235",
@@ -294,7 +298,7 @@ func TestLocalAdultArtworkStoresFaceAwarePosterPath(t *testing.T) {
 	}
 
 	scraper := &ScraperService{cfg: cfg, log: zap.NewNop(), repo: repos, images: images}
-	scraper.writeMediaArtworkFilesAfterScrape(t.Context(), &media, &model.Library{Type: "adult"})
+	scraper.writeMediaArtworkFilesAfterScrape(t.Context(), &media, adultLibrary)
 
 	var got model.Media
 	if err := repos.DB.First(&got, "id = ?", media.ID).Error; err != nil {
