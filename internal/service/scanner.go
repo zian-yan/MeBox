@@ -58,7 +58,6 @@ type ScannerService struct {
 	hub       *Hub
 	probe     *FFprobeService
 	scraper   *ScraperService
-	organizer *OrganizerService
 	cache     *RuntimeCacheService
 
 	imageProxy *ImageProxy
@@ -87,12 +86,6 @@ func NewScannerService(
 		localMediaProbeQueue: make(chan localMediaProbeTask, 1024),
 		localMediaProbing:    make(map[string]struct{}),
 		localScans:           make(map[string]struct{}),
-	}
-}
-
-func (s *ScannerService) SetOrganizer(organizer *OrganizerService) {
-	if s != nil {
-		s.organizer = organizer
 	}
 }
 

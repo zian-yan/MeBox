@@ -615,7 +615,7 @@ func TestManualSearchIncludesAdultProvider(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.Library{}, &model.Series{}, &model.Media{}, &model.APIConfig{}); err != nil {
+	if err := db.AutoMigrate(&model.Library{}, &model.Series{}, &model.Media{}, &model.APIConfig{}, &model.Setting{}); err != nil {
 		t.Fatal(err)
 	}
 	repos := repository.New(db)
@@ -627,8 +627,11 @@ func TestManualSearchIncludesAdultProvider(t *testing.T) {
 	log := zap.NewNop()
 	scraper := NewScraperService(&config.Config{}, log, repos, nil, nil, nil, nil, NewHub(log), NewAdultProvider(log, apiConfig))
 
-	lib := model.Library{Name: "成人", Path: "/media/adult", Type: "movie", Enabled: true}
+	lib := model.Library{Name: "成人", Path: "/media/adult", Type: "adult", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := repos.Setting.Set(t.Context(), AdultLibraryIDsSettingKey, `["`+lib.ID+`"]`); err != nil {
 		t.Fatal(err)
 	}
 	media := model.Media{LibraryID: lib.ID, Title: "SSIS-001", OriginalName: "SSIS-001", Path: "/media/adult/SSIS-001.mkv"}

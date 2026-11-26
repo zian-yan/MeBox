@@ -19,6 +19,10 @@ import (
 // provider round-trip for user-triggered rematches but still refreshes the
 // cache so later episodes reuse the corrected result.
 func (s *ScraperService) lookup(ctx context.Context, lib *model.Library, media *model.Media, query string, year int, bypassCache bool) *Match {
+	return s.lookupWithConfig(ctx, lib, media, query, year, bypassCache, LoadLibraryScrapeConfig(ctx, s.repo, lib))
+}
+
+func (s *ScraperService) lookupWithConfig(ctx context.Context, lib *model.Library, media *model.Media, query string, year int, bypassCache bool, cfg model.LibraryScrapeConfig) *Match {
 	kind := ""
 	if lib != nil {
 		kind = lib.Type
@@ -34,57 +38,96 @@ func (s *ScraperService) lookup(ctx context.Context, lib *model.Library, media *
 		kind = "tv"
 	}
 
-	cacheKey := scrapeLookupCacheKey(kind, query, year, isTheatrical)
+	cacheKey := scrapeLookupCacheKey(kind, query, year, isTheatrical) +
+		"|" + strings.Join(cfg.MetadataFetchers, ",") + "|" + cfg.PreferredLanguage
 	if !bypassCache {
 		if cached, ok := s.lookupCache.get(cacheKey); ok {
 			return cached
 		}
 	}
-	match := s.lookupUncached(ctx, kind, isTheatrical, query, year)
+	match := s.lookupUncached(ctx, kind, isTheatrical, query, year, cfg)
 	// Always refresh the cache, even on bypassed (forced) lookups, so a
 	// corrected rematch replaces the stale entry for later episodes.
 	s.lookupCache.set(cacheKey, match)
 	return match
 }
 
-func (s *ScraperService) lookupUncached(ctx context.Context, kind string, isTheatrical bool, query string, year int) *Match {
-	if s.tmdb != nil && s.tmdb.Enabled() {
-		if match := s.lookupAutomaticTMDb(ctx, kind, query, year); match != nil {
-			match.Provider = "tmdb"
-			return match
-		}
-		if isTheatrical {
-			if match := s.lookupAutomaticTMDb(ctx, "tv", query, year); match != nil {
+func (s *ScraperService) lookupUncached(ctx context.Context, kind string, isTheatrical bool, query string, year int, cfg model.LibraryScrapeConfig) *Match {
+	// Provider order comes from the library configuration (Jellyfin's
+	// MetadataFetcherOrder). The adult provider is never part of this chain.
+	for _, provider := range cfg.MetadataFetchers {
+		switch strings.ToLower(strings.TrimSpace(provider)) {
+		case scrapeProviderTMDb:
+			if s.tmdb == nil || !s.tmdb.Enabled() {
+				continue
+			}
+			if match := s.lookupAutomaticTMDb(ctx, kind, query, year, cfg.PreferredLanguage); match != nil {
 				match.Provider = "tmdb"
 				return match
 			}
-		}
-	}
-	if s.douban != nil && s.douban.Enabled() {
-		if m, err := s.douban.SearchMatch(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithTheatrical(kind, isTheatrical, m) {
-			m.Provider = "douban"
-			return m
-		} else if err != nil {
-			s.log.Debug("douban search failed", zap.String("query", query), zap.Error(err))
-		}
-	}
-	if s.bangumi != nil && s.bangumi.Enabled() {
-		if m, err := s.bangumi.Search(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithTheatrical(kind, isTheatrical, m) {
-			m.Provider = "bangumi"
-			return m
-		} else if err != nil {
-			s.log.Debug("bangumi search failed", zap.String("query", query), zap.Error(err))
-		}
-	}
-	if (kind == "anime" || kind == "tv" || kind == "variety" || kind == "show" || kind == "shows") && s.thetvdb != nil && s.thetvdb.Enabled() {
-		if m, err := s.thetvdb.SearchSeries(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithType(kind, m) {
-			m.Provider = "thetvdb"
-			return m
-		} else if err != nil {
-			s.log.Debug("thetvdb search failed", zap.String("query", query), zap.Error(err))
+			if isTheatrical {
+				if match := s.lookupAutomaticTMDb(ctx, "tv", query, year, cfg.PreferredLanguage); match != nil {
+					match.Provider = "tmdb"
+					return match
+				}
+			}
+		case scrapeProviderDouban:
+			if s.douban == nil || !s.douban.Enabled() {
+				continue
+			}
+			if m, err := s.douban.SearchMatch(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithTheatrical(kind, isTheatrical, m) {
+				m.Provider = "douban"
+				return m
+			} else if err != nil {
+				s.log.Debug("douban search failed", zap.String("query", query), zap.Error(err))
+			}
+		case scrapeProviderBangumi:
+			if s.bangumi == nil || !s.bangumi.Enabled() {
+				continue
+			}
+			if m, err := s.bangumi.Search(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithTheatrical(kind, isTheatrical, m) {
+				m.Provider = "bangumi"
+				return m
+			} else if err != nil {
+				s.log.Debug("bangumi search failed", zap.String("query", query), zap.Error(err))
+			}
+		case scrapeProviderTheTVDB:
+			if s.thetvdb == nil || !s.thetvdb.Enabled() || !isTVMetadataKind(kind) {
+				continue
+			}
+			if m, err := s.thetvdb.SearchSeries(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithType(kind, m) {
+				m.Provider = "thetvdb"
+				return m
+			} else if err != nil {
+				s.log.Debug("thetvdb search failed", zap.String("query", query), zap.Error(err))
+			}
 		}
 	}
 	return nil
+}
+
+// libraryScrapeConfigs pre-loads one config per distinct library so a batch
+// scrape does not hit the settings table for every episode.
+func (s *ScraperService) libraryScrapeConfigs(ctx context.Context, rows []model.Media) map[string]model.LibraryScrapeConfig {
+	out := make(map[string]model.LibraryScrapeConfig, 4)
+	if s == nil || s.repo == nil {
+		return out
+	}
+	for i := range rows {
+		libraryID := strings.TrimSpace(rows[i].LibraryID)
+		if libraryID == "" {
+			continue
+		}
+		if _, ok := out[libraryID]; ok {
+			continue
+		}
+		lib, err := s.repo.Library.FindByID(ctx, libraryID)
+		if err != nil {
+			continue
+		}
+		out[libraryID] = LoadLibraryScrapeConfig(ctx, s.repo, lib)
+	}
+	return out
 }
 
 func isTVMetadataKind(kind string) bool {
@@ -134,10 +177,15 @@ func (s *ScraperService) EnrichLibraryDetailedWithOptions(ctx context.Context, l
 	if options.RetryNoMatch && s != nil {
 		s.lookupCache.clearNegatives()
 	}
+	// Load the explicit adult-library selection once for the whole batch; the
+	// per-media gate must not query the settings table N times.
+	options.adultLibraryIDs = AdultLibrarySelection(ctx, s.repo)
+	options.adultContentEnabled = AdultContentEnabled(ctx, s.repo)
 	rows, err := s.scrapeCandidateRows(ctx, libraryID, options)
 	if err != nil {
 		return result, err
 	}
+	options.libraryConfigs = s.libraryScrapeConfigs(ctx, rows)
 	result.Candidates = len(rows)
 	runOptions := options
 	runOptions.DeferEpisodeDetails = true
@@ -230,7 +278,7 @@ func shouldScrapeCandidateRow(media model.Media) bool {
 	if strings.TrimSpace(media.ScrapeStatus) != "matched" {
 		return true
 	}
-	return organizeMediaTitleLooksLikeRelease(media.Title)
+	return mediaTitleLooksLikeRelease(media.Title)
 }
 
 func (s *ScraperService) scrapeDelay(ctx context.Context) time.Duration {

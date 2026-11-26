@@ -114,4 +114,4 @@ jobs:
     needs: [backend, frontend, database-compatibility, smoke]
     if: success()
     steps:
-      - run: echo "CI passed, ready for release"
+      - run: echo "CI passed"

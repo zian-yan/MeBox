@@ -91,7 +91,6 @@ func aiScrapeMediaHandler(svc *service.Container) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		reclassifyMediaAfterScrape(c.Request.Context(), svc, m.ID)
 		refreshed, _ := svc.Repo.Media.FindByID(c.Request.Context(), m.ID)
 		c.JSON(http.StatusOK, refreshed)
 	}
@@ -118,33 +117,5 @@ func scrapeTestHandler(svc *service.Container) gin.HandlerFunc {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"match": match})
-	}
-}
-
-// organizeBulkHandler triggers organisation across every library when
-// the caller hits POST /media/organize without a media id. It mirrors
-// the upstream Vue surface.
-func organizeBulkHandler(svc *service.Container) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		libs, err := svc.Repo.Library.List(c.Request.Context())
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		out := make([]any, 0, len(libs))
-		for _, l := range libs {
-			resp, err := organizePipeline(svc).Run(c.Request.Context(), service.OrganizePipelineRequest{
-				Scope:     service.OrganizeScopeLibrary,
-				Trigger:   service.OrganizeTriggerManual,
-				TaskName:  "批量整理媒体库：" + l.Name,
-				LibraryID: l.ID,
-			})
-			if err != nil {
-				out = append(out, gin.H{"library": l.Name, "error": err.Error()})
-				continue
-			}
-			out = append(out, gin.H{"library": l.Name, "result": resp.Result})
-		}
-		c.JSON(http.StatusOK, gin.H{"results": out})
 	}
 }

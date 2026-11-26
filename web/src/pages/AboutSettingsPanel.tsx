@@ -7,7 +7,6 @@ import {
   Database,
   ExternalLink,
   Film,
-  FolderOpen,
   Github,
   HardDrive,
   Info,
@@ -18,7 +17,6 @@ import {
   Server,
   Sparkles,
   Tag,
-  Tv,
   Users,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -50,7 +48,7 @@ const MODULE_GUIDES = [
     title: '智能刮削与元数据',
     badge: '海报与信息',
     description:
-      '内置 TMDb、Bangumi、TheTVDB、豆瓣等元数据源。入库时自动识别文件名匹配海报、背景图、演职员及中文简介。支持手动精确搜刮、重命名整理规则、识别词过滤（过滤广告词与压制组标签）及 NFO 本地文件导出。',
+      '内置 TMDb、Bangumi、TheTVDB、豆瓣等元数据源。入库时自动识别文件名匹配海报、背景图、演职员及中文简介。支持手动精确搜刮、识别词过滤（过滤广告词与压制组标签）及 NFO 本地文件导出。',
   },
   {
     icon: Play,
@@ -67,25 +65,11 @@ const MODULE_GUIDES = [
       '播放时自动/手动匹配对应剧集的弹幕源。支持设置弹幕字号、滚动速度、透明度、屏幕占比限制（1/4屏、半屏、全屏）及防遮挡字幕开关，打造沉浸式的观影交流体验。',
   },
   {
-    icon: Tv,
-    title: 'Emby 挂载与远程同步',
-    badge: '扩展聚合',
-    description:
-      '支持以客户端形式直接挂载远程 Emby 媒体服务器，无需本地下载即可无缝串流播放远程资源，同时保留本地的刮削、播放历史、收藏与弹幕能力，实现多端影视资源大聚合。',
-  },
-  {
     icon: Layers,
     title: 'STRM 管理与云盘转存',
     badge: '海量存储',
     description:
       '针对 115、阿里云盘、OpenList 等网盘挂载场景，提供批量的 STRM 索引文件生成与下载队列管理。本地仅占用微量磁盘空间，即可享受数百 TB 云端影视的高速直链秒播。',
-  },
-  {
-    icon: FolderOpen,
-    title: '内置文件管理器',
-    badge: '资源维护',
-    description:
-      '内置可视化文件浏览器，支持对本地媒体目录及云盘目录进行直接浏览、批量移动、重命名及删除操作，方便快速定位未刮削或命名不规范的文件并进行整理。',
   },
   {
     icon: ListChecks,

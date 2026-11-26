@@ -24,6 +24,10 @@ type MediaProbe struct {
 	Container       string `gorm:"size:64" json:"container,omitempty"`
 	DurationSec     int    `json:"duration_sec"`
 	BitRate         int64  `json:"bit_rate,omitempty"`
+	SizeBytes       int64  `json:"size_bytes,omitempty"`
+	// SizeSource 记录大小来源：local / strm-format / content-range /
+	// content-length / strm-file / unknown。
+	SizeSource      string `gorm:"size:24" json:"size_source,omitempty"`
 	Width           int    `json:"width,omitempty"`
 	Height          int    `json:"height,omitempty"`
 	VideoCodec      string `gorm:"size:64" json:"video_codec,omitempty"`

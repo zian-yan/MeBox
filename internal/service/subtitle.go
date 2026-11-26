@@ -339,7 +339,29 @@ var imageSubtitleCodecs = map[string]bool{
 }
 
 func (s *SubtitleService) discoverEmbedded(ctx context.Context, media *model.Media) ([]SubtitleTrack, error) {
-	if s == nil || s.cfg == nil {
+	if s == nil {
+		return nil, errors.New("subtitle probe unavailable")
+	}
+	// STRM 起播不做 ffprobe：只读播放 5 秒后后台探测落库的轨道信息。
+	// 首次 HLS 播放尚未探测时返回空内嵌字幕，外挂字幕不受影响。
+	if isStrmMediaRow(media) {
+		if s.repo == nil || s.repo.MediaProbe == nil {
+			return nil, errors.New("strm media probe unavailable")
+		}
+		row, err := s.repo.MediaProbe.Get(ctx, media.ID)
+		if err != nil {
+			return nil, err
+		}
+		if row == nil || strings.TrimSpace(row.Payload) == "" {
+			return nil, errors.New("strm media probe pending")
+		}
+		var payload mediaProbePayload
+		if err := json.Unmarshal([]byte(row.Payload), &payload); err != nil {
+			return nil, err
+		}
+		return subtitleTracksFromProbeStreams(payload.Streams), nil
+	}
+	if s.cfg == nil {
 		return nil, errors.New("subtitle probe unavailable")
 	}
 	input, err := s.resolveInput(ctx, media)
@@ -403,6 +425,52 @@ func subtitleTracksFromProbe(probe embeddedSubtitleProbe) []SubtitleTrack {
 		if stream.Disposition.Forced != 0 {
 			label += "（强制）"
 		} else if stream.Disposition.Default != 0 {
+			label += "（默认）"
+		}
+		delivery := subtitleDeliveryForCodec(codec)
+		if imageSubtitleCodecs[codec] {
+			delivery = "burn"
+		}
+		sourceLabel := "（内嵌）"
+		if delivery == "burn" {
+			sourceLabel = "（内嵌·图片）"
+		}
+		tracks = append(tracks, SubtitleTrack{
+			Lang:        lang,
+			Label:       label + sourceLabel,
+			Path:        "embedded:" + strconv.Itoa(stream.Index),
+			Codec:       codec,
+			Source:      "embedded",
+			Delivery:    delivery,
+			StreamIndex: stream.Index,
+		})
+	}
+	return tracks
+}
+
+// subtitleTracksFromProbeStreams 把 MediaProbe 落库的轨道转成字幕列表，
+// 避免 STRM 起播时再跑一次 ffprobe。
+func subtitleTracksFromProbeStreams(streams []ProbeStream) []SubtitleTrack {
+	tracks := make([]SubtitleTrack, 0, len(streams))
+	for _, stream := range streams {
+		if stream.Type != "subtitle" {
+			continue
+		}
+		codec := strings.ToLower(strings.TrimSpace(stream.Codec))
+		lang := strings.ToLower(strings.TrimSpace(stream.Language))
+		if lang == "" {
+			lang = "und"
+		}
+		label := strings.TrimSpace(stream.Title)
+		if label == "" {
+			label = subtitleDisplayLabel(lang)
+		}
+		if label == "" {
+			label = "字幕"
+		}
+		if stream.Forced {
+			label += "（强制）"
+		} else if stream.Default {
 			label += "（默认）"
 		}
 		delivery := subtitleDeliveryForCodec(codec)

@@ -1,5 +1,6 @@
 import { AdminLibraryCreateForm } from './AdminLibraryPanelSections'
 import { AdminLibraryTable } from './AdminLibraryTable'
+import { LibraryScrapeSettingsDialog } from './LibraryScrapeSettingsDialog'
 import { LibraryStorageStats } from './LibraryStorageStats'
 import { useAdminLibraryPanel } from './useAdminLibraryPanel'
 
@@ -38,6 +39,14 @@ export function AdminLibraryPanel() {
         onEditLibraryCover={libraryActions.editLibraryCover}
         onToggleCarousel={libraryActions.toggleCarouselLibrary}
         onReorder={libraryActions.reorderLibraries}
+        onScrapeSettings={libraryActions.openLibraryScrapeSettings}
+      />
+      <LibraryScrapeSettingsDialog
+        open={Boolean(libraryActions.scrapeConfigLibrary)}
+        library={libraryActions.scrapeConfigLibrary}
+        saving={libraryActions.savingScrapeConfig}
+        onSave={libraryActions.saveLibraryScrapeSettings}
+        onClose={libraryActions.closeLibraryScrapeSettings}
       />
       <LibraryStorageStats />
     </div>

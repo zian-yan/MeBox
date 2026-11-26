@@ -236,19 +236,11 @@ func (s *MediaSegmentService) ListForPlayback(ctx context.Context, m *model.Medi
 // ensureMediaProbe 在还没探过（或上次失败已过冷却期）时起一次异步探测。
 //
 // 它只为「补齐媒体信息」服务：失败只是拿不到时长，不影响播放，也不影响片段。
+// STRM 不在这里探测：起播链路只返回片段，探测由播放进度回调在开播 5 秒后触发。
 func (s *MediaSegmentService) ensureMediaProbe(ctx context.Context, m *model.Media) {
-	if s == nil || s.probe == nil || m == nil {
-		return
-	}
-	cached, err := s.repo.MediaProbe.Get(ctx, m.ID)
-	if err != nil {
-		s.debug("get media probe failed", m.ID, err)
-		return
-	}
-	if mediaProbeSettled(cached) {
-		return
-	}
-	s.probe.EnsureAsync(m)
+	// 起播链路绝不探测：全量探测由播放进度回调触发（STRM 开播 5 秒后，
+	// 本地文件在首次进度到达后），片段接口只负责返回片段。
+	_, _ = ctx, m
 }
 
 // mediaProbeSettled 判断这部媒体的探测是否已经「有结论」——成功过，或者失败但还在

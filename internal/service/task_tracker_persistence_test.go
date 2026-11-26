@@ -64,7 +64,7 @@ func TestTaskTrackerMarksAbandonedTasksInterrupted(t *testing.T) {
 	db := newServiceTestDB(t)
 	tracker := NewTaskTrackerService(zap.NewNop(), nil)
 	tracker.SetPersistence(db)
-	tracker.Start(TaskKindOrganize, "unfinished", TaskUpdate{})
+	tracker.Start(TaskKindScan, "unfinished", TaskUpdate{})
 	restarted := NewTaskTrackerService(zap.NewNop(), nil)
 	restarted.SetPersistence(db)
 	snapshot := restarted.Snapshot()

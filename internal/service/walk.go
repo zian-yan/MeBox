@@ -20,8 +20,8 @@ type walkInfo struct {
 // WalkDir reports the root with its own base name, so a root such as
 // "/media/.staging" used to match the hidden check and yield filepath.SkipDir
 // immediately — the entire tree was skipped silently, with no error and no
-// warning. A library or organize source may legitimately live in a
-// dot-prefixed directory, so only children are filtered.
+// warning. A library path may legitimately live in a dot-prefixed directory,
+// so only children are filtered.
 func walk(root string, fn func(string, walkInfo) error) error {
 	rootPath := filepath.Clean(root)
 	return filepath.WalkDir(rootPath, func(path string, d fs.DirEntry, err error) error {

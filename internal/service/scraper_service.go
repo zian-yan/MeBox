@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/truewhile/MeBox/internal/config"
 	"github.com/truewhile/MeBox/internal/model"
@@ -29,6 +30,10 @@ type ScraperService struct {
 	// Caches provider-chain results keyed by media kind/query/year. Per-instance
 	// so services with different provider config never share results.
 	lookupCache *scrapeLookupCache
+
+	// creditsFlight 折叠同一份演职员集合的并发抓取（整剧刮削时同一部剧的
+	// 多集几乎同时入库），避免 N 集重复请求 TMDb 的 credits/person 接口。
+	creditsFlight singleflight.Group
 
 	// Serializes final sidecar replacement. Windows cannot rename over an
 	// existing file, and concurrent scrapes can target the same sidecar.

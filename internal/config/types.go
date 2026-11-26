@@ -13,8 +13,21 @@ type Config struct {
 	AI           AIConfig           `mapstructure:"ai"`
 	FlareSolverr FlareSolverrConfig `mapstructure:"flaresolverr"`
 	ApiConfig    ApiConfigConfig    `mapstructure:"api_config"`
-	Organizer    OrganizerConfig    `mapstructure:"organizer"`
+	Scrape       ScrapeConfig       `mapstructure:"scrape"`
 	License      LicenseConfig      `mapstructure:"license"`
+}
+
+// ScrapeConfig 控制刮削产物（NFO、海报/剧照、演员头像与人物数据）的落盘位置。
+//
+// 产物与媒体库目录严格隔离：媒体库（包括 STRM 目录）只被读取，永远不写入。
+type ScrapeConfig struct {
+	// ArtifactDir 是刮削产物的统一存放目录。为空时使用 <app.data_dir>/artifacts。
+	// 可通过设置项 scrape.artifact_dir 在运行时覆盖。
+	ArtifactDir string `mapstructure:"artifact_dir"`
+	// MirrorMediaSidecars 为 true 时，在写产物目录之外，仍把 NFO / 海报
+	// 镜像一份到媒体所在目录，供 Jellyfin / Kodi 直接扫描目录使用。
+	// 默认 false：绝不写入媒体库目录。
+	MirrorMediaSidecars bool `mapstructure:"mirror_media_sidecars"`
 }
 
 // ApiConfigConfig API 配置相关设置。
@@ -181,13 +194,6 @@ type LicenseConfig struct {
 	ServerURL  string `mapstructure:"server_url"`
 	HMACSecret string `mapstructure:"hmac_secret"`
 	PublicKey  string `mapstructure:"public_key"`
-}
-
-// OrganizerConfig 配置媒体文件智能分类整理。
-type OrganizerConfig struct {
-	SmartClassify     bool              `mapstructure:"smart_classify"`
-	AutoAfterDownload bool              `mapstructure:"auto_after_download"`
-	Categories        map[string]string `mapstructure:"categories"`
 }
 
 // FlareSolverrConfig 配置 FlareSolverr 服务（用于绕过 Cloudflare/WAF）。

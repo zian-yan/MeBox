@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"sort"
@@ -174,6 +175,20 @@ func embyDirectStreamURL(mediaID, container string) string {
 }
 
 func (e *EmbyService) mediaStreams(ctx context.Context, m *model.Media) []map[string]any {
+	if probe := e.loadMediaProbe(ctx, m); probe != nil && strings.TrimSpace(probe.Payload) != "" {
+		var payload mediaProbePayload
+		if err := json.Unmarshal([]byte(probe.Payload), &payload); err == nil && len(payload.Streams) > 0 {
+			streams := make([]map[string]any, 0, len(payload.Streams)+2)
+			for _, stream := range payload.Streams {
+				if mapped := embyStreamFromProbe(stream); mapped != nil {
+					streams = append(streams, mapped)
+				}
+			}
+			if len(streams) > 0 {
+				return e.appendSubtitleStreams(ctx, streams, m)
+			}
+		}
+	}
 	streams := []map[string]any{}
 	if m.VideoCodec != "" || m.Width > 0 {
 		streams = append(streams, map[string]any{
@@ -214,6 +229,93 @@ func (e *EmbyService) mediaStreams(ctx context.Context, m *model.Media) []map[st
 	return streams
 }
 
+func (e *EmbyService) loadMediaProbe(ctx context.Context, m *model.Media) *model.MediaProbe {
+	if e == nil || e.repo == nil || e.repo.MediaProbe == nil || m == nil {
+		return nil
+	}
+	probe, err := e.repo.MediaProbe.Get(ctx, m.ID)
+	if err != nil {
+		return nil
+	}
+	return probe
+}
+
+// embyStreamFromProbe 把探测到的轨道映射为 Emby MediaStreams，补齐语言、
+// 声道、采样率、位深、HDR 与内嵌字幕标记。
+func embyStreamFromProbe(stream ProbeStream) map[string]any {
+	codec := strings.ToLower(strings.TrimSpace(stream.Codec))
+	switch strings.ToLower(strings.TrimSpace(stream.Type)) {
+	case "video":
+		title := fmt.Sprintf("%dx%d %s", stream.Width, stream.Height, codec)
+		if stream.HDRFormat != "" {
+			title += " " + strings.ToUpper(stream.HDRFormat)
+		}
+		return map[string]any{
+			"Codec":          codec,
+			"Type":           "Video",
+			"Index":          stream.Index,
+			"Width":          stream.Width,
+			"Height":         stream.Height,
+			"BitRate":        stream.BitRate,
+			"Profile":        stream.Profile,
+			"BitDepth":       stream.BitDepth,
+			"ColorTransfer":  stream.ColorTransfer,
+			"ColorPrimaries": stream.ColorPrimaries,
+			"VideoRange":     videoRangeForHDR(stream.HDRFormat),
+			"IsDefault":      stream.Default,
+			"IsForced":       stream.Forced,
+			"IsExternal":     false,
+			"DisplayTitle":   title,
+		}
+	case "audio":
+		title := strings.ToUpper(codec)
+		if stream.Channels > 0 {
+			title = fmt.Sprintf("%s %dch", title, stream.Channels)
+		}
+		if layout := strings.TrimSpace(stream.ChannelLayout); layout != "" {
+			title += " " + layout
+		}
+		return map[string]any{
+			"Codec":         codec,
+			"Type":          "Audio",
+			"Index":         stream.Index,
+			"Language":      strings.ToLower(strings.TrimSpace(stream.Language)),
+			"Channels":      stream.Channels,
+			"ChannelLayout": stream.ChannelLayout,
+			"SampleRate":    stream.SampleRate,
+			"BitRate":       stream.BitRate,
+			"IsDefault":     stream.Default,
+			"IsForced":      stream.Forced,
+			"IsExternal":    false,
+			"DisplayTitle":  title,
+		}
+	case "subtitle":
+		isImage := imageSubtitleCodecs[codec]
+		return map[string]any{
+			"Codec":                  subtitleCodecFromExt(codec),
+			"Type":                   "Subtitle",
+			"Index":                  stream.Index,
+			"Language":               strings.ToLower(strings.TrimSpace(stream.Language)),
+			"IsDefault":              stream.Default,
+			"IsForced":               stream.Forced,
+			"IsExternal":             false,
+			"IsTextSubtitleStream":   !isImage,
+			"SupportsExternalStream": false,
+			"DeliveryMethod":         "Embedded",
+			"DisplayTitle":           subtitleDisplayTitle(SubtitleTrack{Label: stream.Title, Codec: codec}),
+		}
+	default:
+		return nil
+	}
+}
+
+func videoRangeForHDR(hdr string) string {
+	if strings.TrimSpace(hdr) != "" {
+		return "HDR"
+	}
+	return "SDR"
+}
+
 // appendSubtitleStreams discovers sideloaded external subtitle tracks next to
 // the video and advertises them as Emby Subtitle MediaStreams so third-party
 // clients can request them via /Videos/:id/Subtitles/:index/Stream. When no
@@ -237,12 +339,13 @@ func (e *EmbyService) appendSubtitleStreams(ctx context.Context, streams []map[s
 	if err != nil || len(tracks) == 0 {
 		return streams
 	}
-	// Subtitle indexes continue after Video (0) and Audio (1). When Audio is
-	// absent (e.g. STRM media), the fallback "unknown" Video stream fills slot 0
-	// and subtitles still start at 1; when Audio is present they start at 2.
+	// Subtitle indexes continue after every existing stream, including embedded
+	// subtitle tracks from the probe payload, so Index stays stable per source.
 	next := 1
-	if m.AudioCodec != "" {
-		next = 2
+	for _, stream := range streams {
+		if index, ok := stream["Index"].(int); ok && index >= next {
+			next = index + 1
+		}
 	}
 	mediaID := strings.TrimSpace(m.ID)
 	for _, t := range tracks {

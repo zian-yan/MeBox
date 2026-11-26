@@ -318,7 +318,10 @@ func (e *EmbyService) seriesGroupsFromMedia(ctx context.Context, rows []model.Me
 		if group.BackdropURL == "" && row.BackdropURL != "" {
 			group.BackdropURL = row.BackdropURL
 		}
-		if group.Overview == "" && row.Overview != "" {
+		// 剧集合集简介取整剧简介；单集的 overview 是该集剧情，不能拿来当合集简介。
+		if overview := strings.TrimSpace(row.SeriesOverview); overview != "" {
+			group.Overview = overview
+		} else if group.Overview == "" && row.Overview != "" {
 			group.Overview = row.Overview
 		}
 		if group.Rating == 0 && row.Rating > 0 {

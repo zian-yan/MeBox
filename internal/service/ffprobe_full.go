@@ -41,6 +41,11 @@ type ProbeStream struct {
 	BitRate       int64  `json:"bit_rate,omitempty"`
 	Default       bool   `json:"default,omitempty"`
 	Forced        bool   `json:"forced,omitempty"`
+	// 视频增强信息：用于详情页展示与转码直通判断。
+	BitDepth       int    `json:"bit_depth,omitempty"`
+	ColorTransfer  string `json:"color_transfer,omitempty"`
+	ColorPrimaries string `json:"color_primaries,omitempty"`
+	HDRFormat      string `json:"hdr_format,omitempty"`
 }
 
 // ProbeChapter 是一个内嵌章节区间。
@@ -56,8 +61,14 @@ type FullProbeResult struct {
 	Container   string
 	DurationSec int
 	BitRate     int64
-	Streams     []ProbeStream
-	Chapters    []ProbeChapter
+	// SizeBytes 是 ffprobe 的 format.size；部分 HTTP 源不提供，调用方可用
+	// Range 请求的 Content-Range 兜底。
+	SizeBytes int64
+	// SizeSource 标记大小来源：local / strm-format / content-range /
+	// content-length / strm-file / unknown，供详情页区分精确值。
+	SizeSource string
+	Streams    []ProbeStream
+	Chapters   []ProbeChapter
 }
 
 // mediaProbePayload 是落库的媒体信息结构。它只包含白名单字段——刻意不接受
@@ -67,6 +78,8 @@ type mediaProbePayload struct {
 	Container   string         `json:"container,omitempty"`
 	DurationSec int            `json:"duration_sec"`
 	BitRate     int64          `json:"bit_rate,omitempty"`
+	SizeBytes   int64          `json:"size_bytes,omitempty"`
+	SizeSource  string         `json:"size_source,omitempty"`
 	Streams     []ProbeStream  `json:"streams"`
 	Chapters    []ProbeChapter `json:"chapters,omitempty"`
 }
@@ -98,6 +111,8 @@ func (r *FullProbeResult) PayloadJSON() (string, error) {
 		Container:   r.Container,
 		DurationSec: r.DurationSec,
 		BitRate:     r.BitRate,
+		SizeBytes:   r.SizeBytes,
+		SizeSource:  r.SizeSource,
 		Streams:     streams,
 		Chapters:    r.Chapters,
 	})
@@ -179,6 +194,7 @@ type rawFullProbe struct {
 		FormatName string      `json:"format_name"`
 		Duration   probeNumber `json:"duration"`
 		BitRate    probeNumber `json:"bit_rate"`
+		Size       probeNumber `json:"size"`
 	} `json:"format"`
 	Streams []struct {
 		Index         int         `json:"index"`
@@ -193,6 +209,13 @@ type rawFullProbe struct {
 		ChannelLayout string      `json:"channel_layout"`
 		SampleRate    probeNumber `json:"sample_rate"`
 		BitRate       probeNumber `json:"bit_rate"`
+		// bits_per_raw_sample 在部分容器/编码下才有；bits_per_sample 兜底。
+		BitsPerRawSample probeNumber `json:"bits_per_raw_sample"`
+		BitsPerSample    probeNumber `json:"bits_per_sample"`
+		ColorTransfer    string      `json:"color_transfer"`
+		ColorPrimaries   string      `json:"color_primaries"`
+		ColorSpace       string      `json:"color_space"`
+		SideDataList     []probeSideData `json:"side_data_list"`
 		Tags          struct {
 			Language string `json:"language"`
 			Title    string `json:"title"`
@@ -220,6 +243,7 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 		Container:   strings.TrimSpace(raw.Format.FormatName),
 		DurationSec: raw.Format.Duration.int(),
 		BitRate:     raw.Format.BitRate.int64(),
+		SizeBytes:   raw.Format.Size.int64(),
 		Streams:     make([]ProbeStream, 0, len(raw.Streams)),
 		Chapters:    make([]ProbeChapter, 0, len(raw.Chapters)),
 	}
@@ -242,6 +266,15 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 			Default:       s.Disposition.Default != 0,
 			Forced:        s.Disposition.Forced != 0,
 		}
+		if stream.Type == "video" {
+			stream.BitDepth = s.BitsPerRawSample.int()
+			if stream.BitDepth <= 0 {
+				stream.BitDepth = s.BitsPerSample.int()
+			}
+			stream.ColorTransfer = strings.TrimSpace(s.ColorTransfer)
+			stream.ColorPrimaries = strings.TrimSpace(s.ColorPrimaries)
+			stream.HDRFormat = detectHDRFormat(stream.ColorTransfer, stream.ColorPrimaries, s.SideDataList)
+		}
 		result.Streams = append(result.Streams, stream)
 	}
 	for index, chapter := range raw.Chapters {
@@ -253,6 +286,32 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 		})
 	}
 	return result, nil
+}
+
+// detectHDRFormat 根据 transfer/primaries 与 side_data 判断 HDR 形态。
+// 只做展示与直通判断，不参与转码决策。
+type probeSideData struct {
+	SideDataType string `json:"side_data_type"`
+}
+
+func detectHDRFormat(transfer, primaries string, sideData []probeSideData) string {
+	for _, item := range sideData {
+		name := strings.ToLower(strings.TrimSpace(item.SideDataType))
+		switch {
+		case strings.Contains(name, "dovi"), strings.Contains(name, "dolby vision"):
+			return "dolby_vision"
+		case strings.Contains(name, "hdr10+"), strings.Contains(name, "smpte2094"):
+			return "hdr10+"
+		}
+	}
+	switch strings.ToLower(strings.TrimSpace(transfer)) {
+	case "smpte2084", "smpte-st-2084":
+		return "hdr10"
+	case "arib-std-b67":
+		return "hlg"
+	}
+	_ = primaries
+	return ""
 }
 
 // secondsToMillis 把 ffprobe 的秒（浮点）转成毫秒整数。

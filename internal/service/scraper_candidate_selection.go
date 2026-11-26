@@ -7,8 +7,8 @@ import (
 	"go.uber.org/zap"
 )
 
-func (s *ScraperService) lookupAutomaticTMDb(ctx context.Context, kind, query string, year int) *Match {
-	if match := s.lookupAutomaticTMDbPrimary(ctx, kind, query, year); match != nil {
+func (s *ScraperService) lookupAutomaticTMDb(ctx context.Context, kind, query string, year int, language string) *Match {
+	if match := s.lookupAutomaticTMDbPrimary(ctx, kind, query, year, language); match != nil {
 		return match
 	}
 	fallbackKind := ""
@@ -21,35 +21,42 @@ func (s *ScraperService) lookupAutomaticTMDb(ctx context.Context, kind, query st
 		}
 	}
 	if fallbackKind != "" {
-		if fbMatch := s.lookupAutomaticTMDbPrimary(ctx, fallbackKind, query, year); fbMatch != nil {
+		if fbMatch := s.lookupAutomaticTMDbPrimary(ctx, fallbackKind, query, year, language); fbMatch != nil {
 			return fbMatch
 		}
 	}
 	return nil
 }
 
-func (s *ScraperService) lookupAutomaticTMDbPrimary(ctx context.Context, kind, query string, year int) *Match {
+func (s *ScraperService) lookupAutomaticTMDbPrimary(ctx context.Context, kind, query string, year int, language string) *Match {
 	var (
 		candidates []*Match
 		err        error
 		mediaLabel string
 	)
+	if strings.TrimSpace(language) == "" {
+		language = "zh-CN"
+	}
 	if isTVMetadataKind(kind) {
 		mediaLabel = "tv"
-		candidates, err = s.tmdb.SearchTVCandidates(ctx, query, year)
+		candidates, err = s.tmdb.searchTVCandidates(ctx, query, year, language)
 	} else {
 		mediaLabel = "movie"
-		candidates, err = s.tmdb.SearchMovieCandidates(ctx, query, year)
+		candidates, err = s.tmdb.searchMovieCandidates(ctx, query, year, language)
 	}
 	if err != nil {
 		s.log.Debug("tmdb "+mediaLabel+" search failed", zap.String("query", query), zap.Error(err))
 		return nil
 	}
-	if match := bestAutomaticMetadataMatch(query, year, kind, candidates); match != nil {
-		return s.localizeAutomaticTMDbMatch(ctx, kind, query, match)
+	best := bestAutomaticMetadataMatch(query, year, kind, candidates)
+	if best != nil && automaticMetadataMatchScore(query, year, best) >= 700 {
+		return s.localizeAutomaticTMDbMatch(ctx, kind, query, best)
 	}
-	if !queryNeedsEnglishTMDbFallback(query) {
-		return nil
+	// No strong primary-language hit: merge the English result page so its
+	// titles become aliases before the final ranking. This keeps the localized
+	// result (CJK title) selectable without reintroducing a hard trust gate.
+	if !queryNeedsEnglishTMDbFallback(query) || strings.EqualFold(language, "en-US") {
+		return s.localizeAutomaticTMDbMatch(ctx, kind, query, best)
 	}
 
 	var alternate []*Match
@@ -60,7 +67,7 @@ func (s *ScraperService) lookupAutomaticTMDbPrimary(ctx context.Context, kind, q
 	}
 	if err != nil {
 		s.log.Debug("tmdb "+mediaLabel+" alternate-language search failed", zap.String("query", query), zap.Error(err))
-		return nil
+		return s.localizeAutomaticTMDbMatch(ctx, kind, query, best)
 	}
 	match := bestAutomaticMetadataMatch(query, year, kind, mergeTMDbLanguageCandidates(candidates, alternate))
 	return s.localizeAutomaticTMDbMatch(ctx, kind, query, match)
@@ -127,14 +134,19 @@ func mergeAutomaticTMDbLocalizedMatch(localized, search *Match) {
 	}
 }
 
+// bestAutomaticMetadataMatch follows Jellyfin's behaviour: provider order and
+// the provider's own relevance order decide, and the first type-compatible
+// result is accepted. The old token-coverage/year trust gate is intentionally
+// gone; query sanitation (unsafeAutomaticEpisodeQuery) still prevents pulling
+// an episode title into a series search.
 func bestAutomaticMetadataMatch(query string, year int, expectedType string, candidates []*Match) *Match {
+	if unsafeAutomaticEpisodeQuery(query) {
+		return nil
+	}
 	bestScore := -1
 	var best *Match
 	for index, candidate := range candidates {
 		if candidate == nil || !metadataMatchCompatibleWithType(expectedType, candidate) {
-			continue
-		}
-		if !organizeMetadataMatchTrusted(query, year, candidate) {
 			continue
 		}
 		score := automaticMetadataMatchScore(query, year, candidate) - index

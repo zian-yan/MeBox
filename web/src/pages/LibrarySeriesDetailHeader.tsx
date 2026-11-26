@@ -1,6 +1,6 @@
 import { isRemoteEmbyID } from '../utils/remoteEmby'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Database, FileText, Film, FolderInput, Pencil, Play, Search, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, Database, FileText, Film, Pencil, Play, Search, Sparkles, Trash2 } from 'lucide-react'
 
 import { ARTWORK, imageURL } from '../api/client'
 import { ExternalPlayerButton } from '../components/ExternalPlayerButton'
@@ -27,7 +27,6 @@ type LibrarySeriesDetailHeaderProps = {
   onMetadataEdit: () => void
   onProbe: () => void
   onNFO: () => void
-  onOrganize: () => void
   onDelete: () => void
 }
 
@@ -48,7 +47,6 @@ export function LibrarySeriesDetailHeader({
   onMetadataEdit,
   onProbe,
   onNFO,
-  onOrganize,
   onDelete,
 }: LibrarySeriesDetailHeaderProps) {
   const tvEpisodes = allEpisodes.filter((media) => !isTheatricalFeature(media))
@@ -92,7 +90,8 @@ export function LibrarySeriesDetailHeader({
         </div>
         <div className="flex-1 space-y-3">
           <p className="text-sm leading-relaxed text-ink-50">
-            {series.rep.overview || '暂无简介'}
+            {/* 剧集合集用整剧简介；series_overview 缺失时才退回条目简介。 */}
+            {series.rep.series_overview?.trim() || series.rep.overview || '暂无简介'}
           </p>
 
           <div className="flex flex-wrap gap-2">
@@ -155,10 +154,6 @@ export function LibrarySeriesDetailHeader({
                 <button onClick={onNFO} disabled={!!seriesToolBusy} className="btn-outline px-3.5 py-2 text-xs gap-1.5">
                   <FileText size={13} />
                   <span>{seriesToolBusy === 'nfo' ? '写出中…' : '写出本地 NFO'}</span>
-                </button>
-                <button onClick={onOrganize} disabled={!!seriesToolBusy} className="btn-outline px-3.5 py-2 text-xs gap-1.5">
-                  <FolderInput size={13} />
-                  <span>{seriesToolBusy === 'organize' ? '整理中…' : '整理当前合集'}</span>
                 </button>
                 <button onClick={onDelete} disabled={!!seriesToolBusy} className="btn-outline px-3.5 py-2 text-xs gap-1.5 !border-red-100 !text-red-500 hover:!border-red-200 hover:!bg-red-50">
                   <Trash2 size={13} />

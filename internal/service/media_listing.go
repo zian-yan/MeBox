@@ -236,6 +236,12 @@ func (s *MediaService) GetMediaItem(ctx context.Context, id string) (*MediaItem,
 	if len(versions) > 1 {
 		item.Versions = versions
 	}
+	item.People = mediaCreditViews(loadMediaCredits(ctx, s.repo, media), mediaArtifactRoot(ctx, s.cfg, s.repo))
+	var probe *model.MediaProbe
+	if s.repo != nil && s.repo.MediaProbe != nil {
+		probe, _ = s.repo.MediaProbe.Get(ctx, media.ID)
+	}
+	item.MediaInfo = BuildMediaInfo(media, probe, discoverExternalSubtitleTracks(media))
 	return item, nil
 }
 

@@ -372,9 +372,10 @@ func createLibraryHandler(svc *service.Container) gin.HandlerFunc {
 }
 
 type updateLibraryReq struct {
-	CoverURL        *string `json:"cover_url"`
-	SortOrder       *int    `json:"sort_order"`
-	CarouselEnabled *bool   `json:"carousel_enabled"`
+	CoverURL        *string                    `json:"cover_url"`
+	SortOrder       *int                       `json:"sort_order"`
+	CarouselEnabled *bool                      `json:"carousel_enabled"`
+	ScrapeConfig    *model.LibraryScrapeConfig `json:"scrape_config"`
 }
 
 func updateLibraryHandler(svc *service.Container) gin.HandlerFunc {
@@ -393,6 +394,12 @@ func updateLibraryHandler(svc *service.Container) gin.HandlerFunc {
 		if req.SortOrder != nil || req.CarouselEnabled != nil {
 			if err := svc.Media.UpdateLibraryFields(c.Request.Context(), c.Param("id"), req.SortOrder, req.CarouselEnabled); err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+		}
+		if req.ScrapeConfig != nil {
+			if err := svc.Media.UpdateLibraryScrapeConfig(c.Request.Context(), c.Param("id"), *req.ScrapeConfig); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 				return
 			}
 		}
@@ -653,6 +660,42 @@ func getMediaHandler(svc *service.Container) gin.HandlerFunc {
 			return
 		}
 		c.JSON(http.StatusOK, m)
+	}
+}
+
+// mediaCreditsHandler 返回一条媒体（剧集条目为整剧）的演职员，供详情页
+// 与剧集页展示演员卡片（姓名 / 角色 / 头像 / 简介）。
+func mediaCreditsHandler(svc *service.Container) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+		id := strings.TrimSpace(c.Param("id"))
+		if id == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "id required"})
+			return
+		}
+		m, err := svc.Media.GetMedia(ctx, id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if m == nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
+		// 与详情接口一致的可见性检查：NSFW 库的演职员不能越过可见性下发。
+		if !mediaVisibleForRequest(c, svc, m) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
+		items, err := svc.Media.MediaCredits(ctx, id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if items == nil {
+			items = []service.MediaCreditView{}
+		}
+		c.JSON(http.StatusOK, gin.H{"items": items})
 	}
 }
 

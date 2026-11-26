@@ -5,14 +5,12 @@ import {
   CloudDownload,
   ListChecks as SetupIcon,
   FileOutput,
-  FolderOpen,
   Heart,
   Home,
   Library,
   ListChecks,
   ListMusic,
   Settings,
-  Tv,
   User,
   Users,
 } from 'lucide-react'
@@ -47,8 +45,6 @@ export const LAYOUT_NAV_ITEMS: LayoutNavItem[] = [
   { to: '/quality', label: '媒体质量', icon: AlertTriangle, adminOnly: true },
   { to: '/setup', label: '首次配置', icon: SetupIcon, adminOnly: true },
   { to: '/admin', label: '用户管理', icon: Users, adminOnly: true },
-  { to: '/files', label: '文件管理', icon: FolderOpen, adminOnly: true },
-  { to: '/emby-mount', label: 'Emby 挂载', icon: Tv, adminOnly: true },
   { to: '/strm', label: 'STRM 管理', icon: FileOutput, adminOnly: true },
   { to: '/cloud-downloads', label: '云下载', icon: CloudDownload, adminOnly: true },
   { to: '/settings', label: '系统设置', icon: Settings, adminOnly: true },
@@ -163,11 +159,9 @@ export function resolveHeaderBack(pathname: string): HeaderBackTarget | null {
   if (
     pathname === '/settings' ||
     pathname === '/admin' ||
-    pathname === '/files' ||
     pathname === '/queue' ||
     pathname === '/quality' ||
     pathname === '/setup' ||
-    pathname === '/emby-mount' ||
     pathname === '/strm'
   ) {
     return { to: '/', label: '首页' }

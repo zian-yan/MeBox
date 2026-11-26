@@ -5,7 +5,6 @@
 //
 //	library_scan      every 24 h  — optional full re-scan for local libraries;
 //	                                  filesystem watchers handle normal changes.
-//	organize_source   opt-in        — organize the configured staging folder.
 //	transcode_cleanup every 24 h   — purge HLS transcode artefacts
 //	                                  older than 24 h.
 //	cache_cleanup     every 1 h    — enforce the global disk-cache capacity
@@ -36,8 +35,6 @@ type SchedulerService struct {
 	repo             *repository.Container
 	scanner          *ScannerService
 	transcoder       *TranscoderService
-	organizer        *OrganizerService
-	organizePipeline *OrganizePipelineService
 	hub              *Hub
 	tasks            *TaskTrackerService
 	expiryWatcher    *TelegramExpiryWatcher
@@ -79,10 +76,6 @@ func (s *SchedulerService) SetBackupService(backup *BackupService) {
 // SetCloudDownload 注入云下载服务：注入后才注册轮询任务。
 func (s *SchedulerService) SetCloudDownload(cd *CloudDownloadService) {
 	s.cloudDownload = cd
-}
-
-func (s *SchedulerService) SetOrganizePipeline(pipeline *OrganizePipelineService) {
-	s.organizePipeline = pipeline
 }
 
 // SetExpiryWatcher 注入账号到期巡检。未注入时（例如测试）该任务不注册。
@@ -143,7 +136,6 @@ func NewSchedulerService(
 	repo *repository.Container,
 	scanner *ScannerService,
 	transcoder *TranscoderService,
-	organizer *OrganizerService,
 	hub *Hub,
 	cacheDir string,
 ) *SchedulerService {
@@ -152,7 +144,6 @@ func NewSchedulerService(
 		repo:       repo,
 		scanner:    scanner,
 		transcoder: transcoder,
-		organizer:  organizer,
 		hub:        hub,
 		cacheDir:   cacheDir,
 		now:        time.Now,
@@ -167,11 +158,6 @@ func (s *SchedulerService) Start(ctx context.Context) {
 			name:     "library_scan",
 			interval: 24 * time.Hour,
 			run:      s.jobScanLibraries,
-		},
-		{
-			name:     "organize_source",
-			interval: s.organizeSourceInterval(ctx),
-			run:      s.jobOrganizeSource,
 		},
 		{
 			name:     "transcode_cleanup",
@@ -232,8 +218,8 @@ func (s *SchedulerService) Start(ctx context.Context) {
 	}
 	for _, j := range s.jobs {
 		initialDelay := 15 * time.Second
-		if j.name == "library_scan" || j.name == "organize_source" || j.name == "segment_prewarm" {
-			// 重启后不立即整库重扫/整理/预热：更新窗口恰是登录高峰，
+		if j.name == "library_scan" || j.name == "segment_prewarm" {
+			// 重启后不立即整库重扫/预热：更新窗口恰是登录高峰，
 			// 15 秒即全量 walk + ffprobe 曾把 CPU/磁盘打满导致无法登录。
 			// 首轮等满一个完整周期再跑，平时节奏不变。
 			initialDelay = j.interval

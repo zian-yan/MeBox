@@ -57,6 +57,9 @@ func (s *ScraperService) ApplyManualMatchWithOptions(ctx context.Context, mediaI
 		return nil, errors.New("media not found")
 	}
 	lib, _ := s.repo.Library.FindByID(ctx, media.LibraryID)
+	if strings.EqualFold(strings.TrimSpace(req.Source), scrapeProviderAdult) && !AdultLibrarySelected(ctx, s.repo, lib) {
+		return nil, errors.New("adult source is only available for selected adult libraries")
+	}
 	match, err := s.manualRequestMatch(ctx, req)
 	if err != nil {
 		return nil, err

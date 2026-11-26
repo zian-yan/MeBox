@@ -230,7 +230,7 @@ func startScrapeHTTPTask(svc *service.Container, name, title, path string) *serv
 // reprobeHandler re-runs ffprobe against a single media. Admin-only.
 func reprobeHandler(svc *service.Container) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if err := svc.Stream.Probe(c.Request.Context(), c.Param("id"), svc.FFprobe); err != nil {
+		if err := svc.MediaProbe.ProbeNow(c.Request.Context(), c.Param("id")); err != nil {
 			if errors.Is(err, service.ErrMediaNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 				return

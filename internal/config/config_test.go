@@ -58,9 +58,6 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Secrets.JWTSecret == "" {
 		t.Fatalf("expected auto-generated JWT secret")
 	}
-	if !cfg.Organizer.SmartClassify {
-		t.Fatalf("expected organizer smart classify enabled by default")
-	}
 	if cfg.License.ServerURL != defaultLicenseServerURL || cfg.License.PublicKey != defaultLicensePublicKey || cfg.License.HMACSecret != "" {
 		t.Fatalf("expected bundled license bridge defaults, got url=%q public_key=%q hmac=%q", cfg.License.ServerURL, cfg.License.PublicKey, cfg.License.HMACSecret)
 	}

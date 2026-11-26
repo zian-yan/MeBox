@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Folder, GripVertical, Image, MoreVertical, Plus, Power, PowerOff, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { Folder, GripVertical, Image, MoreVertical, Plus, Power, PowerOff, RefreshCw, Save, Settings2, Trash2 } from 'lucide-react'
 
 import { ARTWORK, imageURL } from '../api/client'
 import { LocalDirBrowserDialog } from '../components/LocalDirBrowserDialog'
@@ -21,6 +21,7 @@ type LibraryTableProps = {
   onAddLibraryRoot: (library: Library, path?: string, name?: string) => void
   onEditLibraryCover: (library: Library) => void
   onToggleCarousel: (library: Library) => void
+  onScrapeSettings: (library: Library) => void
   onReorder: (orderedLibs: Library[]) => void
 }
 
@@ -342,7 +343,7 @@ function RootActionButtons({ library, root, draft, ...actions }: RootEditorProps
   )
 }
 
-function LibraryActionsCell({ library, onScanLibrary, onRemoveLibrary, onOpenAddRoot, onEditLibraryCover }: LibraryTableRowProps) {
+function LibraryActionsCell({ library, onScanLibrary, onRemoveLibrary, onOpenAddRoot, onEditLibraryCover, onScrapeSettings }: LibraryTableRowProps) {
   return (
     <ActionMenu label="媒体库操作">
       <MenuButton icon={<RefreshCw size={14} />} label="扫描" onClick={() => onScanLibrary(library)}>
@@ -353,6 +354,9 @@ function LibraryActionsCell({ library, onScanLibrary, onRemoveLibrary, onOpenAdd
       </MenuButton>
       <MenuButton icon={<Image size={14} />} label="自定义封面" onClick={() => onEditLibraryCover(library)}>
         自定义封面
+      </MenuButton>
+      <MenuButton icon={<Settings2 size={14} />} label="刮削设置" onClick={() => onScrapeSettings(library)}>
+        刮削设置
       </MenuButton>
       <MenuButton danger icon={<Trash2 size={14} />} label="删除" onClick={() => onRemoveLibrary(library)}>
         删除

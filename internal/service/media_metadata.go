@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -9,9 +10,12 @@ import (
 )
 
 type MediaMetadataUpdate struct {
-	Title        *string  `json:"title"`
-	OriginalName *string  `json:"original_name"`
-	Overview     *string  `json:"overview"`
+	Title        *string `json:"title"`
+	OriginalName *string `json:"original_name"`
+	Overview     *string `json:"overview"`
+	// SeriesOverview 是整剧简介。剧集批量编辑只写它，不碰逐集 overview，
+	// 否则整剧编辑会把每一集的独立简介覆盖掉。
+	SeriesOverview *string `json:"series_overview"`
 	PosterURL    *string  `json:"poster_url"`
 	BackdropURL  *string  `json:"backdrop_url"`
 	Year         *int     `json:"year"`
@@ -30,6 +34,11 @@ type MediaMetadataUpdate struct {
 	Countries    *string  `json:"countries"`
 	Genres       *string  `json:"genres"`
 	NSFW         *bool    `json:"nsfw"`
+	// MetadataLocked replaces the locked-field list when present; LockData
+	// mirrors Jellyfin's LockData. Fields edited by this request are locked
+	// automatically so a later additive refresh cannot undo manual edits.
+	MetadataLocked *[]string `json:"metadata_locked"`
+	LockData       *bool     `json:"lock_data"`
 }
 
 func (s *MediaService) UpdateMetadata(ctx context.Context, id string, req MediaMetadataUpdate) (*model.Media, error) {
@@ -40,72 +49,119 @@ func (s *MediaService) UpdateMetadata(ctx context.Context, id string, req MediaM
 	if id == "" {
 		return nil, errors.New("media id required")
 	}
-	if existing, err := s.repo.Media.FindByID(ctx, id); err != nil {
+	existing, err := s.repo.Media.FindByID(ctx, id)
+	if err != nil {
 		return nil, err
-	} else if existing == nil {
+	}
+	if existing == nil {
 		return nil, errors.New("media not found")
 	}
 	updates := map[string]any{"scrape_status": "matched"}
+	changed := make([]string, 0, 8)
 	if req.Title != nil {
 		title := strings.TrimSpace(*req.Title)
 		if title == "" {
 			return nil, errors.New("title required")
 		}
 		updates["title"] = title
+		changed = append(changed, metadataFieldTitle)
 	}
 	if req.OriginalName != nil {
 		updates["original_name"] = strings.TrimSpace(*req.OriginalName)
+		changed = append(changed, metadataFieldOriginalName)
 	}
 	if req.Overview != nil {
 		updates["overview"] = strings.TrimSpace(*req.Overview)
+		changed = append(changed, metadataFieldOverview)
+	}
+	if req.SeriesOverview != nil {
+		updates["series_overview"] = strings.TrimSpace(*req.SeriesOverview)
+		changed = append(changed, metadataFieldSeriesPlot)
 	}
 	if req.PosterURL != nil {
 		updates["poster_url"] = strings.TrimSpace(*req.PosterURL)
+		changed = append(changed, metadataFieldPoster)
 	}
 	if req.BackdropURL != nil {
 		updates["backdrop_url"] = strings.TrimSpace(*req.BackdropURL)
+		changed = append(changed, metadataFieldBackdrop)
 	}
 	if req.Year != nil {
 		updates["year"] = clampNonNegativeInt(*req.Year)
+		changed = append(changed, metadataFieldYear)
 	}
 	if req.ReleaseDate != nil {
 		updates["release_date"] = normalizeReleaseDate(*req.ReleaseDate)
+		changed = append(changed, metadataFieldReleaseDate)
 	}
 	if req.Rating != nil {
 		updates["rating"] = clampRating(*req.Rating)
+		changed = append(changed, metadataFieldRating)
 	}
 	if req.SeasonNum != nil {
 		updates["season_num"] = clampNonNegativeInt(*req.SeasonNum)
+		changed = append(changed, metadataFieldSeasonNum)
 	}
 	if req.EpisodeNum != nil {
 		updates["episode_num"] = clampNonNegativeInt(*req.EpisodeNum)
+		changed = append(changed, metadataFieldEpisodeNum)
 	}
 	if req.EpisodeFraction != nil {
 		updates["episode_fraction"] = clampEpisodeFraction(*req.EpisodeFraction)
 	}
 	if req.TMDbID != nil {
 		updates["tm_db_id"] = clampNonNegativeInt(*req.TMDbID)
+		changed = append(changed, metadataFieldTMDbID)
 	}
 	if req.BangumiID != nil {
 		updates["bangumi_id"] = clampNonNegativeInt(*req.BangumiID)
+		changed = append(changed, metadataFieldBangumiID)
 	}
 	if req.DoubanID != nil {
 		updates["douban_id"] = strings.TrimSpace(*req.DoubanID)
+		changed = append(changed, metadataFieldDoubanID)
 	}
 	if req.TheTVDBID != nil {
 		updates["thetvdb_id"] = strings.TrimSpace(*req.TheTVDBID)
+		changed = append(changed, metadataFieldTheTVDBID)
 	}
 	if req.Languages != nil {
 		updates["languages"] = normalizeMetadataCSV(*req.Languages)
+		changed = append(changed, metadataFieldLanguages)
 	}
 	if req.Countries != nil {
 		updates["countries"] = normalizeMetadataCSV(*req.Countries)
+		changed = append(changed, metadataFieldCountries)
 	}
 	if req.Genres != nil {
 		updates["genres"] = normalizeMetadataCSV(*req.Genres)
+		changed = append(changed, metadataFieldGenres)
 	}
 	if req.NSFW != nil {
 		updates["nsfw"] = *req.NSFW
+		changed = append(changed, metadataFieldNSFW)
+	}
+
+	// Jellyfin locks a field as soon as the user edits it, so a later refresh
+	// cannot silently undo the manual correction.
+	locked := metadataLockFields(existing)
+	if req.MetadataLocked != nil {
+		locked = normalizeMetadataLockFields(*req.MetadataLocked)
+	}
+	if len(changed) > 0 {
+		locked = appendMetadataLocks(locked, changed...)
+		if raw, err := json.Marshal(locked); err == nil {
+			// MetadataFieldList is stored as JSON text; map updates need the raw
+			// string rather than the custom type's MarshalJSON array form.
+			updates["metadata_locked"] = string(raw)
+		}
+	} else if req.MetadataLocked != nil {
+		if raw, err := json.Marshal(locked); err == nil {
+			updates["metadata_locked"] = string(raw)
+		}
+	}
+	if req.LockData != nil {
+		updates["lock_data"] = *req.LockData
 	}
 	if err := s.repo.DB.WithContext(ctx).Model(&model.Media{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 		return nil, err

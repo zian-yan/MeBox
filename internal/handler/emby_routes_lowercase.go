@@ -48,7 +48,10 @@ func registerLowercaseEmbyItemRoutes(auth *gin.RouterGroup, svc *service.Contain
 	auth.GET("/items/:id/mediasegments", embyMediaSegmentsHandler(svc))
 	auth.GET("/users/:userId/items/:id/mediasegments", embyMediaSegmentsHandler(svc))
 	auth.GET("/artists", embyEmptyItemsHandler(svc))
-	auth.GET("/persons", embyEmptyItemsHandler(svc))
+	// 小写路径与 /Persons 共用同一套演职员实现（部分客户端会大小写混用）。
+	auth.GET("/persons", embyPersonsHandler(svc))
+	auth.GET("/persons/:name", embyPersonByIDHandler(svc))
+	auth.GET("/persons/:name/items", embyEmptyItemsHandler(svc))
 	auth.GET("/genres", embyGenresHandler(svc))
 	auth.GET("/shows/upcoming", embyEmptyItemsHandler(svc))
 	auth.GET("/users/:userId/shows/upcoming", embyEmptyItemsHandler(svc))

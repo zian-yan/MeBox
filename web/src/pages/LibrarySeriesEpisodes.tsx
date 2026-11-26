@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Play, Search } from 'lucide-react'
+import { Check, Play, Search } from 'lucide-react'
 
 import { ARTWORK, imageURL } from '../api/client'
 import { ExternalPlayerButton } from '../components/ExternalPlayerButton'
@@ -49,7 +49,7 @@ export function LibrarySeriesEpisodes({
 }: LibrarySeriesEpisodesProps) {
   if (loading) {
     return (
-      <div className="rounded-2xl bg-white/75 p-6 text-center text-sm text-sand-500 shadow-soft">
+      <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-6 text-center text-sm text-[var(--app-muted)]">
         正在加载剧集…
       </div>
     )
@@ -65,10 +65,10 @@ export function LibrarySeriesEpisodes({
             key={season}
             onClick={() => onSeasonChange(season)}
             className={
-              'rounded-xl border px-4 py-2 text-sm font-semibold transition ' +
+              'rounded-full border px-4 py-1.5 text-[13px] font-medium transition-all duration-200 ' +
               (selectedSeason === season
-                ? 'border-brand-300 bg-brand-50 text-brand-700'
-                : 'border-sand-200 bg-white text-ink-100 hover:border-brand-200 hover:text-brand-600')
+                ? 'border-[var(--app-border-strong)] bg-[var(--app-panel)] text-[var(--app-text)] shadow-sm'
+                : 'border-[var(--app-border)] bg-[var(--app-control-bg)] text-[var(--app-muted)] hover:text-[var(--app-text)]')
             }
           >
             {seasonLabel(season)} · {episodes.length} {season === THEATRICAL_SEASON ? '部' : '集'}
@@ -77,87 +77,150 @@ export function LibrarySeriesEpisodes({
       </div>
 
       <div>
-        <h3 className="mb-3 font-display text-lg font-semibold text-ink-600">
-          {seasonLabel(displaySeason)}
-        </h3>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h3 className="font-display text-[17px] font-semibold tracking-tight text-[var(--app-text)]">
+            {seasonLabel(displaySeason)}
+          </h3>
+          <span className="text-[12px] text-[var(--app-muted)]">
+            {visibleEpisodes.length} {displaySeason === THEATRICAL_SEASON ? '部' : '集'}
+          </span>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]">
           {visibleEpisodes.map((ep) => {
-            const displayTitle = episodeDisplayTitle(ep, visibleEpisodes)
+            const mainTitle = episodeMainTitle(ep, visibleEpisodes)
+            const episodeLabel = formatEpisodeLabel(ep)
             const versionCount = ep.versions?.length ?? 1
             const progress = progressById?.get(ep.id)
+            const durationLabel =
+              ep.duration_sec > 0
+                ? `${Math.max(1, Math.round(ep.duration_sec / 60))} 分钟`
+                : formatSize(ep.size_bytes)
+            const meta = [
+              formatAirDate(ep.release_date),
+              durationLabel,
+              versionCount > 1 ? `${versionCount} 个版本` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')
+            const poster = ep.backdrop_url || ep.poster_url
+
             return (
-              <div
+              <article
                 key={ep.id}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-sand-200 bg-white p-2.5 shadow-card transition-all hover:border-brand-300 hover:shadow-card-hover"
+                className="group border-b border-[var(--app-border)] transition-colors duration-200 last:border-b-0 hover:bg-[var(--app-hover)]"
               >
-                <Link to={`/play/${ep.id}`} state={{ from: playbackFrom }} className="flex min-w-0 flex-1 items-center gap-3">
-                  <div
-                    className="relative flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50/70 border border-sand-200/60"
-                    title={displayTitle}
+                <div className="flex flex-col gap-3 p-3 sm:flex-row sm:gap-4 sm:p-4">
+                  <Link
+                    to={`/play/${ep.id}`}
+                    state={{ from: playbackFrom }}
+                    className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] sm:w-[220px] lg:w-[260px]"
+                    title={mainTitle}
                   >
-                    {ep.backdrop_url || ep.poster_url ? (
+                    {poster ? (
                       <img
-                        src={imageURL(ep.backdrop_url || ep.poster_url || '', ep.updated_at, ARTWORK.backdropStrip)}
+                        src={imageURL(poster, ep.updated_at, ARTWORK.backdropStrip)}
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <span className="text-brand-600 font-bold text-sm">{formatEpisodeNumber(ep) || '—'}</span>
+                      <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--app-muted)]">
+                        {formatEpisodeNumber(ep) || '—'}
+                      </div>
                     )}
+
                     <div className="absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                      <Play size={15} className="fill-white text-white drop-shadow-sm" />
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+                        <Play size={18} className="fill-white" />
+                      </span>
                     </div>
-                    {ep.episode_num > 0 && (
-                      <span className="absolute bottom-0 right-0 rounded-tl bg-black/75 px-1 py-0.5 text-[9px] font-bold leading-none text-white backdrop-blur-[2px]">
-                        {formatEpisodeNumber(ep)}
+
+                    {ep.duration_sec > 0 && (
+                      <span className="absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white backdrop-blur-[2px]">
+                        {Math.floor(ep.duration_sec / 60)} 分钟
                       </span>
                     )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink-600 transition-colors group-hover:text-brand-600" title={displayTitle}>
-                      {displayTitle}
-                    </p>
-                    <p className="text-xs text-sand-500 whitespace-nowrap">
-                      {ep.duration_sec > 0
-                        ? `${Math.floor(ep.duration_sec / 60)} 分钟`
-                        : formatSize(ep.size_bytes)}
-                      {versionCount > 1 ? ` · ${versionCount} 版本` : ''}
-                    </p>
+
                     {progress && (
-                      <div className="mt-1 flex items-center gap-1.5" title={progressTitle(progress)}>
-                        <div className="h-1 w-14 overflow-hidden rounded-full bg-sand-200">
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
+                        <div
+                          className="h-full bg-[var(--app-text)]"
+                          style={{ width: `${progressPercent(progress)}%` }}
+                        />
+                      </div>
+                    )}
+                  </Link>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                          {episodeLabel && (
+                            <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">
+                              {episodeLabel}
+                            </span>
+                          )}
+                          <Link
+                            to={`/play/${ep.id}`}
+                            state={{ from: playbackFrom }}
+                            className="truncate text-[15px] font-semibold leading-6 text-[var(--app-text)] transition-colors hover:underline sm:text-[16px]"
+                          >
+                            {mainTitle}
+                          </Link>
+                        </div>
+                        {meta && <p className="mt-0.5 text-[12px] text-[var(--app-muted)]">{meta}</p>}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {progress?.completed && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--app-muted)]">
+                            <Check size={13} />
+                            已看完
+                          </span>
+                        )}
+                        {isAdmin && onManualScrape && isTheatricalFeature(ep) && (
+                          <button
+                            type="button"
+                            onClick={() => onManualScrape(ep)}
+                            className="btn-outline !px-2 !py-1.5 text-[11px]"
+                            title="手动匹配剧场版"
+                          >
+                            <Search size={12} />
+                            匹配
+                          </button>
+                        )}
+                        <ExternalPlayerButton mediaId={ep.id} label="外部" compact />
+                      </div>
+                    </div>
+
+                    {ep.overview?.trim() && (
+                      <p
+                        className="line-clamp-2 max-w-4xl text-[12px] leading-5 text-[var(--app-muted)]"
+                        title={ep.overview}
+                      >
+                        {ep.overview}
+                      </p>
+                    )}
+
+                    {progress && !progress.completed && (
+                      <div className="mt-0.5 flex items-center gap-2" title={progressTitle(progress)}>
+                        <div className="h-1 w-24 overflow-hidden rounded-full bg-[var(--app-control-bg)]">
                           <div
-                            className="h-full rounded-full bg-brand-500"
+                            className="h-full rounded-full bg-[var(--app-text)]"
                             style={{ width: `${progressPercent(progress)}%` }}
                           />
                         </div>
-                        <span className="text-[10px] font-medium text-brand-600 whitespace-nowrap">
-                          {progress.completed
-                            ? '已看完'
-                            : `看到 ${formatResumeClock(progress.positionMs)}`}
+                        <span className="text-[11px] text-[var(--app-muted)]">
+                          看到 {formatResumeClock(progress.positionMs)}
                         </span>
                       </div>
                     )}
                   </div>
-                </Link>
-                <div className="flex shrink-0 items-center gap-1">
-                  {isAdmin && onManualScrape && isTheatricalFeature(ep) && (
-                    <button
-                      type="button"
-                      onClick={() => onManualScrape(ep)}
-                      className="btn-outline !px-2 !py-1.5 text-[11px]"
-                      title="手动匹配剧场版"
-                    >
-                      <Search size={12} />
-                      匹配
-                    </button>
-                  )}
-                  <ExternalPlayerButton mediaId={ep.id} label="外部" compact />
                 </div>
-              </div>
+              </article>
             )
           })}
         </div>
@@ -173,7 +236,7 @@ function progressTitle(progress: EpisodeProgress): string {
   return duration ? `看到 ${position} / ${duration}` : `看到 ${position}`
 }
 
-function episodeDisplayTitle(ep: Media, siblings: Media[]): string {
+function episodeMainTitle(ep: Media, siblings: Media[]): string {
   let mainTitle = ''
   const epTitle = ep.episode_title?.trim()
   if (epTitle && !looksLikeSeriesTitle(ep, epTitle, siblings)) {
@@ -185,21 +248,28 @@ function episodeDisplayTitle(ep: Media, siblings: Media[]): string {
     }
   }
 
-  const episodeLabel = formatEpisodeLabel(ep)
-  if (episodeLabel) {
-    if (!mainTitle) {
-      return episodeLabel
-    }
-    // 标题里已经以「第 11 集 / 第 11.5 集 / ep 11」开头时直接用它，避免重复前缀。
-    const episodeNumber = formatEpisodeNumber(ep).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const prefixRegex = new RegExp(`^(第\\s*0*${episodeNumber}\\s*集|ep?\\.?\\s*0*${episodeNumber}\\b)`, 'i')
-    if (prefixRegex.test(mainTitle)) {
-      return mainTitle
-    }
-    return `${episodeLabel} · ${mainTitle}`
+  // 集号单独展示，标题里重复的「第 11 集 / ep 11」前缀要剥掉。
+  const episodeNumber = formatEpisodeNumber(ep)
+  if (mainTitle && episodeNumber) {
+    const escaped = episodeNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const prefixRegex = new RegExp(
+      `^(第\\s*0*${escaped}\\s*集|ep?\\.?\\s*0*${escaped}\\b)\\s*[·:：\\-–—]?\\s*`,
+      'i',
+    )
+    mainTitle = mainTitle.replace(prefixRegex, '').trim()
   }
-
   return mainTitle || '未命名'
+}
+
+function formatAirDate(value?: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
 }
 
 function looksLikeSeriesTitle(ep: Media, title: string, siblings: Media[]): boolean {

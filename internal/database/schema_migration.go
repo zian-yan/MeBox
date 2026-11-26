@@ -34,6 +34,15 @@ func AutoMigrateWithConfig(db *gorm.DB, cfg *config.Config, log *zap.Logger) err
 	if err := db.AutoMigrate(model.AllModels()...); err != nil {
 		return err
 	}
+	// 成人刮削改成「只认 adult.library_ids 显式勾选」：老库把 type=adult 的库
+	// 一次性回填进该设置，避免升级后成人库突然停止刮削。带标记只执行一次。
+	if err := backfillAdultLibrarySelection(db); err != nil {
+		return err
+	}
+	// 媒体整理功能已下线：清掉遗留的 organize.* / organizer.* 设置与整理任务历史。
+	if err := removeObsoleteOrganizeData(db); err != nil {
+		return err
+	}
 	// 回填书源归属：老库的书源没有 user_id，按「谁书架上有这本书」分配或复制副本。
 	if err := backfillReaderSourceOwnership(db); err != nil {
 		return err

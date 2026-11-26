@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { libraryAPI } from '../api/library'
-import type { Library, LibraryRoot } from '../types'
+import type { Library, LibraryRoot, LibraryScrapeConfig } from '../types'
 import { invalidateLibraries } from '../utils/libraryCache'
 import { confirmAction } from '../components/confirmAction'
 import { apiErrorMessage, createRootPayload, displayLibraryRootName, displayLibraryRootPath, emptyRootDraft, rootDraftKey, type RootDraft } from './adminLibraryPanelModel'
@@ -173,6 +173,9 @@ function useEditableLibraryRootActions(refresh: () => Promise<void>, drafts: Edi
 }
 
 function useLibraryActions(refresh: () => Promise<void>) {
+  const [scrapeConfigLibrary, setScrapeConfigLibrary] = useState<Library | null>(null)
+  const [savingScrapeConfig, setSavingScrapeConfig] = useState(false)
+
   const scanLibrary = async (library: Library) => {
     const result = await libraryAPI.scan(library.id)
     if (result.queued) toast.success(result.message || '媒体库扫描已加入后台队列，会自动入库')
@@ -218,5 +221,39 @@ function useLibraryActions(refresh: () => Promise<void>) {
     await refresh()
   }
 
-  return { scanLibrary, removeLibrary, addLibraryRoot, editLibraryCover, toggleCarouselLibrary, reorderLibraries }
+  const openLibraryScrapeSettings = (library: Library) => setScrapeConfigLibrary(library)
+
+  const closeLibraryScrapeSettings = () => {
+    if (!savingScrapeConfig) setScrapeConfigLibrary(null)
+  }
+
+  const saveLibraryScrapeSettings = async (config: LibraryScrapeConfig) => {
+    const library = scrapeConfigLibrary
+    if (!library) return
+    setSavingScrapeConfig(true)
+    try {
+      await libraryAPI.update(library.id, { scrape_config: config })
+      toast.success(`「${library.name}」刮削设置已保存`)
+      setScrapeConfigLibrary(null)
+      await refresh()
+    } catch (err: unknown) {
+      toast.error(apiErrorMessage(err, '刮削设置保存失败'))
+    } finally {
+      setSavingScrapeConfig(false)
+    }
+  }
+
+  return {
+    scanLibrary,
+    removeLibrary,
+    addLibraryRoot,
+    editLibraryCover,
+    toggleCarouselLibrary,
+    reorderLibraries,
+    scrapeConfigLibrary,
+    savingScrapeConfig,
+    openLibraryScrapeSettings,
+    closeLibraryScrapeSettings,
+    saveLibraryScrapeSettings,
+  }
 }

@@ -44,6 +44,10 @@ func (c *Config) normalize() error {
 	if c.Cache.CacheDir == "" {
 		c.Cache.CacheDir = filepath.Join(c.App.DataDir, "cache")
 	}
+	// 刮削产物默认落在数据目录下的独立子目录，绝不写媒体库目录。
+	if c.Scrape.ArtifactDir == "" {
+		c.Scrape.ArtifactDir = filepath.Join(c.App.DataDir, "artifacts")
+	}
 	if c.Cache.ImagesMaxSizeMB < 0 {
 		c.Cache.ImagesMaxSizeMB = 0
 	}

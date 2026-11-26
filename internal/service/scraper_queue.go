@@ -43,6 +43,7 @@ func (s *ScraperService) Start(ctx context.Context) {
 		s.log.Warn("reset running scrape tasks failed", zap.Error(err))
 	}
 	go s.queueWorker(ctx)
+	go s.autoRefreshWorker(ctx)
 }
 
 func (s *ScraperService) queueWorker(ctx context.Context) {

@@ -24,13 +24,13 @@ func TestTaskFailureNotifiesAdmin(t *testing.T) {
 		adminCalls = append(adminCalls, call{text})
 	})
 
-	h := tracker.Start(TaskKindOrganize, "自动整理", TaskUpdate{})
+	h := tracker.Start(TaskKindScan, "扫描任务", TaskUpdate{})
 	h.Finish(errors.New("disk full"), TaskUpdate{})
 
 	if len(adminCalls) != 1 {
 		t.Fatalf("admin notifications = %d, want 1", len(adminCalls))
 	}
-	if !strings.Contains(adminCalls[0].text, "自动整理") {
+	if !strings.Contains(adminCalls[0].text, "扫描任务") {
 		t.Fatalf("notification = %q, want it to name the task", adminCalls[0].text)
 	}
 	if !strings.Contains(adminCalls[0].text, "disk full") {
@@ -64,7 +64,7 @@ func TestTaskSuccessDoesNotNotifyAdmin(t *testing.T) {
 	var count int
 	tracker.SetFailureNotifier(func(context.Context, string) { count++ })
 
-	h := tracker.Start(TaskKindOrganize, "自动整理", TaskUpdate{})
+	h := tracker.Start(TaskKindScan, "扫描任务", TaskUpdate{})
 	h.Finish(nil, TaskUpdate{})
 
 	if count != 0 {

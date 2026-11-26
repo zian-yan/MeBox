@@ -60,8 +60,8 @@ export function LibraryTagBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-[var(--app-border)] pb-3">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] p-1">
         {tabs.map((tab) => {
           const active = tab.id === selectedTagId
           return (
@@ -70,16 +70,16 @@ export function LibraryTagBar({
               type="button"
               onClick={() => onSelect(tab.id)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200 ease-apple ${
                 active
-                  ? 'border-brand-500/60 bg-brand-500/10 text-brand-600'
-                  : 'border-[var(--app-border)] bg-[var(--app-panel-soft)] text-[var(--app-subtle)] hover:border-brand-500/40 hover:text-[var(--app-text)]'
+                  ? 'bg-[var(--app-panel)] text-[var(--app-text)] shadow-sm'
+                  : 'text-[var(--app-muted)] hover:text-[var(--app-text)]'
               }`}
               title={tab.isAll ? '显示全部媒体库' : `只看「${tab.name}」标签下的媒体库`}
             >
               {tab.isAll && <Layers size={13} />}
               <span className="max-w-[8rem] truncate">{tab.name}</span>
-              <span className={`font-mono text-[10px] ${active ? 'text-brand-500' : 'text-[var(--app-muted)]'}`}>
+              <span className={`font-mono text-[10px] ${active ? 'text-[var(--app-subtle)]' : 'text-[var(--app-muted)]'}`}>
                 {tab.count}
               </span>
             </button>
@@ -90,7 +90,7 @@ export function LibraryTagBar({
       {(showCreate || onManage) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {showCreate && onCreate && (creating || !hasTags) && (
-            <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-2 py-1">
+            <div className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-2.5 py-1">
               <input
                 ref={inputRef}
                 value={draft}
@@ -139,7 +139,7 @@ export function LibraryTagBar({
               type="button"
               onClick={() => setCreating(true)}
               disabled={busy || tabs.length - 1 >= MAX_LIBRARY_TAGS}
-              className="inline-flex items-center gap-1 rounded-xl border border-dashed border-[var(--app-border)] px-2.5 py-1.5 text-xs font-bold text-[var(--app-muted)] transition-colors hover:border-brand-500/50 hover:text-brand-500 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--app-border)] px-3 py-1.5 text-xs font-medium text-[var(--app-muted)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text)] disabled:opacity-40"
               title="新建标签"
             >
               <Plus size={13} />
@@ -151,7 +151,7 @@ export function LibraryTagBar({
             <button
               type="button"
               onClick={onManage}
-              className="inline-flex items-center gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-2.5 py-1.5 text-xs font-bold text-[var(--app-subtle)] transition-colors hover:border-brand-500/40 hover:text-brand-500"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-1.5 text-xs font-medium text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
               title="重命名 / 删除标签，调整标签下的媒体库，拖拽排序"
             >
               <Settings2 size={13} />

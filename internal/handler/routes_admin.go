@@ -18,7 +18,6 @@ func registerAdminRoutes(api *gin.RouterGroup, cfg *config.Config, svc *service.
 	registerAdminPermissionRoutes(admin, svc)
 	registerAdminSystemRoutes(admin, svc)
 	registerAdminBackupRoutes(admin, svc)
-	registerAdminOrganizerRoutes(admin, svc)
 	registerAdminAPIConfigRoutes(admin, svc)
 	registerAdminRecognitionWordRoutes(admin, svc)
 	registerAdminStrmRoutes(admin, svc)
@@ -50,16 +49,6 @@ func registerAdminScraperRoutes(admin *gin.RouterGroup, svc *service.Container) 
 }
 
 func registerAdminStrmRoutes(admin *gin.RouterGroup, svc *service.Container) {
-	// Emby 挂载管理：远程 Emby 媒体库挂载（账号复用 strm/accounts）
-	admin.GET("/emby/accounts/:id/views", embyAccountViewsHandler(svc))
-	admin.POST("/emby/accounts/:id/full-mount", fullMountEmbyAccountHandler(svc))
-	admin.PUT("/emby/accounts/:id/mounts/enabled", setEmbyMountsEnabledHandler(svc))
-	admin.GET("/emby/mounts", listEmbyMountsHandler(svc))
-	admin.POST("/emby/mounts", createEmbyMountsHandler(svc))
-	admin.PUT("/emby/mounts/reorder", reorderEmbyMountsHandler(svc))
-	admin.PUT("/emby/mounts/:id", updateEmbyMountHandler(svc))
-	admin.DELETE("/emby/mounts/:id", deleteEmbyMountHandler(svc))
-
 	admin.GET("/strm/accounts", listStrmAccountsHandler(svc))
 	admin.POST("/strm/accounts", createStrmAccountHandler(svc))
 	admin.PUT("/strm/accounts/:id", updateStrmAccountHandler(svc))
@@ -149,13 +138,6 @@ func registerAdminBackupRoutes(admin *gin.RouterGroup, svc *service.Container) {
 	admin.GET("/backups/download", downloadBackupHandler(svc))
 	admin.DELETE("/backups", deleteBackupHandler(svc))
 	admin.POST("/backups/restore", restoreBackupHandler(svc))
-}
-
-func registerAdminOrganizerRoutes(admin *gin.RouterGroup, svc *service.Container) {
-	admin.POST("/media/:id/organize", organizeMediaHandler(svc))
-	admin.POST("/libraries/:id/organize", organizeLibraryHandler(svc))
-	admin.GET("/organize/sources", organizeSourcesHandler(svc))
-	admin.POST("/organize/source", organizeDirectoryHandler(svc))
 }
 
 func registerAdminAPIConfigRoutes(admin *gin.RouterGroup, svc *service.Container) {

@@ -35,7 +35,7 @@ func (r *MediaProbeRepository) Upsert(ctx context.Context, row *model.MediaProbe
 		Columns: []clause.Column{{Name: "media_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{
 			"signature", "source",
-			"container", "duration_sec", "bit_rate",
+			"container", "duration_sec", "bit_rate", "size_bytes", "size_source",
 			"width", "height", "video_codec", "audio_codec",
 			"video_streams", "audio_streams", "subtitle_streams", "chapter_count",
 			"payload", "probed_at", "last_error",

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/truewhile/MeBox/internal/model"
@@ -381,8 +382,11 @@ func TestEnrichOneAdultScrapesArtwork(t *testing.T) {
 	scraper, repos, closeServer := newTestScraper(t)
 	defer closeServer()
 
-	lib := model.Library{Name: "小姐姐", Path: t.TempDir(), Type: "movie", Enabled: true}
+	lib := model.Library{Name: "小姐姐", Path: t.TempDir(), Type: "adult", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := repos.Setting.Set(t.Context(), AdultLibraryIDsSettingKey, `["`+lib.ID+`"]`); err != nil {
 		t.Fatal(err)
 	}
 	media := model.Media{
@@ -425,6 +429,165 @@ func TestEnrichOneAdultScrapesArtwork(t *testing.T) {
 	// 封面来自 mock HTML 的 cover 链接（Host 随站点变化，只校验路径后缀）。
 	if got.PosterURL != "https://pics.dmm.co.jp/digital/video/ipx00235/ipx00235pl.jpg" && !strings.HasSuffix(got.PosterURL, "/pics/cover/ipx235.jpg") {
 		t.Fatalf("unexpected PosterURL = %q", got.PosterURL)
+	}
+}
+
+func TestEnrichOneNormalLibraryNeverCallsAdultProvider(t *testing.T) {
+	scraper, repos, closeServer := newTestScraper(t)
+	defer closeServer()
+
+	lib := model.Library{Name: "电影", Path: t.TempDir(), Type: "movie", Enabled: true}
+	if err := repos.DB.Create(&lib).Error; err != nil {
+		t.Fatal(err)
+	}
+	media := model.Media{
+		LibraryID:    lib.ID,
+		Title:        "IPX-235-C",
+		OriginalName: "IPX-235-C",
+		Path:         filepath.Join(lib.Path, "IPX-235-C.strm"),
+		ScrapeStatus: "pending",
+	}
+	if err := repos.DB.Create(&media).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	var adultCalls int32
+	scraper.adult = &AdultProvider{client: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		atomic.AddInt32(&adultCalls, 1)
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"text/html; charset=utf-8"}},
+			Body:       io.NopCloser(strings.NewReader(`<html><h3>IPX-235 测试</h3><a class="bigImage" href="/pics/cover/ipx235.jpg"></a></html>`)),
+		}, nil
+	})}}
+
+	if err := scraper.EnrichOne(t.Context(), &media); err != nil {
+		t.Fatal(err)
+	}
+	if got := atomic.LoadInt32(&adultCalls); got != 0 {
+		t.Fatalf("adult provider must not run for a non-adult library, calls=%d", got)
+	}
+	var stored model.Media
+	if err := repos.DB.First(&stored, "id = ?", media.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.ScrapeStatus != "no_match" {
+		t.Fatalf("normal library code-numbered file should end as no_match, got %q", stored.ScrapeStatus)
+	}
+}
+
+func TestEnrichOneAdultLibraryDoesNotFallBackToGeneralProviders(t *testing.T) {
+	scraper, repos, closeServer := newTestScraper(t)
+	defer closeServer()
+
+	lib := model.Library{Name: "Adult", Path: t.TempDir(), Type: "adult", Enabled: true}
+	if err := repos.DB.Create(&lib).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := repos.Setting.Set(t.Context(), AdultLibraryIDsSettingKey, `["`+lib.ID+`"]`); err != nil {
+		t.Fatal(err)
+	}
+	// No adult code in the filename: the adult chain misses and must not fall
+	// back to TMDb/Douban/Bangumi/TheTVDB.
+	media := model.Media{
+		LibraryID:    lib.ID,
+		Title:        "renamed file",
+		Path:         filepath.Join(lib.Path, "renamed.mkv"),
+		ScrapeStatus: "pending",
+	}
+	if err := repos.DB.Create(&media).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	var adultCalls int32
+	scraper.adult = &AdultProvider{client: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		atomic.AddInt32(&adultCalls, 1)
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})}}
+
+	if err := scraper.EnrichOne(t.Context(), &media); err != nil {
+		t.Fatal(err)
+	}
+	if got := atomic.LoadInt32(&adultCalls); got != 0 {
+		t.Fatalf("adult provider should not be called without a code, calls=%d", got)
+	}
+	var stored model.Media
+	if err := repos.DB.First(&stored, "id = ?", media.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.ScrapeStatus != "no_match" || stored.TMDbID != 0 {
+		t.Fatalf("adult library must not fall back: status=%q tmdb=%d", stored.ScrapeStatus, stored.TMDbID)
+	}
+}
+
+func TestApplyProviderMatchAdditiveKeepsExistingFields(t *testing.T) {
+	scraper, repos, closeServer := newTestScraper(t)
+	defer closeServer()
+
+	lib := model.Library{Name: "电影", Path: t.TempDir(), Type: "movie", Enabled: true}
+	if err := repos.DB.Create(&lib).Error; err != nil {
+		t.Fatal(err)
+	}
+	media := model.Media{
+		LibraryID:    lib.ID,
+		Title:        "Manual Title",
+		Overview:     "manual overview",
+		PosterURL:    "https://example.com/manual-poster.jpg",
+		Rating:       5,
+		Year:         2000,
+		ScrapeStatus: "matched",
+		Path:         filepath.Join(lib.Path, "movie.mkv"),
+	}
+	if err := repos.DB.Create(&media).Error; err != nil {
+		t.Fatal(err)
+	}
+	match := &Match{Title: "Provider Title", Overview: "provider overview", PosterURL: "https://example.com/provider-poster.jpg", Rating: 9, Year: 2020}
+	if err := scraper.applyProviderMatchWithOptions(t.Context(), &media, &lib, match, ScrapeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := repos.Media.FindByID(t.Context(), media.ID)
+	if err != nil || stored == nil {
+		t.Fatal(err)
+	}
+	if stored.Title != "Manual Title" || stored.Overview != "manual overview" ||
+		stored.PosterURL != "https://example.com/manual-poster.jpg" || stored.Rating != 5 || stored.Year != 2000 {
+		t.Fatalf("additive refresh overwrote fields: %#v", stored)
+	}
+}
+
+func TestApplyProviderMatchFullRefreshHonorsFieldLocks(t *testing.T) {
+	scraper, repos, closeServer := newTestScraper(t)
+	defer closeServer()
+
+	lib := model.Library{Name: "电影", Path: t.TempDir(), Type: "movie", Enabled: true}
+	if err := repos.DB.Create(&lib).Error; err != nil {
+		t.Fatal(err)
+	}
+	media := model.Media{
+		LibraryID:      lib.ID,
+		Title:          "Locked Title",
+		Overview:       "old overview",
+		PosterURL:      "https://example.com/locked-poster.jpg",
+		ScrapeStatus:   "matched",
+		MetadataLocked: model.NewMetadataFieldList(metadataFieldTitle, metadataFieldPoster),
+		Path:           filepath.Join(lib.Path, "movie.mkv"),
+	}
+	if err := repos.DB.Create(&media).Error; err != nil {
+		t.Fatal(err)
+	}
+	match := &Match{Title: "Provider Title", Overview: "new overview", PosterURL: "https://example.com/new-poster.jpg"}
+	if err := scraper.applyProviderMatchWithOptions(t.Context(), &media, &lib, match, ScrapeOptions{ForceRematch: true}); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := repos.Media.FindByID(t.Context(), media.ID)
+	if err != nil || stored == nil {
+		t.Fatal(err)
+	}
+	if stored.Title != "Locked Title" || stored.PosterURL != "https://example.com/locked-poster.jpg" {
+		t.Fatalf("locked fields were overwritten: title=%q poster=%q", stored.Title, stored.PosterURL)
+	}
+	if stored.Overview != "new overview" {
+		t.Fatalf("unlocked overview should be replaced, got %q", stored.Overview)
 	}
 }
 

@@ -208,6 +208,8 @@ func (s *ScannerService) buildLocalScanMedia(in localScanMediaInput) *model.Medi
 	}
 	if in.ext == ".strm" {
 		media.Container = "strm"
+		// .strm 是文本文件：探测前先展示它自身的大小，播放后的全量探测
+		// 会用远端文件大小覆盖；探测失败则保留这个兜底值。
 		if targetURL, err := readLocalSTRMTarget(in.path); err == nil && targetURL != "" {
 			media.STRMURL = targetURL
 		} else if err != nil {

@@ -205,7 +205,7 @@ func TestEnrichOneAnimeMixedEpisodesAndTheatrical(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	repos := newOrganizerTestRepo(t)
+	repos := newMediaTestRepo(t)
 	cfg := &config.Config{}
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL

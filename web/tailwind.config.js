@@ -9,123 +9,146 @@ export default {
   },
   theme: {
     extend: {
+      // Apple 风格字体栈：优先系统 SF Pro（macOS/iOS 原生观感），
+      // 其他平台回落到自托管 Geist，再接中文字体。
       fontFamily: {
-        display: ['"Cabinet Grotesk"', 'system-ui', 'sans-serif'],
-        body: ['Geist', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+        display: [
+          '"SF Pro Display"', '-apple-system', 'BlinkMacSystemFont', 'Geist',
+          'system-ui', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif',
+        ],
+        body: [
+          '"SF Pro Text"', '-apple-system', 'BlinkMacSystemFont', 'Geist',
+          'system-ui', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif',
+        ],
+        mono: ['"SF Mono"', '"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        // ── Brand: Luxurious Editorial Gold ──
+        // ── Brand: Apple System Blue ──
         brand: {
-          DEFAULT: '#c9954a',
-          50:  '#fdf9f4',
-          100: '#fbeedf',
-          200: '#f6dbb9',
-          300: '#efc187',
-          400: '#e5a153',
-          500: '#c9954a',
-          600: '#b07f3c',
-          700: '#926630',
-          800: '#755027',
-          900: '#5e4121',
-          950: '#332110',
+          DEFAULT: '#0071e3',
+          50:  '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#4aa8ff',
+          500: '#0071e3',
+          600: '#0066cc',
+          700: '#0055ab',
+          800: '#00448a',
+          900: '#003a75',
+          950: '#00244d',
         },
-        // ── Sage: Muted Teal Accent ──
+        // ── Sage: 保留语义，映射为 Apple 系统灰绿 ──
         sage: {
-          DEFAULT: '#6b8275',
-          50:  '#f4f6f5',
-          100: '#e5eae7',
-          200: '#ccd7d1',
-          300: '#a3b8ad',
-          400: '#6b8275',
-          500: '#54685d',
-          600: '#425149',
-          700: '#35413a',
-          800: '#2d3531',
-          950: '#141a17',
+          DEFAULT: '#6e7d76',
+          50:  '#f2f6f4',
+          100: '#e4ece8',
+          200: '#c9d8d1',
+          300: '#a4bab0',
+          400: '#6e7d76',
+          500: '#56645d',
+          600: '#414d47',
+          700: '#333d38',
+          800: '#272f2b',
+          950: '#121715',
         },
-        // ── Ink: High-Contrast Graphite / Charcoal (Elegant Light-Theme Text) ──
+        // ── Ink: Apple 文本灰阶 ──
         ink: {
-          DEFAULT: '#111827',
-          50:  '#6b7280', // Elegant secondary text
-          100: '#4b5563', // Main body text
-          200: '#374151', // Dark text
-          300: '#1f2937',
-          400: '#111827',
-          500: '#111827',
-          600: '#111827', // Headers
-          700: '#030712',
+          DEFAULT: '#1d1d1f',
+          50:  '#6e6e73', // 次级文本
+          100: '#424245', // 正文
+          200: '#333336',
+          300: '#1d1d1f',
+          400: '#1d1d1f',
+          500: '#1d1d1f',
+          600: '#1d1d1f', // 标题
+          700: '#000000',
           800: '#000000',
           900: '#000000',
         },
-        // ── Sand: High-End Swiss Slate Grays ──
+        // ── Sand: Apple 浅色中性面 ──
         sand: {
-          DEFAULT: '#f9fafb',
-          50:  '#ffffff', // Card base
-          100: '#f9fafb', // System body background
-          200: '#f3f4f6', // Panel base / hover background
-          300: '#e5e7eb', // Thin premium borders
-          400: '#d1d5db', // Mid-lines
-          500: '#9ca3af', // Muted placeholders
-          600: '#6b7280',
-          700: '#4b5563',
-          800: '#374151',
-          900: '#1f2937',
+          DEFAULT: '#f5f5f7',
+          50:  '#ffffff',
+          100: '#f5f5f7', // 系统底色
+          200: '#ececf0',
+          300: '#e3e3e8', // 细分隔线
+          400: '#d2d2d7',
+          500: '#8e8e93',
+          600: '#6e6e73',
+          700: '#48484a',
+          800: '#333336',
+          900: '#1d1d1f',
         },
-        // ── Surface: Compatibility ──
+        // ── Surface: 兼容映射 ──
         surface: {
           DEFAULT: '#ffffff',
           50:  '#ffffff',
-          100: '#f9fafb',
-          200: '#f3f4f6',
-          300: '#e5e7eb',
-          400: '#ffffff',
-          500: '#ffffff',
-          600: '#1f2937',
-          700: '#111827',
-          800: '#030712',
-          900: '#000000',
+          100: '#f5f5f7',
+          200: '#ececf0',
+          300: '#e3e3e8',
+          400: '#d2d2d7',
+          500: '#8e8e93',
+          600: '#3a3a3c',
+          700: '#1c1c1e',
+          800: '#141416',
+          900: '#0a0a0b',
           950: '#000000',
         },
-        // Backward compatibility colors mapped to slate-light
+        // Backward compatibility colors
         primary: {
-          400: '#e5a153',
-          500: '#c9954a',
-          600: '#b07f3c',
+          400: '#4aa8ff',
+          500: '#0071e3',
+          600: '#0066cc',
         },
         accent: {
-          400: '#6b8275',
-          500: '#54685d',
+          400: '#6e7d76',
+          500: '#56645d',
         },
         cream: {
-          DEFAULT: '#faf9f6',
+          DEFAULT: '#fbfbfd',
           50:  '#ffffff',
-          100: '#faf9f6',
-          200: '#f4f3ee',
-          300: '#e8e6dc',
-          400: '#9ca3af',
-          500: '#6b7280',
-          600: '#4b5563',
-          700: '#1f2937',
-          800: '#111827',
+          100: '#fbfbfd',
+          200: '#f5f5f7',
+          300: '#ececf0',
+          400: '#8e8e93',
+          500: '#6e6e73',
+          600: '#48484a',
+          700: '#1d1d1f',
+          800: '#000000',
           900: '#000000',
         },
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '0.875rem' }],
       },
+      borderRadius: {
+        '4xl': '2rem',
+        '5xl': '2.5rem',
+      },
       spacing: {
         '18': '4.5rem',
         '88': '22rem',
       },
+      transitionTimingFunction: {
+        // Apple 常用的「平滑收尾」曲线，动效收得更柔
+        apple: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
       transitionDuration: {
         '400': '400ms',
+        '600': '600ms',
       },
       boxShadow: {
-        'card': '0 1px 3px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.01)',
-        'card-hover': '0 10px 30px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)',
-        'elevated': '0 20px 50px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-        'sidebar': '1px 0 0 rgba(0,0,0,0.03)',
+        // 极浅的分层阴影，靠圆角与描边建立层级（Abyss / Apple TV 思路）
+        'card': '0 1px 2px rgba(0,0,0,0.04), 0 8px 24px -12px rgba(0,0,0,0.14)',
+        'card-hover': '0 2px 6px rgba(0,0,0,0.06), 0 24px 48px -18px rgba(0,0,0,0.28)',
+        'elevated': '0 24px 64px -20px rgba(0,0,0,0.36), 0 2px 8px rgba(0,0,0,0.06)',
+        'sidebar': '1px 0 0 rgba(0,0,0,0.06)',
+        'glass': '0 8px 40px -12px rgba(0,0,0,0.32)',
+        'hero': '0 40px 120px -40px rgba(0,0,0,0.65)',
+      },
+      backdropBlur: {
+        '2.5xl': '40px',
       },
     },
   },

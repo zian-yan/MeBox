@@ -137,4 +137,8 @@ func (n *nfoFloat) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 type nfoActor struct {
 	Name string `xml:"name"`
 	Role string `xml:"role"`
+	// Type / Thumb 是可选的扩展字段：MeBox 写出的 NFO 会带上头像直链，
+	// 读取第三方 NFO 时这两个标签缺失也不影响姓名与角色的解析。
+	Type  string `xml:"type,omitempty"`
+	Thumb string `xml:"thumb,omitempty"`
 }

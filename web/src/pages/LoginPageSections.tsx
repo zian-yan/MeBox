@@ -32,7 +32,7 @@ type LoginInputProps = {
 
 export function LoginPageShell({ children }: LoginPageShellProps) {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gray-50/50 px-4">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[var(--app-bg)] px-4 py-10">
       <LoginBackground />
       {children}
     </div>
@@ -42,9 +42,9 @@ export function LoginPageShell({ children }: LoginPageShellProps) {
 function LoginBackground() {
   return (
     <div className="pointer-events-none absolute inset-0 z-0">
-      <div className="absolute -right-20 -top-20 h-[600px] w-[600px] rounded-full bg-brand-100/30 blur-[130px]" />
-      <div className="absolute -bottom-40 -left-20 h-[500px] w-[500px] rounded-full bg-sage-100/30 blur-[110px]" />
-      <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px] opacity-40" />
+      <div className="absolute -right-32 -top-40 h-[560px] w-[560px] rounded-full bg-brand-500/[0.14] blur-[140px]" />
+      <div className="absolute -bottom-48 -left-32 h-[520px] w-[520px] rounded-full bg-[var(--app-accent)]/[0.10] blur-[130px]" />
+      <div className="absolute left-1/2 top-1/2 h-[320px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--app-panel)]/40 blur-[120px]" />
     </div>
   )
 }
@@ -52,36 +52,39 @@ function LoginBackground() {
 export function LoginCard(props: LoginCardProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="relative z-10 w-full max-w-[420px] px-2"
+      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+      className="relative z-10 w-full max-w-[400px]"
     >
-      <div className="rounded-3xl border border-gray-200/90 bg-white p-8 shadow-[0_25px_60px_rgba(17,24,39,0.04),0_1px_3px_rgba(17,24,39,0.01)] sm:p-10">
+      <div className="glass rounded-[28px] p-7 sm:p-9">
         <LoginBrandHeader />
         <LoginForm {...props} />
       </div>
+      <p className="mt-6 text-center text-[11px] text-[var(--app-muted)]">
+        MeBox · 私人媒体中心
+      </p>
     </motion.div>
   )
 }
 
 function LoginBrandHeader() {
   return (
-    <div className="flex flex-col items-center pb-8 text-center">
+    <div className="flex flex-col items-center pb-7 text-center">
       <motion.img
-        initial={{ scale: 0.8, opacity: 0 }}
+        initial={{ scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}
+        transition={{ delay: 0.1, type: 'spring', stiffness: 220, damping: 18 }}
         src="/brand/logo-192.png"
         alt="MeBox"
-        className="mb-4 h-14 w-14 rounded-2xl object-contain shadow-sm"
+        className="mb-4 h-14 w-14 rounded-[16px] object-contain"
       />
 
       <motion.h1
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-        className="font-display text-2xl font-extrabold tracking-tight text-gray-900"
+        transition={{ delay: 0.2 }}
+        className="font-display text-[26px] font-semibold tracking-[-0.02em] text-[var(--app-text)]"
       >
         MeBox
       </motion.h1>
@@ -89,10 +92,10 @@ function LoginBrandHeader() {
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.35 }}
-        className="mt-2 text-xs font-bold uppercase tracking-widest text-[#c9954a]"
+        transition={{ delay: 0.3 }}
+        className="mt-1.5 text-[12px] font-medium text-[var(--app-muted)]"
       >
-        一站式媒体管理中心
+        登录你的私人媒体中心
       </motion.p>
     </div>
   )
@@ -151,12 +154,12 @@ function LoginInput({
 }: LoginInputProps) {
   return (
     <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay }}>
-      <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500">{label}</label>
+      <label className="mb-1.5 block text-xs font-medium text-[var(--app-muted)]">{label}</label>
       <div className="relative">
-        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">{icon}</span>
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--app-muted)]">{icon}</span>
         <input
           type={type}
-          className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-11 py-3.5 pr-12 text-sm text-gray-900 placeholder-gray-500 outline-none transition-all duration-300 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100/50"
+          className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-control-bg)] px-11 py-3.5 pr-12 text-sm text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none transition-all duration-300 ease-apple focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-4 focus:ring-brand-500/15"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           autoComplete={autoComplete}
@@ -175,7 +178,7 @@ function PasswordVisibilityButton({ visible, onToggle }: { visible: boolean; onT
     <button
       type="button"
       onClick={onToggle}
-      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 transition-colors hover:text-gray-900"
+      className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--app-muted)] transition-colors hover:text-[var(--app-text)]"
       tabIndex={-1}
     >
       {visible ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -189,7 +192,7 @@ function LoginSubmitButton({ loading }: { loading: boolean }) {
       <button
         type="submit"
         disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#111827] py-3.5 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1f2937] active:translate-y-0 active:scale-[0.98] disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--app-command-bg)] py-3.5 text-sm font-semibold text-[var(--app-command-text)] transition-all duration-300 ease-apple hover:-translate-y-0.5 hover:opacity-90 active:translate-y-0 active:scale-[0.98] disabled:opacity-50"
       >
         {loading ? <LoginSpinnerLabel /> : <LoginReadyLabel />}
       </button>

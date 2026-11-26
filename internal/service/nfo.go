@@ -23,19 +23,29 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/truewhile/MeBox/internal/config"
 	"github.com/truewhile/MeBox/internal/model"
 	"github.com/truewhile/MeBox/internal/repository"
 )
 
 // NFOService is the entry point used by the admin "导出 NFO" action.
 type NFOService struct {
+	cfg  *config.Config
 	log  *zap.Logger
 	repo *repository.Container
 }
 
 // NewNFOService is the constructor.
-func NewNFOService(log *zap.Logger, repo *repository.Container) *NFOService {
-	return &NFOService{log: log, repo: repo}
+func NewNFOService(cfg *config.Config, log *zap.Logger, repo *repository.Container) *NFOService {
+	return &NFOService{cfg: cfg, log: log, repo: repo}
+}
+
+// artifactStore 返回产物写入器；未配置产物目录时返回 nil（退回写媒体目录）。
+func (s *NFOService) artifactStore(ctx context.Context) *ArtifactStore {
+	if s == nil {
+		return nil
+	}
+	return NewArtifactStore(LoadArtifactSettings(ctx, s.cfg, s.repo), s.log)
 }
 
 // movieNFO is the on-disk schema. Tag names match Kodi's expectations.
@@ -56,6 +66,10 @@ type movieNFO struct {
 	Genre     []string      `xml:"genre,omitempty"`
 	Country   []string      `xml:"country,omitempty"`
 	Language  []string      `xml:"language,omitempty"`
+	// Director / Actor 让 Jellyfin、Kodi 直接读 sidecar 就能显示演职员；
+	// 同时 MeBox 重新扫描时的 NFO 回退路径也能拿到这些名字。
+	Director []string   `xml:"director,omitempty"`
+	Actor    []nfoActor `xml:"actor,omitempty"`
 }
 
 type episodeNFO struct {
@@ -73,13 +87,15 @@ type episodeNFO struct {
 	Genre     []string `xml:"genre,omitempty"`
 	Country   []string `xml:"country,omitempty"`
 	Language  []string `xml:"language,omitempty"`
+	Director  []string   `xml:"director,omitempty"`
+	Actor     []nfoActor `xml:"actor,omitempty"`
 }
 
-// ExportOne writes a movie.nfo file next to the media file. Existing files
-// are overwritten so a re-scrape always reflects the latest metadata. When the
-// folder already holds a sidecar the reader would pick (movie.nfo /
-// <dirname>.nfo), that file is updated in place instead of adding a second,
-// divergent NFO.
+// ExportOne 导出单条媒体的 NFO。
+//
+// 默认写入统一产物目录（movies/<标题>/movie.nfo、tv/<剧名>/SxxEyy.nfo），
+// 不触碰媒体库目录；只有 scrape.mirror_media_sidecars=true 时才额外镜像到
+// 媒体目录（镜像时沿用「更新已有 sidecar 而不是新增」的规则）。
 func (s *NFOService) ExportOne(ctx context.Context, mediaID string) (string, error) {
 	m, err := s.repo.Media.FindByID(ctx, mediaID)
 	if err != nil {
@@ -92,7 +108,22 @@ func (s *NFOService) ExportOne(ctx context.Context, mediaID string) (string, err
 		return "", errors.New("media has empty path")
 	}
 
-	dst, err := WriteMediaNFO(m)
+	credits := loadMediaCredits(ctx, s.repo, m)
+	if store := s.artifactStore(ctx); store != nil {
+		dst, err := store.WriteNFO(m, credits)
+		if err != nil {
+			return "", err
+		}
+		// 默认只写产物目录，媒体库目录保持只读。
+		if store.Mirror {
+			if mirrorPath, mirrorErr := WriteMediaNFOWithCredits(m, credits); mirrorErr == nil {
+				dst = mirrorPath
+			}
+		}
+		s.log.Info("nfo exported", zap.String("media_id", m.ID), zap.String("path", dst))
+		return dst, nil
+	}
+	dst, err := WriteMediaNFOWithCredits(m, credits)
 	if err != nil {
 		return "", err
 	}
@@ -131,13 +162,42 @@ func nfoPath(media string) string {
 }
 
 func WriteMediaNFO(m *model.Media) (string, error) {
+	return WriteMediaNFOWithCredits(m, nil)
+}
+
+// WriteMediaNFOWithCredits 与 WriteMediaNFO 相同，但同时把演职员写进 sidecar。
+//
+// 演职员不是 Emby/Jellyfin 的必需字段，缺省传 nil 即可；刮削流程会传入
+// media_credits 里的记录，让「MeBox 刮削 → 第三方媒体库扫描」也能拿到演员。
+func WriteMediaNFOWithCredits(m *model.Media, credits []model.MediaCredit) (string, error) {
 	if m == nil {
 		return "", errors.New("media not found")
 	}
 	if m.Path == "" {
 		return "", errors.New("media has empty path")
 	}
+	data, err := buildMediaNFOXML(m, credits)
+	if err != nil {
+		return "", err
+	}
+	dst := nfoPath(resolveMappedDestinationPath(m.Path))
+	if m.SeasonNum <= 0 && m.EpisodeNum <= 0 {
+		dst = nfoExportTarget(dst)
+	}
+	if err := os.WriteFile(dst, data, 0o644); err != nil { // #nosec G306 -- NFO sidecars must remain readable by media players.
+		return "", err
+	}
+	return dst, nil
+}
 
+// buildMediaNFOXML 生成电影 / 单集的 NFO 字节（含 XML header）。
+// 产物目录与媒体目录两条写入路径共用同一份序列化结果。
+func buildMediaNFOXML(m *model.Media, credits []model.MediaCredit) ([]byte, error) {
+	if m == nil {
+		return nil, errors.New("media not found")
+	}
+
+	directors, actors := nfoPeopleFromCredits(credits)
 	var doc any
 	if m.SeasonNum > 0 || m.EpisodeNum > 0 {
 		title := strings.TrimSpace(m.EpisodeTitle)
@@ -163,6 +223,8 @@ func WriteMediaNFO(m *model.Media) (string, error) {
 			Genre:     splitNFOList(m.Genres),
 			Country:   splitNFOList(m.Countries),
 			Language:  splitNFOList(m.Languages),
+			Director:  directors,
+			Actor:     actors,
 		}
 	} else {
 		title := m.Title
@@ -189,20 +251,65 @@ func WriteMediaNFO(m *model.Media) (string, error) {
 			Genre:     splitNFOList(m.Genres),
 			Country:   splitNFOList(m.Countries),
 			Language:  splitNFOList(m.Languages),
+			Director:  directors,
+			Actor:     actors,
 		}
 	}
 	out, err := xml.MarshalIndent(doc, "", "  ")
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	dst := nfoPath(resolveMappedDestinationPath(m.Path))
-	if m.SeasonNum <= 0 && m.EpisodeNum <= 0 {
-		dst = nfoExportTarget(dst)
+	return []byte(xml.Header + string(out) + "\n"), nil
+}
+
+// tvShowNFO 是剧集级 tvshow.nfo 的结构。Kodi / Jellyfin 都用它承载整剧
+// 元数据；单集 NFO 里的 plot 是该集简介，不能拿来当整剧简介。
+type tvShowNFO struct {
+	XMLName  xml.Name   `xml:"tvshow"`
+	Title    string     `xml:"title"`
+	Year     int        `xml:"year,omitempty"`
+	Plot     string     `xml:"plot,omitempty"`
+	Rating   float32    `xml:"rating,omitempty"`
+	Poster   string     `xml:"thumb,omitempty"`
+	Fanart   string     `xml:"fanart,omitempty"`
+	TMDb     int        `xml:"tmdbid,omitempty"`
+	Genre    []string   `xml:"genre,omitempty"`
+	Country  []string   `xml:"country,omitempty"`
+	Language []string   `xml:"language,omitempty"`
+	Director []string   `xml:"director,omitempty"`
+	Actor    []nfoActor `xml:"actor,omitempty"`
+}
+
+// buildSeriesNFOXML 生成整剧 tvshow.nfo：简介取 series_overview（缺失时才
+// 退回条目 overview），演职员取整剧级演员表。
+func buildSeriesNFOXML(m *model.Media, credits []model.MediaCredit) ([]byte, error) {
+	if m == nil {
+		return nil, errors.New("media not found")
 	}
-	if err := os.WriteFile(dst, []byte(xml.Header+string(out)+"\n"), 0o644); err != nil { // #nosec G306 -- NFO sidecars must remain readable by media players.
-		return "", err
+	directors, actors := nfoPeopleFromCredits(credits)
+	plot := strings.TrimSpace(m.SeriesOverview)
+	if plot == "" {
+		plot = strings.TrimSpace(m.Overview)
 	}
-	return dst, nil
+	doc := tvShowNFO{
+		Title:    m.Title,
+		Year:     m.Year,
+		Plot:     plot,
+		Rating:   m.Rating,
+		Poster:   m.PosterURL,
+		Fanart:   m.BackdropURL,
+		TMDb:     m.TMDbID,
+		Genre:    splitNFOList(m.Genres),
+		Country:  splitNFOList(m.Countries),
+		Language: splitNFOList(m.Languages),
+		Director: directors,
+		Actor:    actors,
+	}
+	out, err := xml.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return []byte(xml.Header + string(out) + "\n"), nil
 }
 
 // nfoExportTarget picks the file an export should write for a movie.
@@ -237,6 +344,52 @@ func nfoExportTarget(canonical string) string {
 		}
 	}
 	return canonical
+}
+
+// nfoMaxActors 限制写入 sidecar 的演员数量。整剧演员表会随每一集的 NFO
+// 重复写一次，只保留前 N 位（Kodi/Jellyfin 详情页首屏展示的量级）。
+const nfoMaxActors = 40
+
+// nfoPeopleFromCredits 把持久化的演职员转换为 NFO 的 director/actor 标签。
+func nfoPeopleFromCredits(credits []model.MediaCredit) ([]string, []nfoActor) {
+	if len(credits) == 0 {
+		return nil, nil
+	}
+	directors := make([]string, 0, 4)
+	directorSeen := map[string]struct{}{}
+	actorSeen := map[string]struct{}{}
+	actors := make([]nfoActor, 0, len(credits))
+	for _, credit := range credits {
+		name := strings.TrimSpace(credit.Name)
+		if name == "" {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(credit.Type)) {
+		case "director":
+			key := strings.ToLower(name)
+			if _, ok := directorSeen[key]; ok {
+				continue
+			}
+			directorSeen[key] = struct{}{}
+			directors = append(directors, name)
+		case "actor":
+			if len(actors) >= nfoMaxActors {
+				continue
+			}
+			role := strings.TrimSpace(credit.Role)
+			key := strings.ToLower(name) + "\x00" + strings.ToLower(role)
+			if _, ok := actorSeen[key]; ok {
+				continue
+			}
+			actorSeen[key] = struct{}{}
+			actors = append(actors, nfoActor{
+				Name:  name,
+				Role:  role,
+				Thumb: strings.TrimSpace(credit.ImageURL),
+			})
+		}
+	}
+	return directors, actors
 }
 
 func splitNFOList(value string) []string {

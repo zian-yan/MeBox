@@ -21,8 +21,8 @@ export function MediaVersionSwitcher({ media, className = '' }: MediaVersionSwit
 
   return (
     <div className={`space-y-2 ${className}`.trim()}>
-      <div className="flex items-center gap-2 text-sm font-semibold text-ink-600">
-        <Layers size={14} className="text-sand-500" />
+      <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+        <Layers size={14} />
         <span>版本（{versions.length}）</span>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -31,22 +31,22 @@ export function MediaVersionSwitcher({ media, className = '' }: MediaVersionSwit
           const isStrm = isStrmMedia(version)
           const label = mediaVersionLabel(version)
           const btnClass = active
-            ? 'border-brand-500/40 bg-brand-50 text-[#b07d35] font-bold shadow-sm'
-            : 'border-gray-200 bg-white text-ink-100 hover:border-brand-500/30 hover:bg-brand-50/40'
+            ? 'border-[var(--app-border-strong)] bg-[var(--app-panel)] text-[var(--app-text)] shadow-sm'
+            : 'border-[var(--app-border)] bg-[var(--app-control-bg)] text-[var(--app-subtle)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'
 
           return (
             <Link
               key={version.id}
               to={`/play/${version.id}`}
               state={{ from: `/media/${media.id}` }}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${btnClass}`}
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${btnClass}`}
               title={version.path || version.strm_url}
             >
               <span className="inline-flex items-center gap-1.5">
                 {isStrm && (
                   <Cloud
                     size={12}
-                    className={active ? 'text-brand-500' : 'text-sand-400'}
+                    className={active ? 'text-brand-500' : 'text-[var(--app-muted)]'}
                     aria-label="云端 / STRM"
                   />
                 )}

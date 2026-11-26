@@ -12,27 +12,40 @@ import (
 	"github.com/truewhile/MeBox/internal/model"
 )
 
-// writeMediaArtworkFilesAfterScrape downloads the scraped poster/backdrop into
-// the media folder as Jellyfin/Emby sidecars (<base>-poster.jpg /
-// <base>-backdrop.jpg), scoped by the media file's base name so multiple movies
-// sharing one directory never overwrite each other's artwork.
+// writeMediaArtworkFilesAfterScrape 落盘刮削海报 / 背景。
 //
-// Cloud media (cloud:// paths) are skipped entirely — the media folder is not
-// writable for cloud mounts, and sidecars would be meaningless. Mirrors the
-// local/cloud gating used by writeMediaNFOAfterScrape.
+// 默认只写统一产物目录（movies/…、tv/…，见 scrape_artifacts.go），媒体库
+// 目录保持只读——STRM 目录、网盘挂载与只读库都不会被写入。仅当
+// scrape.mirror_media_sidecars=true 时，才额外按 <base>-poster.jpg /
+// <base>-backdrop.jpg 镜像进媒体目录，供 Jellyfin / Kodi 直接扫描。
+// 镜像分支沿用原有的云路径跳过逻辑。
 func (s *ScraperService) writeMediaArtworkFilesAfterScrape(ctx context.Context, m *model.Media, lib *model.Library) {
 	if s == nil || s.images == nil || m == nil {
-		return
-	}
-	cloudMedia := isCloudMediaPath(m.Path) || (lib != nil && isCloudMediaPath(lib.Path))
-	if cloudMedia {
 		return
 	}
 	// Reload the media from the DB so we use the freshly-saved poster/backdrop
 	// URLs rather than the stale in-memory values (the caller updates the row
 	// before invoking this).
-	refreshed, err := s.repo.Media.FindByID(ctx, m.ID)
-	if err != nil || refreshed == nil {
+	var refreshed *model.Media
+	if s.repo != nil && s.repo.Media != nil {
+		if row, err := s.repo.Media.FindByID(ctx, m.ID); err == nil {
+			refreshed = row
+		}
+	}
+
+	// 统一产物目录：海报 / 剧照写这里，媒体库目录默认只读。
+	if store := s.artifactStore(ctx); store != nil && refreshed != nil {
+		s.writeMediaArtworkToStore(ctx, store, refreshed, lib)
+		if !store.Mirror {
+			return
+		}
+	}
+
+	cloudMedia := isCloudMediaPath(m.Path) || (lib != nil && isCloudMediaPath(lib.Path))
+	if cloudMedia {
+		return
+	}
+	if refreshed == nil {
 		return
 	}
 	dir := filepath.Dir(resolveMappedDestinationPath(refreshed.Path))
@@ -45,7 +58,7 @@ func (s *ScraperService) writeMediaArtworkFilesAfterScrape(ctx context.Context, 
 	if base == "" || base == "." {
 		return
 	}
-	isAdult := shouldCropAdultPoster(refreshed, lib)
+	isAdult := s.shouldCropAdultPoster(ctx, refreshed, lib)
 	// 番号决定封套的裁剪方式：常规 DVD 取最右侧封面面板，FC2 / HEYZO / 素人等才做人脸定位。
 	adultCode := ""
 	if isAdult {
@@ -82,22 +95,60 @@ func (s *ScraperService) writeMediaArtworkFilesAfterScrape(ctx context.Context, 
 	}
 }
 
+// writeMediaArtworkToStore 把海报 / 背景 / 单集剧照写进统一产物目录。
+//
+// 产物目录不使用媒体目录的命名（<base>-poster.jpg）：每部作品独占一个
+// 子目录，固定用 poster / backdrop，单集剧照用 SxxEyy-thumb，因此不同版本、
+// 同目录多部影片之间不会互相覆盖。
+func (s *ScraperService) writeMediaArtworkToStore(ctx context.Context, store *ArtifactStore, m *model.Media, lib *model.Library) {
+	if store == nil || m == nil {
+		return
+	}
+	dir := store.MediaDir(m)
+	if dir == "" {
+		return
+	}
+	isAdult := s.shouldCropAdultPoster(ctx, m, lib)
+	adultCode := ""
+	if isAdult {
+		adultCode = AdultCodeFromMediaPath(m.Path)
+	}
+	poster := strings.TrimSpace(m.PosterURL)
+	if poster != "" {
+		s.downloadArtworkToPathWithOptions(ctx, dir, "poster", poster, isAdult, adultCode)
+	}
+	backdrop := strings.TrimSpace(m.BackdropURL)
+	if backdrop == "" && isAdult && poster != "" {
+		// 番号海报原图是完整封套横图，无独立背景图时直接作为背景写出。
+		backdrop = poster
+	}
+	if backdrop == "" {
+		return
+	}
+	name := "backdrop"
+	if m.SeasonNum > 0 || m.EpisodeNum > 0 {
+		// 单集剧照按集命名，避免同一部剧的不同分集互相覆盖。
+		name = episodeArtifactStem(m) + "-thumb"
+	}
+	s.downloadArtworkToPathWithOptions(ctx, dir, name, backdrop, false, "")
+}
+
 func (s *ScraperService) downloadArtworkToPath(ctx context.Context, dir, name, raw string) string {
 	return s.downloadArtworkToPathWithOptions(ctx, dir, name, raw, false, "")
 }
 
 // shouldCropAdultPoster keeps adult-cover handling independent of which
-// metadata provider won. A code-numbered title may match TMDb first, so the
-// provider's NSFW flag or artwork host alone is not sufficient.
-func shouldCropAdultPoster(media *model.Media, lib *model.Library) bool {
-	if media == nil {
+// metadata provider won, but only inside a library the user explicitly marked
+// as adult. A code-numbered filename in a normal library must not switch on
+// adult artwork processing.
+func (s *ScraperService) shouldCropAdultPoster(ctx context.Context, media *model.Media, lib *model.Library) bool {
+	if media == nil || lib == nil {
 		return false
 	}
-	mediaType := ""
-	if lib != nil {
-		mediaType = lib.Type
+	if !AdultLibrarySelected(ctx, s.repo, lib) {
+		return false
 	}
-	return IsAdultMediaPathOrMetadata(media.Path, mediaType, media.NSFW) ||
+	return IsAdultMediaPathOrMetadata(media.Path, lib.Type, media.NSFW) ||
 		IsAdultArtworkURL(media.PosterURL)
 }
 

@@ -27,7 +27,6 @@ func TestAdminRouteSurfacesAreRegistered(t *testing.T) {
 		"GET /api/admin/users",
 		"GET /api/admin/users/:id/permissions",
 		"POST /api/admin/backups",
-		"GET /api/admin/organize/sources",
 		"GET /api/admin/api-configs",
 	} {
 		if !routes[want] {

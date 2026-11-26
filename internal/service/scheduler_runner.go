@@ -49,7 +49,7 @@ func (s *SchedulerService) RunNow(ctx context.Context, name string) error {
 
 // RunNowAsync triggers a named job in the background and returns immediately.
 // The job is detached from the HTTP request cancellation so a browser timeout,
-// route change, or reverse-proxy disconnect cannot kill long organize/scan work.
+// route change, or reverse-proxy disconnect cannot kill long scan work.
 func (s *SchedulerService) RunNowAsync(ctx context.Context, name string) error {
 	j := s.jobByName(name)
 	if j == nil {

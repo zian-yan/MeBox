@@ -1,16 +1,15 @@
 name: Build & Publish
 
 # 版本策略（version 分支托管，main 零污染）：
-# - VERSION 文件单独存放在 version 分支，CI 构建时读取并自增写回 version 分支，
-#   main 分支不再出现任何 CI 提交，本地推送永不与远程冲突。
-# - push 到 main：版本号自动 patch+1，发布 latest + 版本镜像、GitHub Release、
-#   多平台单文件二进制，并部署服务器。
-# - push tag v*：正式发版，版本号取 tag 名（不 bump version 分支），其余同上。
-# - 手动触发：版本号在 version 分支当前值上自增，等同 push main 全量发布。
+# - VERSION 文件单独存放在 version 分支，发布流水线读取并自增写回 version 分支，
+#   main 分支不出现任何 CI 提交，本地推送永不与远程冲突。
+# - push main 不再触发发布：仅运行 ci.yml 做校验/测试。
+# - push tag v*：正式发版，版本号取 tag 名（不 bump version 分支），发布 latest +
+#   版本镜像、GitHub Release、多平台单文件二进制，并部署服务器。
+# - 手动触发：版本号在 version 分支当前值上自增，等同一次完整发布。
 # 查看当前版本号：git show origin/version:VERSION
 on:
   push:
-    branches: [main]
     tags: ['v*']
 
   workflow_dispatch:

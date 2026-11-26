@@ -13,11 +13,11 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--app-border)] bg-[var(--app-panel)]/95 backdrop-blur-md lg:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       aria-label="主导航"
     >
-      <div className="mx-auto flex h-14 max-w-lg items-stretch justify-around px-1">
+      <div className="mx-auto flex h-14 max-w-lg items-stretch justify-around gap-0.5 rounded-[20px] border border-[var(--app-border)] bg-[var(--app-glass-bg)] px-1.5 shadow-elevated backdrop-blur-2xl backdrop-saturate-150">
         {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const active = item.match
@@ -31,11 +31,13 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
               key={item.to}
               to={item.to}
               className={clsx(
-                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-semibold transition-colors',
-                active ? 'text-brand-600' : 'text-[var(--app-muted)] hover:text-[var(--app-text)]',
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10px] font-medium transition-colors duration-200',
+                active
+                  ? 'text-[var(--app-text)]'
+                  : 'text-[var(--app-muted)] hover:text-[var(--app-text)]',
               )}
             >
-              <Icon size={18} strokeWidth={active ? 2.4 : 2} />
+              <Icon size={19} strokeWidth={active ? 2.5 : 1.9} />
               <span className="truncate">{item.label}</span>
             </Link>
           )
@@ -43,10 +45,10 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
         <button
           type="button"
           onClick={onOpenMenu}
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-semibold text-[var(--app-muted)] transition-colors hover:text-[var(--app-text)]"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10px] font-medium text-[var(--app-muted)] transition-colors duration-200 hover:text-[var(--app-text)]"
           aria-label="打开更多菜单"
         >
-          <Menu size={18} />
+          <Menu size={19} strokeWidth={1.9} />
           <span>更多</span>
         </button>
       </div>

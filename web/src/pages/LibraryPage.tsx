@@ -46,7 +46,6 @@ export function LibraryPage() {
   const { isFavourite, toggleFavourite } = useFavourites()
   const [favouriteBusyID, setFavouriteBusyID] = useState('')
 
-  const [scrapeDialogOpen, setScrapeDialogOpen] = useState(false)
   const [manualSeriesScrapeOpen, setManualSeriesScrapeOpen] = useState(false)
   const [seriesMetadataEditOpen, setSeriesMetadataEditOpen] = useState(false)
   const [manualMovie, setManualMovie] = useState<Media | null>(null)
@@ -232,11 +231,11 @@ export function LibraryPage() {
     repairing,
     seriesToolBusy,
     setScrapeEpisodeArtwork,
+    handleScrape,
     handleRepairRescrape,
     handleSeriesSmartScrape,
     handleSeriesProbe,
     handleSeriesNFO,
-    handleSeriesOrganize,
     handleSeriesDelete,
     movieActions,
   } = useLibraryAdminActions({
@@ -323,7 +322,7 @@ export function LibraryPage() {
           onReshuffle={handleReshuffle}
           onScrapeEpisodeArtworkChange={setScrapeEpisodeArtwork}
           onScan={handleScan}
-          onScrape={() => setScrapeDialogOpen(true)}
+          onScrape={handleScrape}
           onRepairRescrape={handleRepairRescrape}
         />
       )}
@@ -377,15 +376,12 @@ export function LibraryPage() {
         onMetadataEdit={() => setSeriesMetadataEditOpen(true)}
         onProbe={handleSeriesProbe}
         onNFO={handleSeriesNFO}
-        onOrganize={handleSeriesOrganize}
         onDelete={handleSeriesDelete}
         onSeasonChange={setSelectedSeason}
         onManualScrapeMedia={setManualMovie}
       />
 
       <LibraryPageDialogs
-        scrapeDialogOpen={scrapeDialogOpen}
-        library={library}
         manualSeriesScrapeOpen={manualSeriesScrapeOpen}
         seriesMetadataEditOpen={seriesMetadataEditOpen}
         manualMovie={manualMovie}
@@ -394,8 +390,6 @@ export function LibraryPage() {
         selectedSeriesMediaIDs={selectedSeriesMediaIDs}
         libraryType={library?.type}
         scrapeEpisodeArtwork={scrapeEpisodeArtwork}
-        onScrapeEpisodeArtworkChange={setScrapeEpisodeArtwork}
-        onCloseScrapeDialog={() => setScrapeDialogOpen(false)}
         onCloseManualSeriesScrape={() => setManualSeriesScrapeOpen(false)}
         onCloseSeriesMetadataEdit={() => setSeriesMetadataEditOpen(false)}
         onCloseManualMovie={() => setManualMovie(null)}

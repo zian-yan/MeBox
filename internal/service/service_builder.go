@@ -111,16 +111,11 @@ func (b *serviceContainerBuilder) configureMediaSearchBackend() {
 }
 
 func (b *serviceContainerBuilder) initContentServices() {
-	b.c.Organizer = NewOrganizerService(b.cfg, b.log, b.repos)
-	b.c.Organizer.SetProbe(b.c.FFprobe)
-	b.c.Organizer.SetScraper(b.c.Scraper)
 	b.c.Transcoder = NewTranscoderService(b.cfg, b.log, b.repos, b.c.WSHub)
 	b.c.Scan = NewScannerService(b.cfg, b.log, b.repos, b.c.WSHub, b.c.FFprobe, b.c.Scraper)
-	b.c.Scan.SetOrganizer(b.c.Organizer)
 	b.c.Scan.SetRuntimeCache(b.c.Cache)
-	b.c.OrganizePipeline = NewOrganizePipelineService(b.log, b.repos, b.c.Organizer, b.c.Scan, b.c.Tasks)
 	b.c.Watcher = NewWatcherService(b.log, b.repos, b.c.Scan)
-	b.c.NFO = NewNFOService(b.log, b.repos)
+	b.c.NFO = NewNFOService(b.cfg, b.log, b.repos)
 	b.c.FileManager = NewFileManagerService(b.cfg, b.log, b.repos)
 	b.c.DLNA = NewDLNAService(b.log)
 	b.c.Storage = NewStorageService(b.log, b.repos)
@@ -166,7 +161,8 @@ func (b *serviceContainerBuilder) initContentServices() {
 	// 播放时的媒体信息提取（ffprobe 章节 → 跳过片头/片尾）：完全异步，播放链路
 	// 只读缓存。换链复用与转码/字幕同一条路径，避免 CDN 防盗链 403。
 	b.c.MediaProbe = NewMediaProbeService(b.log, b.repos, b.c.FFprobe).
-		SetPlayTargetResolver(b.c.Strm.ResolvePlayTargetWithUA)
+		SetPlayTargetResolver(b.c.Strm.ResolvePlayTargetWithUA).
+		SetLinkCache(b.c.Strm.LinkCache())
 	b.c.Segments.SetProbe(b.c.MediaProbe)
 	// 播放链路：/Videos/{id}/stream 与 /api/stream/{id} 在服务端完成换链后直接
 	// 302 到最终直链，客户端少跟随一次 302（高延迟线路上省一个往返）。
@@ -217,11 +213,10 @@ func (b *serviceContainerBuilder) initAccessAndStorageServices() {
 	b.c.Emby.SetDiscovery(b.c.Discovery)
 	b.c.Scheduler = NewSchedulerService(
 		b.log, b.repos, b.c.Scan, b.c.Transcoder,
-		b.c.Organizer, b.c.WSHub, b.cfg.Cache.CacheDir,
+		b.c.WSHub, b.cfg.Cache.CacheDir,
 	)
 	b.c.Scheduler.SetTaskTracker(b.c.Tasks)
 	b.c.Scheduler.SetBackupService(b.c.Backup)
-	b.c.Scheduler.SetOrganizePipeline(b.c.OrganizePipeline)
 	b.c.Scheduler.SetCloudDownload(b.c.CloudDownload)
 	b.c.Scheduler.SetSegments(b.c.Segments)
 	b.c.Scheduler.SetCacheCleanupPolicyProvider(func() CacheCleanupPolicy {

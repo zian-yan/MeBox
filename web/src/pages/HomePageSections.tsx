@@ -53,16 +53,77 @@ const TYPE_LABELS: Record<string, string> = {
   adult: 'Adult',
 }
 
+/* =========================================================================
+   通用区块标题：大标题 + 计数 + 右侧操作（Apple TV / Abyss 风格，无重分隔线）
+   ========================================================================= */
+
+function SectionHeader({
+  icon,
+  title,
+  subtitle,
+  actions,
+}: {
+  icon?: ReactNode
+  title: string
+  subtitle?: ReactNode
+  actions?: ReactNode
+}) {
+  return (
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        {icon && (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] text-[var(--app-subtle)]">
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-[21px] font-semibold tracking-[-0.02em] text-[var(--app-text)] sm:text-[23px]">
+            {title}
+          </h2>
+          {subtitle ? (
+            <p className="mt-0.5 truncate text-xs text-[var(--app-muted)]">{subtitle}</p>
+          ) : null}
+        </div>
+      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+    </div>
+  )
+}
+
+function RowScrollButtons({
+  onScroll,
+}: {
+  onScroll: (direction: 'left' | 'right') => void
+}) {
+  return (
+    <div className="hidden items-center gap-1 sm:flex">
+      <button
+        type="button"
+        onClick={() => onScroll('left')}
+        className="rounded-full border border-[var(--app-border)] bg-[var(--app-panel)]/70 p-1.5 text-[var(--app-muted)] backdrop-blur transition-all duration-200 hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
+        title="向左滚动"
+      >
+        <ChevronLeft size={16} />
+      </button>
+      <button
+        type="button"
+        onClick={() => onScroll('right')}
+        className="rounded-full border border-[var(--app-border)] bg-[var(--app-panel)]/70 p-1.5 text-[var(--app-muted)] backdrop-blur transition-all duration-200 hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
+        title="向右滚动"
+      >
+        <ChevronRight size={16} />
+      </button>
+    </div>
+  )
+}
+
 export function HomeLoadingState() {
   return (
     <div className="flex items-center justify-center py-48">
-      <div className="flex flex-col items-center gap-4 animate-pulse-soft">
-        <div className="relative flex items-center justify-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--app-border)] border-t-[var(--app-active-bg)]" />
-          <Film className="absolute h-4 w-4 text-brand-500" />
-        </div>
-        <span className="text-sm font-semibold uppercase tracking-widest text-[var(--app-muted)]">
-          首页内容准备中…
+      <div className="flex flex-col items-center gap-4">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[var(--app-border)] border-t-[var(--app-text)]" />
+        <span className="text-xs font-medium tracking-wide text-[var(--app-muted)]">
+          正在载入媒体库…
         </span>
       </div>
     </div>
@@ -71,15 +132,17 @@ export function HomeLoadingState() {
 
 export function HomeEmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center py-32 text-center max-w-md mx-auto">
-      <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-3xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] shadow-sm">
-        <Film className="h-10 w-10 text-[var(--app-muted)]" />
+    <div className="mx-auto flex max-w-md flex-col items-center justify-center py-32 text-center">
+      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-[24px] border border-[var(--app-border)] bg-[var(--app-control-bg)]">
+        <Film className="h-8 w-8 text-[var(--app-muted)]" />
       </div>
-      <p className="text-xl font-bold text-[var(--app-text)]">您的家庭影视站暂无内容</p>
-      <p className="mt-2 text-sm leading-relaxed text-[var(--app-muted)]">
-        前往媒体库添加媒体目录，扫描后首页将展示海报轮播、媒体库和最新入库。
+      <p className="font-display text-xl font-semibold tracking-tight text-[var(--app-text)]">
+        媒体库还是空的
       </p>
-      <Link to="/libraries" className="mt-8 btn-primary">
+      <p className="mt-2 text-sm leading-relaxed text-[var(--app-muted)]">
+        添加媒体目录并扫描后，这里会显示海报轮播、继续观看和媒体库内容。
+      </p>
+      <Link to="/libraries" className="btn-primary mt-8">
         前往媒体库
       </Link>
     </div>
@@ -90,31 +153,20 @@ export function HomeEmptyState() {
 // 播放记录请求独立渐进加载时，避免区块突然弹入造成的布局跳动。
 export function ContinueWatchingSkeleton() {
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-1.5 text-[var(--app-text)]">
-            <Clock size={18} />
-          </span>
-          <div className="space-y-1.5">
-            <div className="h-5 w-24 animate-pulse rounded bg-[var(--app-panel-soft)]" />
-            <div className="h-3 w-16 animate-pulse rounded bg-[var(--app-panel-soft)]" />
-          </div>
+    <section>
+      <div className="mb-4 flex items-center gap-3">
+        <div className="h-9 w-9 animate-pulse rounded-full bg-[var(--app-control-bg)]" />
+        <div className="space-y-1.5">
+          <div className="h-5 w-28 animate-pulse rounded-md bg-[var(--app-control-bg)]" />
+          <div className="h-3 w-20 animate-pulse rounded-md bg-[var(--app-control-bg)]" />
         </div>
       </div>
-
-      <div className="flex gap-4 overflow-hidden pb-3 pt-1">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="w-64 sm:w-72 shrink-0">
-            <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-3 shadow-sm">
-              <div className="h-20 w-14 shrink-0 animate-pulse rounded-xl bg-[var(--app-panel-soft)]" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--app-panel-soft)]" />
-                <div className="h-2.5 w-1/2 animate-pulse rounded bg-[var(--app-panel-soft)]" />
-                <div className="h-1.5 w-full animate-pulse rounded-full bg-[var(--app-panel-soft)]" />
-              </div>
-            </div>
-          </div>
+      <div className="flex gap-3 overflow-hidden pb-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className="aspect-video w-[260px] shrink-0 animate-pulse rounded-[18px] bg-[var(--app-control-bg)] sm:w-[320px]"
+          />
         ))}
       </div>
     </section>
@@ -122,7 +174,7 @@ export function ContinueWatchingSkeleton() {
 }
 
 /* =========================================================================
-   1. 海报轮播区 (Hero Carousel Section)
+   1. 海报轮播区 (Hero Carousel) — 全幅剧照 + 黑场渐变 + 反白按钮
    ========================================================================= */
 
 export function HomeCarouselSection({
@@ -142,31 +194,31 @@ export function HomeCarouselSection({
     if (count <= 1 || isPaused) return
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % count)
-    }, 5000)
+    }, 6000)
     return () => clearInterval(timer)
   }, [count, isPaused])
 
   if (!currentItem) return null
 
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + count) % count)
-  }
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % count)
-  }
+  const handlePrev = () => setCurrentIndex((prev) => (prev - 1 + count) % count)
+  const handleNext = () => setCurrentIndex((prev) => (prev + 1) % count)
 
   const visual = currentItem.backdrop_url || currentItem.poster_url || ''
-  const poster = currentItem.poster_url || currentItem.backdrop_url || ''
   const lib = libraryMap.get(currentItem.display_library_id || currentItem.library_id)
+  const meta = [
+    currentItem.year > 0 ? `${currentItem.year}` : null,
+    currentItem.video_codec ? currentItem.video_codec.toUpperCase() : null,
+    currentItem.container ? currentItem.container.toUpperCase() : null,
+    lib ? lib.name : null,
+  ].filter(Boolean) as string[]
 
   return (
     <section
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="group relative overflow-hidden rounded-[2rem] border border-[var(--app-border)] bg-[var(--app-panel)] shadow-[0_24px_80px_var(--app-shadow)] min-h-[420px] md:min-h-[460px] flex flex-col justify-end"
+      className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-[28px] border border-[var(--app-border)] bg-black shadow-hero sm:min-h-[480px] md:min-h-[540px]"
     >
-      {/* Background Backdrop Image with Crossfade */}
+      {/* Backdrop */}
       <div className="absolute inset-0 z-0">
         <div className="theme-hero-bg h-full w-full" />
         {visual && (
@@ -174,9 +226,9 @@ export function HomeCarouselSection({
             key={visual + currentItem.id}
             src={imageURL(visual, currentItem.updated_at, ARTWORK.backdropHero)}
             alt=""
-            fetchPriority="high"
+            {...{ fetchpriority: 'high' }}
             decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-center blur-[1px] animate-hero-in"
+            className="absolute inset-0 h-full w-full object-cover object-center animate-hero-in"
             referrerPolicy="no-referrer"
             onError={(e) => {
               e.currentTarget.style.display = 'none'
@@ -184,166 +236,101 @@ export function HomeCarouselSection({
           />
         )}
         <div className="theme-hero-overlay absolute inset-0" />
-        <div className="theme-hero-fade absolute inset-x-0 bottom-0 h-36" />
+        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black via-black/60 to-transparent" />
       </div>
 
-      {/* Main Content Layout */}
-      <div className="relative z-10 grid gap-8 px-6 py-8 sm:px-8 md:grid-cols-[minmax(0,1fr)_260px] md:px-12 md:py-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-14 lg:py-14">
-        {/* Left Column: Metadata & Actions */}
-        <div className="flex min-w-0 flex-col justify-center space-y-4 sm:space-y-5">
-          {/* Tag / Library Label */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--app-brand-border)] bg-[var(--app-brand-soft)] px-3 py-1 text-xs font-bold uppercase tracking-widest text-[var(--app-brand-text)] shadow-sm backdrop-blur">
-              <Sparkles size={12} fill="currentColor" />
-              <span>焦点推荐</span>
-            </div>
-            {lib && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-panel)]/80 px-2.5 py-0.5 text-xs font-bold text-[var(--app-text)] shadow-sm backdrop-blur">
-                {TYPE_ICONS[lib.type] || <FolderOpen size={12} />}
-                <span>{lib.name}</span>
-              </span>
-            )}
-          </div>
-
-          {/* Title */}
-          <div className="space-y-2">
-            <h1
-              key={currentItem.title + currentItem.id}
-              className="font-display text-2xl font-extrabold leading-tight tracking-tight text-[var(--app-text)] sm:text-3xl md:text-4xl lg:text-5xl animate-title-in"
-            >
-              {currentItem.title}
-            </h1>
-            {currentItem.original_name && currentItem.original_name !== currentItem.title && (
-              <p className="text-xs font-semibold text-[var(--app-muted)] tracking-wide">
-                {currentItem.original_name}
-              </p>
-            )}
-          </div>
-
-          {/* Metadata Chips */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold text-[var(--app-muted)]">
-            {currentItem.rating > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-500 shadow-sm">
-                <Star size={12} fill="currentColor" />
-                <span>{currentItem.rating.toFixed(1)}</span>
-              </span>
-            )}
-            {currentItem.year > 0 && (
-              <span className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-2.5 py-1 text-[var(--app-text)] shadow-sm">
-                {currentItem.year} 年
-              </span>
-            )}
-            {currentItem.video_codec && (
-              <span className="rounded-lg border border-[var(--app-brand-border)] bg-[var(--app-brand-soft)] px-2 py-1 text-[10px] font-bold uppercase text-[var(--app-brand-text)]">
-                {currentItem.video_codec}
-              </span>
-            )}
-            {currentItem.container && (
-              <span className="rounded-lg border border-[var(--app-border)] bg-[var(--app-panel)] px-2 py-1 font-mono text-[10px] uppercase text-[var(--app-subtle)]">
-                {currentItem.container}
-              </span>
-            )}
-          </div>
-
-          {/* Overview */}
-          <p className="line-clamp-3 max-w-2xl text-xs font-semibold leading-relaxed text-[var(--app-subtle)] sm:text-sm">
-            {currentItem.overview || '家庭私人媒体中心收藏。支持多端播放、高码率串流与智能刮削。'}
-          </p>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <Link
-              to={`/play/${currentItem.id}`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--app-command-bg)] px-6 py-3.5 text-sm font-bold text-[var(--app-command-text)] shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-brand-500/25"
-            >
-              <Play size={16} fill="currentColor" />
-              <span>立即播放</span>
-            </Link>
-            <Link
-              to={`/media/${currentItem.id}`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-5 py-3.5 text-sm font-bold text-[var(--app-subtle)] shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-500/40 hover:text-[var(--app-text)]"
-            >
-              <span>查看详情</span>
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-
-        {/* Right Column: Floating 3D Poster Card */}
-        <div className="relative order-first mx-auto flex w-full max-w-[200px] items-center md:order-none md:max-w-[240px] lg:max-w-[280px]">
-          <div className="absolute -right-6 top-5 h-32 w-32 rounded-full bg-brand-500/20 blur-3xl" />
-          <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[1.7rem] border border-[var(--app-border)] bg-[var(--app-poster-shell)] p-2 shadow-[0_32px_80px_var(--app-shadow)]">
-            <div
-              className="flex h-full w-full flex-col items-center justify-center rounded-[1.25rem] text-center"
-              style={{ background: 'var(--app-poster-empty)' }}
-            >
-              <Film className="mb-4 h-12 w-12 text-[#c9954a]" />
-              <span className="px-6 font-display text-2xl font-black tracking-tight text-[var(--app-text)]">
-                {currentItem.title}
-              </span>
-            </div>
-            {poster && (
-              <img
-                src={imageURL(poster, currentItem.updated_at, ARTWORK.posterDetail)}
-                alt={currentItem.title}
-                fetchPriority="high"
-                decoding="async"
-                className="absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] rounded-[1.25rem] object-cover"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none'
-                }}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Carousel Controls & Dots */}
-      {count > 1 && (
-        <div className="relative z-20 flex items-center justify-between border-t border-[var(--app-border)]/40 bg-[var(--app-panel)]/40 px-6 py-3 backdrop-blur-md">
-          {/* Navigation Indicators */}
-          <div className="flex items-center gap-1.5">
-            {items.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setCurrentIndex(idx)}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  idx === currentIndex
-                    ? 'w-7 bg-brand-500'
-                    : 'w-2 bg-[var(--app-border)] hover:bg-[var(--app-muted)]'
-                }`}
-                title={`第 ${idx + 1} 张海报`}
-              />
-            ))}
-          </div>
-
-          {/* Slide Number & Arrow Buttons */}
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-bold text-[var(--app-muted)]">
-              {String(currentIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+      {/* Content */}
+      <div className="relative z-10 max-w-[46rem] px-6 pb-16 pt-24 sm:px-10 sm:pb-20 md:px-14 md:pb-24">
+        <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
+          <span className="inline-flex items-center gap-1.5 text-white/80">
+            <Sparkles size={12} fill="currentColor" />
+            焦点推荐
+          </span>
+          {meta.map((item) => (
+            <span key={item} className="inline-flex items-center gap-2.5">
+              <span className="h-1 w-1 rounded-full bg-white/35" />
+              {item}
             </span>
+          ))}
+        </div>
+
+        <h1
+          key={currentItem.title + currentItem.id}
+          className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-white animate-title-in sm:text-5xl md:text-6xl"
+        >
+          {currentItem.title}
+        </h1>
+
+        {currentItem.original_name && currentItem.original_name !== currentItem.title && (
+          <p className="mt-2 text-sm font-medium text-white/55">{currentItem.original_name}</p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-white/70">
+          {currentItem.rating > 0 && (
+            <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
+              <Star size={12} fill="currentColor" />
+              {currentItem.rating.toFixed(1)}
+            </span>
+          )}
+          <p className="line-clamp-2 max-w-2xl text-[13px] leading-relaxed text-white/70 sm:line-clamp-3">
+            {currentItem.overview || '家庭私人媒体中心收藏，支持多端播放与高码率串流。'}
+          </p>
+        </div>
+
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          <Link
+            to={`/play/${currentItem.id}`}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#f5f5f7] px-6 py-3 text-sm font-semibold text-[#0a0a0b] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.6)] transition-all duration-300 ease-apple hover:scale-[1.02] hover:bg-white active:scale-[0.98]"
+          >
+            <Play size={15} fill="currentColor" />
+            <span>播放</span>
+          </Link>
+          <Link to={`/media/${currentItem.id}`} className="btn-glass">
+            <span>查看详情</span>
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+      </div>
+
+      {/* Controls */}
+      {count > 1 && (
+        <>
+          <div className="absolute bottom-6 right-6 z-20 flex items-center gap-3 sm:bottom-8 sm:right-10">
+            <div className="flex items-center gap-1.5">
+              {items.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  aria-label={`第 ${idx + 1} 张`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ease-apple ${
+                    idx === currentIndex
+                      ? 'w-6 bg-white'
+                      : 'w-1.5 bg-white/35 hover:bg-white/60'
+                  }`}
+                />
+              ))}
+            </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={handlePrev}
-                className="rounded-xl border border-[var(--app-border)] p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors"
+                className="rounded-full border border-white/20 bg-white/10 p-1.5 text-white/80 backdrop-blur transition-colors hover:bg-white/20 hover:text-white"
                 title="上一张"
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={15} />
               </button>
               <button
                 type="button"
                 onClick={handleNext}
-                className="rounded-xl border border-[var(--app-border)] p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors"
+                className="rounded-full border border-white/20 bg-white/10 p-1.5 text-white/80 backdrop-blur transition-colors hover:bg-white/20 hover:text-white"
                 title="下一张"
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={15} />
               </button>
             </div>
           </div>
-        </div>
+        </>
       )}
     </section>
   )
@@ -390,71 +377,52 @@ export function HomeLibrariesSection({
   }, [libraries, effectivePage])
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border)] pb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-1.5 text-[var(--app-text)]">
-            <LibraryIcon size={18} />
-          </span>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-xl font-extrabold tracking-tight text-[var(--app-text)]">
-                {title}
-              </h2>
-              {libraries.length > PAGE_SIZE && (
-                <span className="rounded-md border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--app-muted)]">
-                  共 {libraries.length} 个 · 每页 {PAGE_SIZE} 个
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-[var(--app-muted)]">
-              点击卡片浏览对应媒体库精选内容
-            </p>
-          </div>
-        </div>
-
-        {(totalPages > 1 || showAllLink) && (
-          <div className="flex items-center gap-3">
+    <section>
+      <SectionHeader
+        icon={<LibraryIcon size={16} />}
+        title={title}
+        subtitle={`${libraries.length} 个媒体库 · 点击进入浏览`}
+        actions={
+          <>
             {totalPages > 1 && (
-              <div className="flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-2 py-1 text-xs">
+              <div className="flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-1 py-0.5">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={effectivePage <= 1}
-                  className="rounded-lg p-1 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[var(--app-muted)] transition-colors"
+                  className="rounded-full p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] disabled:opacity-30 disabled:hover:bg-transparent"
                   title="上一页"
                 >
                   <ChevronLeft size={14} />
                 </button>
-                <span className="font-mono text-xs font-semibold text-[var(--app-subtle)]">
-                  {effectivePage} / {totalPages}
+                <span className="px-1 font-mono text-[11px] text-[var(--app-subtle)]">
+                  {effectivePage}/{totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={effectivePage >= totalPages}
-                  className="rounded-lg p-1 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[var(--app-muted)] transition-colors"
+                  className="rounded-full p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] disabled:opacity-30 disabled:hover:bg-transparent"
                   title="下一页"
                 >
                   <ChevronRight size={14} />
                 </button>
               </div>
             )}
-
             {showAllLink && (
               <Link
                 to="/libraries"
-                className="group inline-flex items-center gap-1 text-xs font-bold text-[var(--app-subtle)] transition-colors hover:text-brand-500"
+                className="group inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
               >
-                <span>全部媒体库</span>
-                <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+                全部
+                <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
               </Link>
             )}
-          </div>
-        )}
-      </div>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
         {pagedLibraries.map((lib) => (
           <HomeLibraryCard
             key={lib.id}
@@ -498,18 +466,14 @@ export function HomeLibraryCard({
   return (
     <div
       ref={ref}
-      className={`group relative h-full overflow-hidden rounded-2xl border bg-[var(--app-panel)] transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/50 hover:bg-[var(--app-hover)]/40 hover:shadow-lg hover:shadow-brand-500/10 ${
-        pinned ? 'border-brand-500/60 ring-1 ring-brand-500/20' : 'border-[var(--app-border)]'
+      className={`group relative overflow-hidden rounded-[20px] border bg-[var(--app-panel)] transition-all duration-400 ease-apple hover:-translate-y-1 hover:shadow-card-hover ${
+        pinned ? 'border-[var(--app-border-strong)] ring-1 ring-[var(--app-accent)]/30' : 'border-[var(--app-border)]'
       }`}
     >
-      <Link
-        to={`/library/${library.id}`}
-        className="flex h-full flex-col justify-between p-3"
-        title={library.name}
-      >
+      <Link to={`/library/${library.id}`} className="block" title={library.name}>
         <div
-          className={`relative h-28 w-full overflow-hidden rounded-xl bg-[linear-gradient(135deg,var(--app-panel-soft),var(--app-panel))] shadow-inner ${
-            artwork.length > 1 ? 'grid grid-cols-2 gap-0.5' : ''
+          className={`relative aspect-[16/10] w-full overflow-hidden bg-[linear-gradient(135deg,var(--app-panel-soft),var(--app-panel))] ${
+            artwork.length > 1 ? 'grid grid-cols-2 gap-px' : ''
           }`}
         >
           {artwork.length > 0 ? (
@@ -524,32 +488,32 @@ export function HomeLibraryCard({
                 alt=""
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="h-full w-full object-cover transition-transform duration-600 ease-apple group-hover:scale-[1.06]"
                 onError={(event) => {
                   event.currentTarget.style.visibility = 'hidden'
                 }}
               />
             ))
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-brand-500">
+            <div className="flex h-full w-full items-center justify-center text-[var(--app-muted)]">
               {TYPE_ICONS[library.type] || <FolderOpen size={28} />}
             </div>
           )}
 
-          <div className="absolute top-2 right-2 rounded-lg border border-white/20 bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md shadow-sm">
+          {/* 底部渐变让标题始终可读 */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+
+          <span className="absolute left-2.5 top-2.5 rounded-full border border-white/20 bg-black/35 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
             {TYPE_LABELS[library.type] || '自定义'}
-          </div>
+          </span>
         </div>
 
-        <div className="mt-3 flex flex-col justify-between">
-          <h3
-            className="line-clamp-2 break-words font-display text-sm font-bold text-[var(--app-text)] group-hover:text-brand-500"
-            title={library.name}
-          >
+        <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5">
+          <h3 className="line-clamp-1 break-words font-display text-[13px] font-semibold text-white drop-shadow" title={library.name}>
             {library.name}
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--app-muted)]">
-            {count > 0 ? `${count} 部媒体` : '暂无条目'}
+          <p className="mt-0.5 text-[11px] text-white/65">
+            {count > 0 ? `${count} 部` : '暂无条目'}
           </p>
         </div>
       </Link>
@@ -558,16 +522,16 @@ export function HomeLibraryCard({
         <button
           type="button"
           onClick={onTogglePin}
-          className={`absolute left-2 top-2 z-10 rounded-lg border p-1.5 shadow-sm backdrop-blur-md transition-all duration-200 opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:focus-visible:pointer-events-auto sm:focus-visible:opacity-100 ${
+          className={`absolute right-2 top-2 z-10 rounded-full border p-1.5 backdrop-blur-md transition-all duration-200 opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:focus-visible:pointer-events-auto sm:focus-visible:opacity-100 ${
             pinned
-              ? 'border-brand-400/50 bg-brand-500 text-white'
-              : 'border-white/20 bg-black/60 text-white hover:bg-black/75'
+              ? 'border-white/30 bg-[#f5f5f7] text-[#0a0a0b]'
+              : 'border-white/20 bg-black/40 text-white hover:bg-black/65'
           }`}
           title={pinned ? '取消置顶' : '置顶媒体库'}
           aria-label={pinned ? '取消置顶' : '置顶媒体库'}
           aria-pressed={pinned}
         >
-          <Pin size={13} className={pinned ? 'fill-current' : ''} />
+          <Pin size={12} className={pinned ? 'fill-current' : ''} />
         </button>
       )}
     </div>
@@ -575,7 +539,7 @@ export function HomeLibraryCard({
 }
 
 /* =========================================================================
-   3. 单个媒体库内容行 (Horizontal Scroll Row)
+   3. 单个媒体库内容行 (Horizontal Shelf)
    ========================================================================= */
 
 export function HomeLibraryRowSection({
@@ -591,71 +555,37 @@ export function HomeLibraryRowSection({
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
-      const scrollAmount = direction === 'left' ? -480 : 480
+      const scrollAmount = direction === 'left' ? -560 : 560
       scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
     }
   }
 
   return (
-    <section className="space-y-4">
-      {/* Row Header */}
-      <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-1.5 text-brand-500">
-            {TYPE_ICONS[library.type] || <FolderOpen size={18} />}
-          </span>
-          <div>
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-[var(--app-text)]" title={library.name}>
-              {library.name}
-            </h2>
-            <span className="text-xs text-[var(--app-muted)]">
-              共 {cards.length} 部精选内容
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            to={`/library/${library.id}`}
-            className="group inline-flex items-center gap-1 text-xs font-bold text-[var(--app-subtle)] transition-colors hover:text-brand-500"
-          >
-            <span>查看全部</span>
-            <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-          </Link>
-
-          {/* Scroll Buttons */}
-          <div className="hidden sm:flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => scroll('left')}
-              className="rounded-xl border border-[var(--app-border)] p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors"
-              title="向左滚动"
+    <section>
+      <SectionHeader
+        icon={TYPE_ICONS[library.type] || <FolderOpen size={16} />}
+        title={library.name}
+        subtitle={`共 ${cards.length} 部`}
+        actions={
+          <>
+            <Link
+              to={`/library/${library.id}`}
+              className="group inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
             >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => scroll('right')}
-              className="rounded-xl border border-[var(--app-border)] p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors"
-              title="向右滚动"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      </div>
+              查看全部
+              <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <RowScrollButtons onScroll={scroll} />
+          </>
+        }
+      />
 
-      {/* Horizontal Carousel Row */}
       <div
         ref={scrollRef}
-        className="flex gap-4 overflow-x-auto pb-3 pt-1 no-scrollbar scroll-smooth snap-x"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        className="no-scrollbar flex snap-x scroll-smooth gap-3 overflow-x-auto pb-2 pt-0.5 sm:gap-4"
       >
         {cards.map((card) => (
-          <div
-            key={card.key}
-            className="w-28 sm:w-32 md:w-36 lg:w-40 shrink-0 snap-start"
-          >
+          <div key={card.key} className="w-[118px] shrink-0 snap-start sm:w-[140px] md:w-[156px] lg:w-[168px]">
             <MediaCard
               media={card.rep}
               count={card.count}
@@ -670,7 +600,7 @@ export function HomeLibraryRowSection({
 }
 
 /* =========================================================================
-   4. 继续观看行 (Continue Watching)
+   4. 继续观看行 (Continue Watching) — 16:9 横版卡片
    ========================================================================= */
 
 export function ContinueWatchingSection({ history }: { history: HistoryItem[] }) {
@@ -678,52 +608,22 @@ export function ContinueWatchingSection({ history }: { history: HistoryItem[] })
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
-      const scrollAmount = direction === 'left' ? -400 : 400
-      scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
+      scrollRef.current.scrollBy({ left: direction === 'left' ? -480 : 480, behavior: 'smooth' })
     }
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-1.5 text-[var(--app-text)]">
-            <Clock size={18} />
-          </span>
-          <div>
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-[var(--app-text)]">
-              继续观看
-            </h2>
-            <span className="text-xs text-[var(--app-muted)]">
-              {history.length} 条播放记录
-            </span>
-          </div>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => scroll('left')}
-            className="rounded-xl border border-[var(--app-border)] p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors"
-            title="向左滚动"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => scroll('right')}
-            className="rounded-xl border border-[var(--app-border)] p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors"
-            title="向右滚动"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
+    <section>
+      <SectionHeader
+        icon={<Clock size={16} />}
+        title="继续观看"
+        subtitle={`${history.length} 条未看完`}
+        actions={<RowScrollButtons onScroll={scroll} />}
+      />
 
       <div
         ref={scrollRef}
-        className="flex gap-4 overflow-x-auto pb-3 pt-1 no-scrollbar scroll-smooth"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        className="no-scrollbar flex snap-x scroll-smooth gap-3 overflow-x-auto pb-2 pt-0.5 sm:gap-4"
       >
         {history.slice(0, 12).map((h) => {
           const media: Media = h.media ?? ({
@@ -734,7 +634,7 @@ export function ContinueWatchingSection({ history }: { history: HistoryItem[] })
           } as Media)
           const progress = h.duration_ms > 0 ? h.position_ms / h.duration_ms : 0
           return (
-            <div key={h.id} className="w-64 sm:w-72 shrink-0">
+            <div key={h.id} className="w-[260px] shrink-0 snap-start sm:w-[320px]">
               <ContinueCard media={media} progress={progress} />
             </div>
           )
@@ -745,34 +645,47 @@ export function ContinueWatchingSection({ history }: { history: HistoryItem[] })
 }
 
 function ContinueCard({ media, progress }: { media: Media; progress: number }) {
+  const landscape = media.backdrop_url || media.poster_url || ''
+
   return (
     <Link
       to={`/play/${media.id}`}
-      className="group flex items-center gap-3.5 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-3 shadow-sm transition-all duration-300 hover:border-brand-500/30 hover:bg-[var(--app-panel-soft)] hover:shadow-md"
+      className="group relative block aspect-video overflow-hidden rounded-[18px] border border-[var(--app-border)] bg-[var(--app-panel-soft)] transition-all duration-400 ease-apple hover:-translate-y-1 hover:shadow-card-hover"
     >
-      <div className="relative h-20 w-14 shrink-0 overflow-hidden rounded-xl bg-[var(--app-panel-soft)]">
-        {media.poster_url ? (
-          <img
-            src={imageURL(media.poster_url, media.updated_at, ARTWORK.posterCard)}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-[var(--app-muted)]">
-            <Film size={18} />
-          </div>
-        )}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Play size={16} fill="currentColor" className="text-white" />
+      {landscape ? (
+        <img
+          src={imageURL(
+            landscape,
+            media.updated_at,
+            media.backdrop_url ? ARTWORK.backdropStrip : ARTWORK.posterCard,
+          )}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-600 ease-apple group-hover:scale-[1.05]"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={(event) => {
+            event.currentTarget.style.display = 'none'
+          }}
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center text-[var(--app-muted)]">
+          <Film size={22} />
         </div>
+      )}
+
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+
+      <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md">
+          <Play size={16} fill="currentColor" />
+        </span>
       </div>
 
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="truncate text-xs font-bold text-[var(--app-text)] group-hover:text-brand-500">
+      <div className="absolute inset-x-0 bottom-0 space-y-1.5 p-3">
+        <p className="truncate text-[13px] font-semibold text-white drop-shadow">
           {media.title}
         </p>
-        <div className="flex items-center gap-2 text-[10px] text-[var(--app-muted)]">
+        <div className="flex items-center gap-2 text-[11px] text-white/65">
           {media.year > 0 && <span>{media.year}</span>}
           {media.season_num !== undefined && media.episode_num !== undefined && (
             <span>
@@ -780,12 +693,10 @@ function ContinueCard({ media, progress }: { media: Media; progress: number }) {
             </span>
           )}
         </div>
-
-        {/* Progress Bar */}
         {progress > 0 && progress < 1 && (
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--app-hover)]">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/25">
             <div
-              className="h-full bg-brand-500 rounded-full"
+              className="h-full rounded-full bg-white"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>

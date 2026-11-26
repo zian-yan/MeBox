@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/truewhile/MeBox/internal/model"
 )
@@ -191,8 +192,9 @@ func (s *ScraperService) applyLocalMetadataMatch(ctx context.Context, m *model.M
 		status = "pending"
 	}
 	updates := map[string]any{
-		"title":         next.Title,
-		"scrape_status": status,
+		"title":                   next.Title,
+		"scrape_status":           status,
+		"metadata_last_refreshed": time.Now(),
 	}
 	if next.OriginalName != "" {
 		updates["original_name"] = next.OriginalName

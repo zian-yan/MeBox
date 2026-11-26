@@ -56,8 +56,6 @@ type Container struct {
 	PlayProfiles     *PlayProfileService
 	Permissions      *PermissionService
 	SystemUpdate     *SystemUpdateService
-	Organizer        *OrganizerService
-	OrganizePipeline *OrganizePipelineService
 	Douban           *DoubanProvider
 	Token            *TokenService
 	AuthSessions     *AuthSessionService

@@ -43,6 +43,10 @@ func recordProgressHandler(svc *service.Container) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
+		// STRM 起播完全不探测；第一次有播放进度后，再延迟 5 秒补媒体信息。
+		if req.PositionMs > 0 {
+			svc.MediaProbe.EnsureAfterPlaybackStartForMedia(c.Request.Context(), req.MediaID)
+		}
 		c.Status(http.StatusNoContent)
 	}
 }

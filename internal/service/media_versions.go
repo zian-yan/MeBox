@@ -14,6 +14,11 @@ import (
 type MediaItem struct {
 	model.Media
 	Versions []model.Media `json:"versions,omitempty"`
+	// People 是刮削落库的演职员（姓名 / 角色 / 头像 / 简介），随详情一起返回，
+	// 前端详情页无需再发一次请求。
+	People []MediaCreditView `json:"people,omitempty"`
+	// MediaInfo 是 ffprobe 全量探测 + 外挂字幕发现的技术信息快照。
+	MediaInfo *MediaInfo `json:"media_info,omitempty"`
 }
 
 func normalizeGroupedMediaPage(page, pageSize int) (int, int) {

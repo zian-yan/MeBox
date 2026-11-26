@@ -100,6 +100,9 @@ type StrmService struct {
 	providerMu       sync.Mutex
 	provider115Cache map[string]cloud.Provider // account ID -> shared provider/OpenClient
 
+	// linkCache 记录最近一次播放解析出的直链，供播放 5 秒后的后台探测复用。
+	linkCache *StrmLinkCache
+
 	// syncFinishHook 在每次同步落库后被异步调用（网盘同步完成 → 扫描/刮削等下游）。
 	// 单独一把锁：不能与 mu（保护 running）耦合，否则 hook 回调里再调
 	// IsSyncRunning/StartSync 会自己把自己堵住。
@@ -192,7 +195,16 @@ func NewStrmService(cfg *config.Config, log *zap.Logger, repos *repository.Conta
 		running:          map[string]context.CancelFunc{},
 		oauthSessions:    map[string]*strm115AuthSession{},
 		provider115Cache: map[string]cloud.Provider{},
+		linkCache:        NewStrmLinkCache(),
 	}
+}
+
+// LinkCache 返回播放直链缓存，供 MediaProbeService 复用播放器已经解析出的链接。
+func (s *StrmService) LinkCache() *StrmLinkCache {
+	if s == nil {
+		return nil
+	}
+	return s.linkCache
 }
 
 // Start 启动下载/上传队列 worker、定时同步巡检、115 token 刷新与队列清理。

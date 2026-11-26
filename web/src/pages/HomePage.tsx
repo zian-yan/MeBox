@@ -338,19 +338,25 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-12 pb-16">
+    <div className="space-y-10 pb-20 sm:space-y-14">
       {/* 1. 顶部海报轮播区 */}
       {carouselItems.length > 0 && (
-        <HomeCarouselSection items={carouselItems} libraryMap={libraryMap} />
+        <div className="animate-section-up">
+          <HomeCarouselSection items={carouselItems} libraryMap={libraryMap} />
+        </div>
       )}
 
       {/* 2. 继续观看（独立加载，未回来前展示同构骨架） */}
       {historyLoading && <ContinueWatchingSkeleton />}
-      {!historyLoading && history.length > 0 && <ContinueWatchingSection history={history} />}
+      {!historyLoading && history.length > 0 && (
+        <div className="animate-section-up">
+          <ContinueWatchingSection history={history} />
+        </div>
+      )}
 
       {/* 3. 媒体库标签栏 + 卡片区（每页展示 20 个媒体库） */}
       {sortedLibraries.length > 0 && (
-        <section className="space-y-6">
+        <section className="space-y-5">
           <LibraryTagBar
             tabs={tagTabs}
             selectedTagId={effectiveTagId}

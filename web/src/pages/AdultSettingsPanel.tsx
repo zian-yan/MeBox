@@ -287,7 +287,8 @@ export function AdultSettingsPanel() {
           <div className="mb-2">
             <span className="block text-sm font-medium text-ink-600">指定成人媒体库</span>
             <span className="text-xs text-sand-500">
-              指定哪些媒体库属于成人分类。指定后，搜索、分类及 Emby/Jellyfin 协议都会统一应用隔离与过滤规则。
+              指定哪些媒体库属于成人分类。指定后，搜索、分类及 Emby/Jellyfin 协议都会统一应用隔离与过滤规则；
+              只有被勾选的库才会启用番号刮削（未勾选的库即使文件名像番号也不会调用成人数据源）。
             </span>
           </div>
 

@@ -8,11 +8,9 @@ import (
 )
 
 func registerAuthedFileRoutes(authed *gin.RouterGroup, svc *service.Container) {
+	// 只读目录浏览：媒体库路径选择与阅读器的「从服务器选书」都依赖它。
+	// 文件管理页面（新建/重命名/删除/移动）已移除，对应的写接口不再暴露。
 	authed.GET("/files", middleware.AdminRequired(), browseFilesHandler(svc))
-	authed.POST("/files/folders", middleware.AdminRequired(), createFolderHandler(svc))
-	authed.PUT("/files/rename", middleware.AdminRequired(), renameFileHandler(svc))
-	authed.DELETE("/files", middleware.AdminRequired(), deleteFileHandler(svc))
-	authed.POST("/files/transfer", middleware.AdminRequired(), transferFileHandler(svc))
 }
 
 func registerAuthedDLNARoutes(authed *gin.RouterGroup, svc *service.Container) {

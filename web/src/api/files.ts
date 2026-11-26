@@ -16,27 +16,13 @@ export interface FileListing {
   entries: FileEntry[] | null
 }
 
+/**
+ * 仅保留目录浏览：阅读模块的「从服务器选择书籍文件」需要它。
+ * 独立的文件管理页面（新建/重命名/删除/移动）已移除。
+ */
 export const filesAPI = {
   list: (path = '', max = 1000, recursive = false) =>
     api
       .get<FileListing>('/files', { params: { path, max, recursive } })
-      .then((r) => r.data),
-
-  createFolder: (path: string, name: string) =>
-    api.post<{ path: string }>('/files/folders', { path, name }).then((r) => r.data),
-
-  rename: (path: string, name: string) =>
-    api.put<{ path: string }>('/files/rename', { path, name }).then((r) => r.data),
-
-  remove: (path: string) =>
-    api.delete<{ removed: boolean }>('/files', { params: { path } }).then((r) => r.data),
-
-  transfer: (sourcePath: string, destPath: string, transferMode = 'copy') =>
-    api
-      .post<{ path: string }>('/files/transfer', {
-        source_path: sourcePath,
-        dest_path: destPath,
-        transfer_mode: transferMode,
-      })
       .then((r) => r.data),
 }

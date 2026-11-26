@@ -1,4 +1,4 @@
-import { Calendar } from 'lucide-react'
+import { Star } from 'lucide-react'
 
 import type { Media } from '../types'
 
@@ -6,100 +6,264 @@ type MediaDetailMetadataProps = {
   media: Media
 }
 
+/**
+ * Hero 区标题与元信息。位于剧照之上，因此统一使用白色/半透明白，
+ * 与 Emby 详情页的「封面压字」排版一致。
+ */
 export function MediaDetailMetadata({ media }: MediaDetailMetadataProps) {
   const heading = media.episode_title?.trim() || media.title
   const showTitleContext = Boolean(media.episode_title?.trim() && media.title && media.title !== heading)
+  const libraryName = media.display_library_name || media.library_name
   const genres = parseCSV(media.genres)
-  const languages = parseCSV(media.languages)
-  const countries = parseCSV(media.countries)
-  const hasTaxonomy = genres.length > 0 || languages.length > 0 || countries.length > 0
+
+  const facts = [
+    media.year > 0 ? `${media.year} 年` : null,
+    media.width > 0 && media.height > 0 ? `${media.width}×${media.height}` : null,
+    media.duration_sec > 0 ? fmtDuration(media.duration_sec) : null,
+    media.size_bytes > 0 ? fmtSize(media.size_bytes) : null,
+    media.video_codec ? media.video_codec.toUpperCase() : null,
+    media.container ? media.container.toUpperCase() : null,
+  ].filter(Boolean) as string[]
 
   return (
-    <>
-      <div className="space-y-3">
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 leading-tight">
-          {heading}
-        </h1>
-        {showTitleContext && (
-          <p className="text-sm font-semibold text-gray-500">
-            {media.title}
-          </p>
+    <div className="space-y-3">
+      {libraryName && (
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+          {libraryName}
+        </p>
+      )}
+
+      <h1 className="font-display text-[30px] font-semibold leading-[1.06] tracking-[-0.03em] text-white drop-shadow-[0_2px_18px_rgba(0,0,0,0.6)] sm:text-4xl lg:text-[46px]">
+        {heading}
+      </h1>
+
+      {showTitleContext && (
+        <p className="text-sm font-medium text-white/60">{media.title}</p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] text-white/75">
+        {media.rating > 0 && (
+          <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
+            <Star size={12} fill="currentColor" />
+            {media.rating.toFixed(1)}
+          </span>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {media.year > 0 && (
-            <span className="inline-flex h-7 items-center rounded-lg border border-gray-200/60 bg-gray-100 px-2.5 text-2xs font-bold uppercase tracking-wide gap-1.5 text-gray-700">
-              <Calendar size={13} className="text-brand-500" />
-              <span>{media.year} 年</span>
-            </span>
-          )}
-          {media.width > 0 && media.height > 0 && (
-            <span className="inline-flex h-7 items-center rounded-lg border border-brand-100/50 bg-brand-50 px-2.5 text-2xs font-bold uppercase tracking-wide text-brand-700">
-              <span>{media.width} × {media.height}</span>
-            </span>
-          )}
-          {media.size_bytes > 0 && (
-            <span className="inline-flex h-7 items-center rounded-lg border border-gray-200/60 bg-gray-100 px-2.5 text-2xs font-bold uppercase tracking-wide text-gray-700">{fmtSize(media.size_bytes)}</span>
-          )}
-          {media.duration_sec > 0 && (
-            <span className="inline-flex h-7 items-center rounded-lg border border-gray-200/60 bg-gray-100 px-2.5 text-2xs font-bold uppercase tracking-wide text-gray-700">{fmtDuration(media.duration_sec)}</span>
-          )}
-          {media.container && (
-            <span className="inline-flex h-7 items-center rounded-lg border border-gray-200/60 bg-gray-100 px-2.5 text-2xs font-bold uppercase tracking-wide text-gray-700 font-mono">
-              {media.container}
-            </span>
-          )}
-        </div>
+        {facts.map((fact) => (
+          <span key={fact} className="inline-flex items-center gap-2.5">
+            <span className="h-1 w-1 rounded-full bg-white/35" />
+            {fact}
+          </span>
+        ))}
       </div>
 
-      {media.overview && (
-        <div className="rounded-2xl bg-gray-50/50 border border-gray-100 p-5 space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-brand-500">剧情简介</h3>
-          <p className="text-sm text-gray-600 leading-relaxed font-semibold">
-            {media.overview}
-          </p>
+      {genres.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {genres.slice(0, 6).map((genre) => (
+            <span
+              key={genre}
+              className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur-md"
+            >
+              {genre}
+            </span>
+          ))}
         </div>
       )}
-
-      {hasTaxonomy && (
-        <div className="space-y-3">
-          <MetadataRow label="类型流派" values={parseCSV(media.genres)} tone="brand" />
-          <MetadataRow label="语言" values={parseCSV(media.languages)} />
-          <MetadataRow label="国家/地区" values={parseCSV(media.countries)} />
-          </div>
-      )}
-    </>
+    </div>
   )
 }
 
-/**
- * One "label - values" row of the taxonomy block.
- *
- * All rows share the same label gutter, so every value column starts on the
- * same vertical line. Pills keep one geometry and differ by tone only.
- */
-function MetadataRow({
-  label,
-  values,
-  tone = 'neutral',
-}: {
-  label: string
-  values: string[]
-  tone?: 'neutral' | 'brand'
-}) {
-  if (values.length === 0) return null
-  const tagClass = [
-    'inline-flex items-center rounded-lg border px-2.5 py-1 text-2xs font-bold uppercase tracking-wide',
-    tone === 'brand'
-      ? 'border-brand-100/50 bg-brand-50 text-brand-700'
-      : 'border-gray-200/60 bg-gray-100 text-gray-600',
-  ].join(' ')
+/** 概览页签：简介 + 分类信息（Emby 的 Overview 区块）。 */
+export function MediaDetailOverview({ media }: MediaDetailMetadataProps) {
+  const hasTaxonomy =
+    parseCSV(media.genres).length > 0 ||
+    parseCSV(media.languages).length > 0 ||
+    parseCSV(media.countries).length > 0
 
   return (
-    <div className="grid grid-cols-[4.5rem_1fr] items-start gap-2 sm:grid-cols-[5.5rem_1fr]">
-      <span className="pt-1 text-xs font-semibold text-gray-500">{label}</span>
+    <div className="space-y-7">
+      <section className="space-y-2.5">
+        <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+          剧情简介
+        </h2>
+        <p className="max-w-4xl whitespace-pre-line text-[15px] leading-7 text-[var(--app-subtle)]">
+          {media.overview?.trim() || '暂无简介信息。可在管理后台通过智能刮削或编辑元数据补充。'}
+        </p>
+      </section>
+
+      {hasTaxonomy && (
+        <section className="space-y-3">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+            影片信息
+          </h2>
+          <div className="max-w-3xl space-y-2.5">
+            <FactRow label="类型" values={parseCSV(media.genres)} />
+            <FactRow label="语言" values={parseCSV(media.languages)} />
+            <FactRow label="地区" values={parseCSV(media.countries)} />
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** 媒体信息页签：文件与技术参数（Emby 的 Media Info）。 */
+export function MediaDetailMediaInfo({ media }: MediaDetailMetadataProps) {
+  const info = media.media_info
+  const primaryVideo = info?.video_tracks?.[0]
+  const primaryAudio = info?.audio_tracks?.[0]
+  const rows: Array<{ label: string; value: string; mono?: boolean }> = [
+    { label: '媒体库', value: media.display_library_name || media.library_name || '—' },
+    {
+      label: '分辨率',
+      value:
+        media.width > 0 && media.height > 0
+          ? `${media.width} × ${media.height}`
+          : primaryVideo?.width && primaryVideo?.height
+            ? `${primaryVideo.width} × ${primaryVideo.height}`
+            : '—',
+    },
+    { label: '视频编码', value: (media.video_codec || primaryVideo?.codec || '').toUpperCase() || '—' },
+    { label: '音频编码', value: (media.audio_codec || primaryAudio?.codec || '').toUpperCase() || '—' },
+    {
+      label: '总码率',
+      value: info?.bit_rate_known && info.bit_rate ? `${(info.bit_rate / 1_000_000).toFixed(2)} Mbps` : '—',
+    },
+    { label: '封装格式', value: (media.container || info?.container || '').toUpperCase() || '—', mono: true },
+    { label: '时长', value: media.duration_sec > 0 ? fmtDuration(media.duration_sec) : '—' },
+    {
+      label: '文件大小',
+      value: media.size_bytes > 0 ? `${fmtSize(media.size_bytes)}${info?.size_source === 'strm-file' ? '（STRM）' : ''}` : '—',
+    },
+    {
+      label: '入库时间',
+      value: media.created_at ? new Date(media.created_at).toLocaleString() : '—',
+    },
+    { label: '文件路径', value: media.path || '—', mono: true },
+  ]
+
+  return (
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+          媒体信息
+        </h2>
+        <div className="overflow-hidden rounded-2xl border border-[var(--app-border)]">
+          {rows.map((row, index) => (
+            <div
+              key={row.label}
+              className={`flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-6 ${
+                index > 0 ? 'border-t border-[var(--app-border)]' : ''
+              }`}
+            >
+              <span className="w-24 shrink-0 text-[12px] font-medium text-[var(--app-muted)]">
+                {row.label}
+              </span>
+              <span
+                className={`min-w-0 flex-1 break-all text-[13px] text-[var(--app-text)] ${
+                  row.mono ? 'font-mono text-[12px]' : ''
+                }`}
+              >
+                {row.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {info && info.video_tracks.length > 0 && (
+        <TrackSection
+          title="视频轨"
+          rows={info.video_tracks.map((track) => ({
+            key: `v-${track.index}`,
+            primary: track.codec?.toUpperCase() || '视频',
+            secondary: [
+              track.width && track.height ? `${track.width}×${track.height}` : null,
+              track.frame_rate ? `${track.frame_rate} fps` : null,
+              track.hdr_format ? track.hdr_format.toUpperCase() : null,
+              track.bit_depth ? `${track.bit_depth}-bit` : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+        />
+      )}
+
+      {info && info.audio_tracks.length > 0 && (
+        <TrackSection
+          title="音频轨"
+          rows={info.audio_tracks.map((track) => ({
+            key: `a-${track.index}`,
+            primary: [track.codec?.toUpperCase(), track.channels ? `${track.channels}ch` : null]
+              .filter(Boolean)
+              .join(' '),
+            secondary: [track.language, track.title, track.channel_layout]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+        />
+      )}
+
+      {info && info.subtitle_tracks.length > 0 && (
+        <TrackSection
+          title="字幕轨"
+          rows={info.subtitle_tracks.map((track) => ({
+            key: `s-${track.index}-${track.path || ''}`,
+            primary: [track.language || 'und', track.codec?.toUpperCase()].filter(Boolean).join(' · '),
+            secondary: [
+              track.external ? '外挂' : '内嵌',
+              track.default ? '默认' : null,
+              track.forced ? '强制' : null,
+              track.title,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+        />
+      )}
+    </div>
+  )
+}
+
+function TrackSection({
+  title,
+  rows,
+}: {
+  title: string
+  rows: Array<{ key: string; primary: string; secondary: string }>
+}) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
+        {title}
+      </h2>
+      <div className="overflow-hidden rounded-2xl border border-[var(--app-border)]">
+        {rows.map((row, index) => (
+          <div
+            key={row.key}
+            className={`flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 ${
+              index > 0 ? 'border-t border-[var(--app-border)]' : ''
+            }`}
+          >
+            <span className="text-[13px] font-medium text-[var(--app-text)]">{row.primary}</span>
+            <span className="text-[12px] text-[var(--app-subtle)]">{row.secondary || '—'}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function FactRow({ label, values }: { label: string; values: string[] }) {
+  if (values.length === 0) return null
+  return (
+    <div className="grid grid-cols-[3.5rem_1fr] items-start gap-3">
+      <span className="pt-1 text-[12px] font-medium text-[var(--app-muted)]">{label}</span>
       <div className="flex flex-wrap gap-1.5">
         {values.map((value) => (
-          <span key={value} className={tagClass}>
+          <span
+            key={value}
+            className="inline-flex items-center rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--app-subtle)]"
+          >
             {value}
           </span>
         ))}
@@ -112,7 +276,7 @@ function fmtDuration(sec: number): string {
   if (!sec || sec <= 0) return '—'
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
-  return h > 0 ? `${h}h ${m}m` : `${m}m`
+  return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`
 }
 
 function fmtSize(bytes: number): string {

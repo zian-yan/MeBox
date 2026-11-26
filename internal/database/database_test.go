@@ -155,7 +155,7 @@ func TestCopyModelTablesMigratesExistingSQLiteRows(t *testing.T) {
 	if err := src.Create(&lib).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := src.Create(&model.Setting{Key: "organize.auto", Value: "false"}).Error; err != nil {
+	if err := src.Create(&model.Setting{Key: "backup.auto_enabled", Value: "false"}).Error; err != nil {
 		t.Fatal(err)
 	}
 
@@ -218,7 +218,7 @@ func TestCopyModelTablesResumesPartialSQLiteMigration(t *testing.T) {
 	if err := src.Create(&media).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := src.Create(&model.Setting{Key: "organize.auto", Value: "false"}).Error; err != nil {
+	if err := src.Create(&model.Setting{Key: "backup.auto_enabled", Value: "false"}).Error; err != nil {
 		t.Fatal(err)
 	}
 

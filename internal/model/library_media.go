@@ -12,7 +12,10 @@ type Library struct {
 	Enabled         bool          `gorm:"default:true" json:"enabled"`
 	SortOrder       int           `gorm:"index;default:0" json:"sort_order"`     // 手动拖拽排序用，越小越靠前
 	CarouselEnabled bool          `gorm:"default:false" json:"carousel_enabled"` // 是否参与首页海报轮播（默认不参与）
-	Roots           []LibraryRoot `gorm:"foreignKey:LibraryID" json:"roots,omitempty"`
+	// ScrapeConfig 是每库刮削配置（对齐 Jellyfin LibraryOptions）。零值表示
+	// 使用该库类型的默认配置，因此老库不需要迁移即保持原有行为。
+	ScrapeConfig LibraryScrapeConfig `gorm:"type:text" json:"scrape_config,omitempty"`
+	Roots        []LibraryRoot       `gorm:"foreignKey:LibraryID" json:"roots,omitempty"`
 }
 
 // LibraryRoot 是逻辑媒体库下的一条真实物理/挂载路径。
@@ -53,6 +56,9 @@ type Media struct {
 	PosterURL       string  `gorm:"size:1024" json:"poster_url,omitempty"`
 	BackdropURL     string  `gorm:"size:1024" json:"backdrop_url,omitempty"`
 	Overview        string  `gorm:"type:text" json:"overview,omitempty"`
+	// SeriesOverview 保存整剧简介。剧集条目的 Overview 会被单集简介覆盖，
+	// 若没有独立字段，剧集合集会退化成「第一集简介」。电影条目留空。
+	SeriesOverview  string  `gorm:"type:text" json:"series_overview,omitempty"`
 	Rating          float32 `json:"rating"`
 	Year            int     `json:"year"`
 	ReleaseDate     string  `gorm:"size:10;index:idx_media_library_release,priority:2" json:"release_date,omitempty"`
@@ -68,6 +74,15 @@ type Media struct {
 	Countries       string  `gorm:"size:128" json:"countries,omitempty"` // 逗号分隔的 ISO 3166-1，如 "CN,US"
 	Genres          string  `gorm:"type:text" json:"genres,omitempty"`   // 逗号分隔的类型名，如 "Action,Animation"
 	NSFW            bool    `gorm:"default:false" json:"nsfw"`
+
+	// MetadataLocked 是人工编辑/锁定的字段名列表（对齐 Jellyfin 的
+	// LockedFields）。刮削写库时会跳过这些字段。
+	MetadataLocked MetadataFieldList `gorm:"type:text" json:"metadata_locked,omitempty"`
+	// LockData 等价于 Jellyfin 的 LockData：为 true 时任何元数据字段都不再被
+	// 自动刮削覆盖，只有手动刷新并显式解锁才会更新。
+	LockData bool `gorm:"default:false" json:"lock_data"`
+	// MetadataLastRefresh 等价于 Jellyfin 的 DateLastRefreshed。
+	MetadataLastRefresh *time.Time `gorm:"column:metadata_last_refreshed" json:"metadata_last_refreshed,omitempty"`
 
 	// STRMURL is the indirection target for .strm files: when present the
 	// stream handler redirects to it instead of opening the local file.

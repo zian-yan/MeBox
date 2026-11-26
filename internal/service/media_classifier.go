@@ -1,11 +1,8 @@
 package service
 
 import (
-	"context"
 	"regexp"
 	"strings"
-
-	"github.com/truewhile/MeBox/internal/model"
 )
 
 var (
@@ -16,8 +13,6 @@ var (
 	classifierTVRE      = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(?:tv|series|shows?|dramas?)(?:[^a-z0-9]|$)`)
 	classifierAnimeRE   = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(?:anime|bangumi)(?:[^a-z0-9]|$)`)
 )
-
-const DownloadSmartClassifySettingKey = "downloads.smart_classify"
 
 type mediaClassifyInput struct {
 	MediaType string
@@ -217,31 +212,81 @@ func normalizeMediaType(mediaType, title, category string) string {
 	}
 }
 
-func (o *OrganizerService) categoryMap() map[string]string {
-	if o == nil || o.cfg == nil || o.cfg.Organizer.Categories == nil {
-		return nil
-	}
-	return o.cfg.Organizer.Categories
-}
-
-func isUnclassifiedTVCategory(category string, categories map[string]string) bool {
-	return strings.EqualFold(strings.TrimSpace(category), categoryName(categories, "unclassified_tv", "未分类"))
-}
-
-func (o *OrganizerService) classifyMedia(ctx context.Context, m *model.Media, mediaType string) string {
-	if m == nil {
+// normalizeOrganizeMediaType maps loose media-type labels onto the canonical
+// movie/tv/anime/variety/adult kinds. It never infers from title or path.
+func normalizeOrganizeMediaType(mediaType string) string {
+	switch strings.ToLower(strings.TrimSpace(mediaType)) {
+	case "movie", "film":
+		return "movie"
+	case "tv", "series", "show", "drama":
+		return "tv"
+	case "anime", "animation":
+		return "anime"
+	case "variety":
+		return "variety"
+	case "adult", "nsfw":
+		return "adult"
+	default:
 		return ""
 	}
-	if m.Languages == "" && m.Countries == "" && m.Genres == "" && o != nil && o.repo != nil && o.repo.Media != nil {
-		if fresh, err := o.repo.Media.FindByID(ctx, m.ID); err == nil && fresh != nil {
-			m = fresh
+}
+
+// mergeLocalClassificationMetadata lets a local NFO refine scraper metadata
+// without erasing fields that the NFO omitted. Episode NFO files commonly
+// contain only a title/episode number; replacing countries/languages/genres
+// with those empty values would lose a correct scraper region.
+func mergeLocalClassificationMetadata(input *mediaClassifyInput, meta *LocalMetadata, titleParts ...string) {
+	if input == nil || meta == nil {
+		return
+	}
+	input.Title = strings.Join(append([]string{meta.Title, meta.OriginalName}, titleParts...), " ")
+	if values := parseCommaList(meta.Languages); len(values) > 0 {
+		input.Languages = values
+	}
+	if values := parseCommaList(meta.Countries); len(values) > 0 {
+		input.Countries = values
+	}
+	if values := parseCommaList(meta.Genres); len(values) > 0 {
+		input.Genres = values
+	}
+	if meta.NSFW {
+		input.MediaType = "adult"
+	}
+}
+
+// parseCommaList splits a comma-separated string into trimmed non-empty values.
+func parseCommaList(s string) []string {
+	if s == "" {
+		return nil
+	}
+	parts := strings.Split(s, ",")
+	result := make([]string, 0, len(parts))
+	for _, p := range parts {
+		trimmed := strings.TrimSpace(p)
+		if trimmed != "" {
+			result = append(result, trimmed)
 		}
 	}
-	return classifyMediaCategory(mediaClassifyInput{
-		MediaType: mediaType,
-		Title:     m.Title + " " + m.OriginalName,
-		Languages: parseCommaList(m.Languages),
-		Countries: parseCommaList(m.Countries),
-		Genres:    parseCommaList(m.Genres),
-	}, o.categoryMap())
+	return result
+}
+
+// reconcileOrganizeCategoryMediaType applies category-derived type changes
+// conservatively. Some category labels are intentionally shared by movies
+// and episodic media (notably "纪录片"), so a category lookup must not turn an
+// already-known movie into TV merely because the shared label was registered
+// last. Only subtype refinements and the explicit adult category may replace a
+// known type.
+func reconcileOrganizeCategoryMediaType(current, implied string) string {
+	current = normalizeOrganizeMediaType(current)
+	implied = normalizeOrganizeMediaType(implied)
+	if current == "" || current == implied {
+		return implied
+	}
+	if implied == "adult" {
+		return implied
+	}
+	if current == "tv" && (implied == "anime" || implied == "variety") {
+		return implied
+	}
+	return current
 }

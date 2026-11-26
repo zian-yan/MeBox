@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-import type { Media } from '../types'
+import { mediaAPI } from '../api/library'
+import type { Media, MediaPerson } from '../types'
 import type { SeriesCard } from '../utils/groupSeries'
 import type { EpisodeProgress, MediaDetailResume } from './mediaDetailResumeModel'
 import { LibrarySeriesDetailHeader } from './LibrarySeriesDetailHeader'
 import { LibrarySeriesEpisodes } from './LibrarySeriesEpisodes'
+import { MediaDetailPeople } from './MediaDetailPeople'
 
 type SeasonEpisodes = {
   season: number
@@ -33,7 +36,6 @@ type LibrarySeriesDetailSectionProps = {
   onMetadataEdit: () => void
   onProbe: () => void
   onNFO: () => void
-  onOrganize: () => void
   onDelete: () => void
   onSeasonChange: (season: number) => void
   onManualScrapeMedia: (media: Media) => void
@@ -61,11 +63,30 @@ export function LibrarySeriesDetailSection({
   onMetadataEdit,
   onProbe,
   onNFO,
-  onOrganize,
   onDelete,
   onSeasonChange,
   onManualScrapeMedia,
 }: LibrarySeriesDetailSectionProps) {
+  // 演职员按整剧级归属键落库，用代表剧集（rep）的 ID 取一次即可覆盖整部剧。
+  const [seriesPeople, setSeriesPeople] = useState<MediaPerson[]>([])
+  const representativeID = selectedSeries?.rep.id ?? ''
+  useEffect(() => {
+    let cancelled = false
+    setSeriesPeople([])
+    if (!representativeID) return
+    mediaAPI
+      .getCredits(representativeID)
+      .then((items) => {
+        if (!cancelled) setSeriesPeople(items)
+      })
+      .catch(() => {
+        if (!cancelled) setSeriesPeople([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [representativeID])
+
   return (
     <AnimatePresence mode="wait">
       {selectedSeries && (
@@ -92,9 +113,10 @@ export function LibrarySeriesDetailSection({
             onMetadataEdit={onMetadataEdit}
             onProbe={onProbe}
             onNFO={onNFO}
-            onOrganize={onOrganize}
             onDelete={onDelete}
           />
+
+          <MediaDetailPeople people={seriesPeople} />
 
           <LibrarySeriesEpisodesPanel
             loading={loadingEpisodes}

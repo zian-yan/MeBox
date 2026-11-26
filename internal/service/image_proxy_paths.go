@@ -50,6 +50,9 @@ func isPrivateIP(ip net.IP) bool {
 // isAllowedLocalPath restricts local file reads to known-safe roots.
 func (p *ImageProxy) isAllowedLocalPath(abs string) bool {
 	roots := []string{p.cfg.App.DataDir, p.cfg.Cache.CacheDir, p.cfg.Media.MoviesDir, p.cfg.Media.TVDir, p.cfg.Media.AnimeDir}
+	// 刮削产物目录（演员头像、海报）可能配置在数据目录之外，必须同样放行，
+	// 否则 Web / Emby 展示本地头像时会被图片代理拒绝。
+	roots = append(roots, p.cfg.Scrape.ArtifactDir)
 	roots = append(roots, p.libraryRoots()...)
 	for _, root := range roots {
 		if strings.TrimSpace(root) == "" {

@@ -1,6 +1,6 @@
-// Package service — file transfer strategies for the organizer.
+// Package service — generic file transfer strategies used by the file browser.
 //
-// 整理媒体时支持四种转移方式：
+// 支持四种转移方式：
 //
 //	move     移动（同盘 rename，跨盘 copy+删除源）——会移除源文件
 //	copy     复制（保留源文件）
@@ -21,7 +21,7 @@ import (
 
 var linkFile = os.Link
 
-// TransferMode 表示整理时文件的转移方式。
+// TransferMode 表示文件转移方式。
 type TransferMode string
 
 const (
@@ -85,12 +85,12 @@ func transferFile(src, dst string, mode TransferMode) error {
 
 // copyFile 流式复制 src 到 dst（保留源文件）。O_EXCL 保证不覆盖已存在目标。
 func copyFile(src, dst string) error {
-	in, err := os.Open(src) // #nosec G304 -- src is selected from configured media/download roots by the organizer.
+	in, err := os.Open(src) // #nosec G304 -- src is selected from configured file-browser roots.
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	f, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // #nosec G304,G302 -- dst is organizer-generated; media files must remain readable by local players.
+	f, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // #nosec G304,G302 -- dst is chosen from configured file-browser roots; media files must remain readable by local players.
 	if err != nil {
 		return err
 	}
@@ -105,9 +105,8 @@ func copyFile(src, dst string) error {
 // moveFile tries os.Rename first (instant on same fs), then falls back
 // to copy + remove for cross-device moves.
 //
-// If dst already exists, moveFile returns an error instead of overwriting it.
-// OrganizeMedia checks this before calling transferFile; this remains the
-// second line of defense against different releases collapsing to one name.
+// If dst already exists, moveFile returns an error instead of overwriting it,
+// guarding against different releases collapsing to one name.
 func moveFile(src, dst string) error {
 	if _, err := os.Stat(dst); err == nil {
 		return fmt.Errorf("destination already exists: %s", dst)
@@ -115,12 +114,12 @@ func moveFile(src, dst string) error {
 	if err := os.Rename(src, dst); err == nil {
 		return nil
 	}
-	in, err := os.Open(src) // #nosec G304 -- src is selected from configured media/download roots by the organizer.
+	in, err := os.Open(src) // #nosec G304 -- src is selected from configured file-browser roots.
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	f, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // #nosec G304,G302 -- dst is organizer-generated; media files must remain readable by local players.
+	f, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // #nosec G304,G302 -- dst is chosen from configured file-browser roots; media files must remain readable by local players.
 	if err != nil {
 		return err
 	}

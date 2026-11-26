@@ -13,6 +13,7 @@ type Container struct {
 	User           *UserRepository
 	Library        *LibraryRepository
 	Media          *MediaRepository
+	MediaCredit    *MediaCreditRepository
 	Series         *SeriesRepository
 	History        *HistoryRepository
 	MediaSegment   *MediaSegmentRepository
@@ -48,6 +49,7 @@ func New(db *gorm.DB) *Container {
 		User:           &UserRepository{db: db},
 		Library:        &LibraryRepository{db: db},
 		Media:          &MediaRepository{db: db},
+		MediaCredit:    &MediaCreditRepository{db: db},
 		Series:         &SeriesRepository{db: db},
 		History:        &HistoryRepository{db: db},
 		MediaSegment:   &MediaSegmentRepository{db: db},

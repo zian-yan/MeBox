@@ -189,6 +189,9 @@ func TestApplyProviderMatchFallsBackToLocalFaceCropWhenMetaTubeImageFails(t *tes
 	if err := repos.Library.Create(t.Context(), &lib); err != nil {
 		t.Fatal(err)
 	}
+	if err := repos.Setting.Set(t.Context(), AdultLibraryIDsSettingKey, `["`+lib.ID+`"]`); err != nil {
+		t.Fatal(err)
+	}
 	media := model.Media{
 		LibraryID:    lib.ID,
 		Title:        "Raw",

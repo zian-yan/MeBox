@@ -52,7 +52,8 @@ export function MetadataEditDialog({
     setForm({
       title: media.title || '',
       original_name: media.original_name || '',
-      overview: media.overview || '',
+      // 整剧编辑展示整剧简介（series_overview）；缺失时才退回代表条目简介。
+      overview: (mode === 'series' ? media.series_overview || media.overview : media.overview) || '',
       poster_url: media.poster_url || '',
       backdrop_url: media.backdrop_url || '',
       year: media.year > 0 ? String(media.year) : '',
@@ -69,7 +70,7 @@ export function MetadataEditDialog({
       genres: media.genres || '',
       nsfw: !!media.nsfw,
     })
-  }, [open, media])
+  }, [open, media, mode])
 
   if (!open || !media) return null
 
@@ -88,7 +89,9 @@ export function MetadataEditDialog({
   const buildPayload = (): MediaMetadataUpdate => {
     const payload: MediaMetadataUpdate = {
       title: form.title,
-      overview: form.overview,
+      // 整剧编辑写 series_overview：逐集套用 overview 会把每集简介覆盖成整剧简介，
+      // 详情页与 Emby 的单集简介会全部丢失。
+      ...(isSeries ? { series_overview: form.overview } : { overview: form.overview }),
       poster_url: form.poster_url,
       backdrop_url: form.backdrop_url,
       year: Math.trunc(toNumber(form.year)),

@@ -224,7 +224,8 @@ func (s *ScannerService) finishLocalLibraryScan(ctx context.Context, lib *model.
 	})
 	s.invalidateMediaCache(ctx)
 
-	if scanHasImportChanges(res) && autoScrape && s.scraper != nil && s.scraper.AnyEnabled() && s.autoScrapeEnabled(ctx) {
+	if scanHasImportChanges(res) && autoScrape && s.scraper != nil &&
+		s.scraper.AnyProviderForLibrary(ctx, lib) && s.autoScrapeEnabled(ctx) {
 		s.startAutoScrape(ctx, lib.ID)
 	}
 }

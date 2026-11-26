@@ -33,8 +33,18 @@ type StrmPlayResult struct {
 	Proxy bool
 }
 
-// ResolvePlay 解析 strm 播放请求。
+// ResolvePlay 解析 strm 播放请求，并把结果记入直链缓存：播放链路
+// （/api/strm/play、/api/stream、/api/playback/{id}/info）都会经过这里，
+// 因此首次播放结束后，后台探测可以直接复用这条链接，不再换链。
 func (s *StrmService) ResolvePlay(ctx context.Context, provider string, q url.Values) (*StrmPlayResult, error) {
+	result, err := s.resolvePlayUncached(ctx, provider, q)
+	if err == nil && result != nil && s.linkCache != nil {
+		s.linkCache.Put(strmPlayLinkKey(provider, q), result)
+	}
+	return result, err
+}
+
+func (s *StrmService) resolvePlayUncached(ctx context.Context, provider string, q url.Values) (*StrmPlayResult, error) {
 	switch provider {
 	case model.StrmProviderLocal:
 		return s.resolveLocalPlay(ctx, q.Get("path"))

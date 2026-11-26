@@ -205,7 +205,12 @@ func registerEmbyAuthenticatedItemRoutes(auth *gin.RouterGroup, svc *service.Con
 	auth.GET("/Items/:id/MediaSegments", embyMediaSegmentsHandler(svc))
 	auth.GET("/Users/:userId/Items/:id/MediaSegments", embyMediaSegmentsHandler(svc))
 	auth.GET("/Artists", embyEmptyItemsHandler(svc))
-	auth.GET("/Persons", embyEmptyItemsHandler(svc))
+	// 演职人员库：由刮削落库的 media_credits 聚合而成，供客户端的人物页签
+	// 与「参演作品」跳转使用。人物详情同时支持按 person_id（Jellyfin）与
+	// 按姓名（Emby）查询。
+	auth.GET("/Persons", embyPersonsHandler(svc))
+	auth.GET("/Persons/:name", embyPersonByIDHandler(svc))
+	auth.GET("/Persons/:name/Items", embyEmptyItemsHandler(svc))
 	auth.GET("/Genres", embyGenresHandler(svc))
 	auth.GET("/Shows/Upcoming", embyEmptyItemsHandler(svc))
 	auth.GET("/Users/:userId/Shows/Upcoming", embyEmptyItemsHandler(svc))

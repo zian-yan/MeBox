@@ -14,6 +14,7 @@ import (
 
 	"github.com/truewhile/MeBox/internal/model"
 	"github.com/truewhile/MeBox/internal/repository"
+	"github.com/truewhile/MeBox/internal/service/cloud"
 )
 
 // stubProber 是 mediaProber 的测试桩：可以拦住探测（gate）用来验证并发去重，
@@ -304,5 +305,123 @@ func TestMediaProbeSignatureHidesPlayTargetAndTracksFileChanges(t *testing.T) {
 	}
 	if strmSig == "" {
 		t.Fatal("strm signature must not be empty")
+	}
+}
+
+func TestMediaProbeEnsureAfterPlaybackStartDelaysRun(t *testing.T) {
+	svc, _, _ := newProbeFixture(t)
+	m := &model.Media{
+		Base:      model.Base{ID: "strm-delay"},
+		Path:      "/media/a.strm",
+		Container: "strm",
+		STRMURL:   "https://cdn.example.com/a.mkv",
+	}
+	svc.playbackDelay = 60 * time.Millisecond
+	prober := &stubProber{result: chapterProbeResult()}
+	svc.probe = prober
+
+	if !svc.EnsureAfterPlaybackStart(context.Background(), m) {
+		t.Fatal("playback probe should be scheduled")
+	}
+	time.Sleep(20 * time.Millisecond)
+	if got := prober.callCount(); got != 0 {
+		t.Fatalf("probe ran before the playback delay: calls=%d", got)
+	}
+	waitForCondition(t, 2*time.Second, func() bool { return prober.callCount() == 1 })
+}
+
+func TestMediaProbeRunsOneAtATime(t *testing.T) {
+	svc, repos, first := newProbeFixture(t)
+	secondPath := filepath.Join(t.TempDir(), "S01E02.mkv")
+	if err := os.WriteFile(secondPath, []byte("not-really-a-video"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	second := &model.Media{Base: model.Base{ID: "ep-2"}, LibraryID: "lib-anime", Path: secondPath}
+	if err := repos.DB.Create(second).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	gate := make(chan struct{})
+	prober := &stubProber{result: chapterProbeResult(), gate: gate}
+	svc.probe = prober
+
+	if !svc.EnsureAsync(first) || !svc.EnsureAsync(second) {
+		t.Fatal("both probes should be scheduled")
+	}
+	waitForCondition(t, time.Second, func() bool { return prober.callCount() == 1 })
+	time.Sleep(60 * time.Millisecond)
+	if got := prober.callCount(); got != 1 {
+		t.Fatalf("probes ran concurrently: calls=%d", got)
+	}
+	close(gate)
+	waitForCondition(t, 2*time.Second, func() bool { return prober.callCount() == 2 })
+}
+
+func TestMediaProbeReusesPlaybackLinkWithoutResolving(t *testing.T) {
+	svc, repos, _ := newProbeFixture(t)
+	m := &model.Media{
+		Base:      model.Base{ID: "strm-cache"},
+		Path:      "/media/a.strm",
+		Container: "strm",
+		STRMURL:   "/api/strm/play/cloud115/video.mkv?acct=a&pickcode=pc1",
+	}
+	if err := repos.DB.Create(m).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	cache := NewStrmLinkCache()
+	cache.Put("cloud115|pc1", &StrmPlayResult{
+		RedirectURL: "https://cdn.example.com/video.mkv",
+		Link:        &cloud.DirectLink{URL: "https://cdn.example.com/video.mkv", Headers: map[string]string{"User-Agent": "player-ua"}},
+	})
+	svc.linkCache = cache
+	svc.resolve = func(context.Context, string, string) (*StrmPlayResult, error) {
+		t.Fatal("probe must reuse the cached playback link instead of resolving again")
+		return nil, nil
+	}
+	prober := &stubProber{result: chapterProbeResult()}
+	svc.probe = prober
+
+	svc.run(context.Background(), m)
+	input := prober.lastInput()
+	if input.Source != "https://cdn.example.com/video.mkv" {
+		t.Fatalf("probe source = %q, want the cached playback link", input.Source)
+	}
+	if input.Headers["User-Agent"] != "player-ua" {
+		t.Fatalf("probe headers = %#v, want the cached player UA", input.Headers)
+	}
+}
+
+func TestMediaProbeBackfillsSTRMSize(t *testing.T) {
+	svc, repos, _ := newProbeFixture(t)
+	m := &model.Media{
+		Base:      model.Base{ID: "strm-size"},
+		Path:      "/media/a.strm",
+		Container: "strm",
+		STRMURL:   "/api/strm/play/cloud115/video.mkv?acct=a&pickcode=pc2",
+		SizeBytes: 18,
+	}
+	if err := repos.DB.Create(m).Error; err != nil {
+		t.Fatal(err)
+	}
+	cache := NewStrmLinkCache()
+	cache.Put("cloud115|pc2", &StrmPlayResult{RedirectURL: "https://cdn.example.com/video.mkv"})
+	svc.linkCache = cache
+	result := chapterProbeResult()
+	result.SizeBytes = 123456789
+	svc.probe = &stubProber{result: result}
+
+	svc.run(context.Background(), m)
+
+	var stored model.Media
+	if err := repos.DB.First(&stored, "id = ?", m.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.SizeBytes != 123456789 {
+		t.Fatalf("media size = %d, want the probed size", stored.SizeBytes)
+	}
+	row, err := repos.MediaProbe.Get(t.Context(), m.ID)
+	if err != nil || row == nil || row.SizeBytes != 123456789 {
+		t.Fatalf("probe size = %#v err=%v", row, err)
 	}
 }

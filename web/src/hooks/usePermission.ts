@@ -46,7 +46,7 @@ export function usePermission(
     }
   }, [autoFetch, fetchPermissions, isAdmin, isAuthenticated])
 
-  // 管理员拥有全部能力；plus / is_super 不能用来展示刮削、整理、删除等管理入口
+  // 管理员拥有全部能力；plus / is_super 不能用来展示刮削、删除等管理入口
   if (isAdmin) {
     return true
   }

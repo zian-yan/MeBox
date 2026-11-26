@@ -17,7 +17,10 @@ import (
 	"github.com/truewhile/MeBox/internal/repository"
 )
 
-func TestEnrichOneRejectsWrongYearMatchFromSeriesFolder(t *testing.T) {
+// Jellyfin behaviour: the provider's first type-compatible result is accepted
+// even when the year differs. The old token/year trust gate has been removed
+// from the automatic scrape path.
+func TestEnrichOneAcceptsProviderFirstResultEvenWithDifferentYear(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -75,8 +78,9 @@ func TestEnrichOneRejectsWrongYearMatchFromSeriesFolder(t *testing.T) {
 	if err := repos.DB.First(&got, "id = ?", media.ID).Error; err != nil {
 		t.Fatal(err)
 	}
-	if got.ScrapeStatus != "no_match" || got.Title != "auto show" || got.Year != 0 || got.TMDbID != 0 {
-		t.Fatalf("wrong-year scrape should be rejected, got status=%q title=%q year=%d tmdb=%d", got.ScrapeStatus, got.Title, got.Year, got.TMDbID)
+	if got.ScrapeStatus != "matched" || got.TMDbID != 999 || got.Year != 1952 {
+		t.Fatalf("provider result should be accepted (Jellyfin semantics), got status=%q title=%q year=%d tmdb=%d",
+			got.ScrapeStatus, got.Title, got.Year, got.TMDbID)
 	}
 }
 

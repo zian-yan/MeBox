@@ -122,6 +122,9 @@ func playbackProgressHandler(svc *service.Container) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
+		if req.PositionMs > 0 {
+			svc.MediaProbe.EnsureAfterPlaybackStartForMedia(c.Request.Context(), c.Param("id"))
+		}
 		c.Status(http.StatusNoContent)
 	}
 }

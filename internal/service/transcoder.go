@@ -491,6 +491,10 @@ func (t *TranscoderService) maybeFillDuration(ctx context.Context, m *model.Medi
 	if t == nil || t.probe == nil || m == nil || m.DurationSec > 0 || strings.TrimSpace(input.Source) == "" {
 		return
 	}
+	// STRM 起播不做同步 ffprobe：时长由播放 5 秒后的后台探测补齐。
+	if isStrmMediaRow(m) {
+		return
+	}
 	var (
 		res *ProbeResult
 		err error

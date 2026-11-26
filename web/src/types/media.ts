@@ -1,3 +1,53 @@
+/** ffprobe 全量探测 + 外挂字幕发现的技术信息（详情接口 media_info）。 */
+export interface MediaInfoTrack {
+  index: number
+  type: 'video' | 'audio' | 'subtitle' | string
+  codec?: string
+  profile?: string
+  pix_fmt?: string
+  frame_rate?: string
+  hdr_format?: string
+  bit_depth?: number
+  width?: number
+  height?: number
+  bit_rate?: number
+  channels?: number
+  channel_layout?: string
+  sample_rate?: number
+  language?: string
+  title?: string
+  default: boolean
+  forced: boolean
+  external: boolean
+  delivery?: string
+  path?: string
+}
+
+export interface MediaInfoChapter {
+  index: number
+  start_ms: number
+  end_ms: number
+  title?: string
+}
+
+export interface MediaInfo {
+  container?: string
+  duration_sec: number
+  bit_rate?: number
+  bit_rate_known: boolean
+  size_bytes?: number
+  size_source?: string
+  video_tracks: MediaInfoTrack[]
+  audio_tracks: MediaInfoTrack[]
+  subtitle_tracks: MediaInfoTrack[]
+  chapters?: MediaInfoChapter[]
+  source?: string
+  probed: boolean
+  probed_at?: string
+  stale: boolean
+  last_error?: string
+}
+
 export interface Media {
   id: string
   availability_state?: 'available' | 'missing' | string
@@ -25,6 +75,10 @@ export interface Media {
   poster_url?: string
   backdrop_url?: string
   overview?: string
+  /** 整剧简介。剧集条目的 overview 是该集简介，合集页应优先使用这个字段。 */
+  series_overview?: string
+  /** 刮削落库的演职员（电影为该片，剧集为整剧级演员表）。 */
+  people?: MediaPerson[]
   rating: number
   year: number
   release_date?: string
@@ -41,14 +95,38 @@ export interface Media {
   countries?: string
   genres?: string
   nsfw: boolean
+  /** 人工锁定/编辑过的字段，刮削刷新时会跳过（对齐 Jellyfin LockedFields）。 */
+  metadata_locked?: string[]
+  /** 为 true 时禁止任何自动元数据覆盖（对齐 Jellyfin LockData）。 */
+  lock_data?: boolean
+  metadata_last_refreshed?: string
   strm_url?: string
   file_hash?: string
   file_id?: string
   is_duplicate?: boolean
   duplicate_of?: string
   versions?: Media[]
+  /** 仅详情接口返回：完整媒体技术信息。 */
+  media_info?: MediaInfo
   created_at: string
   updated_at: string
+}
+
+/**
+ * 演职员。字段与后端 media_credits 对齐：姓名 / 角色 / 照片 / 简介。
+ * 非 TMDb 来源（MetaTube、本地 NFO）可能没有 image_url 与 biography。
+ */
+export interface MediaPerson {
+  id: string
+  person_id: string
+  name: string
+  role?: string
+  type: string
+  image_url?: string
+  biography?: string
+  birthday?: string
+  place_of_birth?: string
+  sort_order?: number
 }
 
 export interface Playlist {

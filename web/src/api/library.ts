@@ -1,5 +1,5 @@
 import { api, BATCH_REQUEST_TIMEOUT, LONG_REQUEST_TIMEOUT } from './client'
-import type { Library, LibraryRoot, Media, PlaybackInfo, ScanResult } from '../types'
+import type { Library, LibraryRoot, LibraryScrapeConfig, Media, MediaPerson, PlaybackInfo, ScanResult } from '../types'
 import type { SeriesCard } from '../utils/groupSeries'
 import {
   EMPTY_LIBRARY_FILTERS,
@@ -76,6 +76,8 @@ export interface MediaMetadataUpdate {
   title?: string
   original_name?: string
   overview?: string
+  /** 整剧简介。剧集批量编辑只写这个字段，避免把每集简介覆盖成整剧简介。 */
+  series_overview?: string
   poster_url?: string
   backdrop_url?: string
   year?: number
@@ -149,6 +151,7 @@ export const libraryAPI = {
       cover_url?: string
       sort_order?: number | null
       carousel_enabled?: boolean | null
+      scrape_config?: LibraryScrapeConfig
     },
   ) => api.patch<Library>(`/libraries/${id}`, payload).then((r) => r.data),
 
@@ -305,6 +308,10 @@ export const mediaAPI = {
 
   getEpisodes: (id: string) =>
     api.get<{ items: Media[]; total: number }>(`/media/${id}/episodes`).then((r) => r.data),
+
+  /** 演职员（姓名 / 角色 / 头像 / 简介）。剧集条目返回整剧级演员表。 */
+  getCredits: (id: string) =>
+    api.get<{ items: MediaPerson[] }>(`/media/${id}/credits`).then((r) => r.data.items ?? []),
 
   updateMetadata: (id: string, payload: MediaMetadataUpdate) =>
     api.patch<Media>(`/media/${id}/metadata`, payload, { timeout: LONG_REQUEST_TIMEOUT }).then((r) => r.data),

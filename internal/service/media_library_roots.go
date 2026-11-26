@@ -128,6 +128,44 @@ func (s *MediaService) UpdateLibraryFields(ctx context.Context, libraryID string
 		Where("id = ?", libraryID).Updates(updates).Error
 }
 
+// UpdateLibraryScrapeConfig persists the per-library Jellyfin-style scrape
+// settings. An empty config resets the library to the type defaults.
+func (s *MediaService) UpdateLibraryScrapeConfig(ctx context.Context, libraryID string, cfg model.LibraryScrapeConfig) error {
+	libraryID = strings.TrimSpace(libraryID)
+	if libraryID == "" {
+		return errors.New("library id required")
+	}
+	cfg = cfg.Normalized()
+	for _, provider := range cfg.MetadataFetchers {
+		switch provider {
+		case scrapeProviderTMDb, scrapeProviderDouban, scrapeProviderBangumi, scrapeProviderTheTVDB, scrapeProviderAdult:
+		default:
+			return fmt.Errorf("unsupported metadata provider: %s", provider)
+		}
+	}
+	for _, provider := range cfg.ImageFetchers {
+		switch provider {
+		case scrapeProviderFanart, scrapeProviderTMDb:
+		default:
+			return fmt.Errorf("unsupported image provider: %s", provider)
+		}
+	}
+	if cfg.RefreshMode != "" && cfg.RefreshMode != scrapeRefreshAdditive && cfg.RefreshMode != scrapeRefreshFull {
+		return fmt.Errorf("unsupported refresh mode: %s", cfg.RefreshMode)
+	}
+	// Use a typed assignment (not a map) so GORM applies the serializer:json
+	// tag on Library.ScrapeConfig.
+	row := model.Library{Base: model.Base{ID: libraryID}, ScrapeConfig: cfg}
+	if err := s.repo.DB.WithContext(ctx).Model(&model.Library{}).
+		Where("id = ?", libraryID).
+		Select("scrape_config").
+		Updates(&row).Error; err != nil {
+		return err
+	}
+	s.invalidateMediaCache(ctx)
+	return nil
+}
+
 // ReorderLibraries persists a full media-library ordering.
 func (s *MediaService) ReorderLibraries(ctx context.Context, ids []string) error {
 	return s.repo.Library.SetSortOrder(ctx, ids)

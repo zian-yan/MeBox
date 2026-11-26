@@ -197,23 +197,13 @@ func hardlinksUnsupported(t *testing.T, root string) bool {
 	return err != nil
 }
 
-func TestFileManagerIncludesConfiguredOrganizeRoots(t *testing.T) {
+func TestFileManagerIncludesDownloaderSavepathRoot(t *testing.T) {
 	root := t.TempDir()
-	sourceDir := filepath.Join(root, "downloads")
-	targetDir := filepath.Join(root, "media")
 	qbDir := filepath.Join(root, "qb-save")
-	for _, dir := range []string{sourceDir, targetDir, qbDir} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.MkdirAll(qbDir, 0o755); err != nil {
+		t.Fatal(err)
 	}
 	svc, repos := newFileManagerTestServiceWithRepo(t, root)
-	if err := repos.Setting.Set(t.Context(), "organize.source_dir", sourceDir); err != nil {
-		t.Fatal(err)
-	}
-	if err := repos.Setting.Set(t.Context(), "organize.target_dir", targetDir); err != nil {
-		t.Fatal(err)
-	}
 	if err := repos.Setting.Set(t.Context(), "qbittorrent.savepath", qbDir); err != nil {
 		t.Fatal(err)
 	}
@@ -226,15 +216,9 @@ func TestFileManagerIncludesConfiguredOrganizeRoots(t *testing.T) {
 	for _, root := range listing.Roots {
 		got[root.Label] = root.Path
 	}
-	for label, want := range map[string]string{
-		"organize-source":     filepath.Clean(sourceDir),
-		"organize-target":     filepath.Clean(targetDir),
-		// 旧键 qbittorrent.savepath 写入应经兼容回退落在 downloader-savepath 下
-		"downloader-savepath": filepath.Clean(qbDir),
-	} {
-		if got[label] != want {
-			t.Fatalf("root %s = %q, want %q; roots=%#v", label, got[label], want, listing.Roots)
-		}
+	// 旧键 qbittorrent.savepath 写入应经兼容回退落在 downloader-savepath 下
+	if want := filepath.Clean(qbDir); got["downloader-savepath"] != want {
+		t.Fatalf("root downloader-savepath = %q, want %q; roots=%#v", got["downloader-savepath"], want, listing.Roots)
 	}
 }
 

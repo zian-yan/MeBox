@@ -93,24 +93,55 @@ func (e *EmbyService) PersonImageURL(ctx context.Context, idOrName, imageType, t
 	if IsEmbyRemoteID(idOrName) {
 		return e.ImageURL(ctx, idOrName, imageType)
 	}
-	if personID, ok := parseTMDbPersonID(idOrName); ok && e.tmdb != nil {
+	// 统一产物目录里的演员头像优先：命中本地文件就不再请求 TMDb / CDN。
+	if path, ok := artifactPersonImageFor(ctx, e.cfg, e.repo, idOrName); ok {
+		return path, nil
+	}
+	lookedUpInDB := false
+	if personID, ok := parseTMDbPersonID(idOrName); ok {
 		profilePath := tmdbProfilePathFromTag(tag)
 		if profilePath == "" {
 			profilePath = e.cachedPersonImage(idOrName)
 		}
-		if profilePath != "" {
+		// 落库的演职员记录优先：客户端可能没带 tag，或重启后内存缓存已清空。
+		// 库里已有头像路径时直接返回，避免为一次图片请求再打 TMDb。
+		if profilePath == "" && e.repo != nil && e.repo.MediaCredit != nil {
+			lookedUpInDB = true
+			if credit, err := e.repo.MediaCredit.FindPerson(ctx, idOrName); err == nil && credit != nil {
+				if raw := strings.TrimSpace(credit.ImageURL); raw != "" {
+					return raw, nil
+				}
+				profilePath = strings.TrimSpace(credit.ProfilePath)
+			}
+		}
+		if profilePath != "" && e.tmdb != nil {
 			if raw := e.tmdb.ProfileImageURL(profilePath); raw != "" {
 				e.rememberPersonImage(idOrName, profilePath)
 				return raw, nil
 			}
 		}
-		profilePath, err := e.tmdb.PersonProfilePathByID(ctx, personID)
-		if err != nil {
-			return "", err
+		if e.tmdb != nil {
+			if resolved, err := e.tmdb.PersonProfilePathByID(ctx, personID); err == nil && resolved != "" {
+				if raw := e.tmdb.ProfileImageURL(resolved); raw != "" {
+					e.rememberPersonImage(idOrName, resolved)
+					return raw, nil
+				}
+			}
 		}
-		if raw := e.tmdb.ProfileImageURL(profilePath); raw != "" {
-			e.rememberPersonImage(idOrName, profilePath)
-			return raw, nil
+	}
+	// 其余人物形态：MetaTube / NFO 的哈希 ID，以及 Emby 客户端按姓名发起的
+	// /Persons/{Name}/Images 请求。都从落库的演职员记录里取头像。
+	if !lookedUpInDB && e.repo != nil && e.repo.MediaCredit != nil {
+		if credit, err := e.repo.MediaCredit.FindPerson(ctx, idOrName); err == nil && credit != nil {
+			if raw := strings.TrimSpace(credit.ImageURL); raw != "" {
+				return raw, nil
+			}
+			if profilePath := strings.TrimSpace(credit.ProfilePath); profilePath != "" && e.tmdb != nil {
+				if raw := e.tmdb.ProfileImageURL(profilePath); raw != "" {
+					e.rememberPersonImage(credit.PersonID, profilePath)
+					return raw, nil
+				}
+			}
 		}
 	}
 	if e.remote != nil {
@@ -132,6 +163,14 @@ var imageInfoTypes = []string{"Primary", "Backdrop"}
 func (e *EmbyService) ImageInfos(ctx context.Context, id string) []map[string]any {
 	id = strings.TrimSpace(id)
 	if id == "" {
+		return nil
+	}
+	// 人物条目只有主图（头像），没有 backdrop；单独走人物解析，避免
+	// ImageURL 的媒体/剧集回退把人物 ID 当成条目 ID 去查库。
+	if LooksLikePersonID(id) {
+		if raw, err := e.PersonImageURL(ctx, id, "Primary", ""); err == nil && strings.TrimSpace(raw) != "" {
+			return []map[string]any{{"ImageType": "Primary", "ImageIndex": 0, "ImageTag": id}}
+		}
 		return nil
 	}
 	out := make([]map[string]any, 0, 2)

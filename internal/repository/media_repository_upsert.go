@@ -292,6 +292,26 @@ func mediaUpsertUpdates(existing, incoming model.Media, reclaimLibrary bool) map
 }
 
 func addMediaFileScanUpdates(updates map[string]any, existing, incoming model.Media) {
+	// STRM 的技术元数据来自播放后的探测，扫描只维护身份与可用状态：
+	// 否则每次扫库都会用 .strm 文本大小/0 覆盖掉探测结果。
+	if isSTRMScanMedia(incoming) {
+		if existing.DeletedAt.Valid {
+			updates["deleted_at"] = nil
+		}
+		if existing.Container == "" && incoming.Container != "" {
+			updates["container"] = incoming.Container
+		}
+		// 探测前 media.size_bytes 是 .strm 文本大小（兜底展示）；一旦探测
+		// 成功写入远端大小（>0），扫描就不再覆盖它。这里只补零值行，
+		// 兼容历史上被写成 0 的 STRM 记录。
+		if existing.SizeBytes <= 0 && incoming.SizeBytes > 0 {
+			updates["size_bytes"] = incoming.SizeBytes
+		}
+		if incoming.FileID != "" && incoming.FileID != existing.FileID {
+			updates["file_id"] = incoming.FileID
+		}
+		return
+	}
 	// 已存在：仅刷新文件层面的字段。
 	setIfChanged(updates, "size_bytes", existing.SizeBytes, incoming.SizeBytes)
 	setIfChanged(updates, "duration_sec", existing.DurationSec, incoming.DurationSec)
@@ -307,6 +327,13 @@ func addMediaFileScanUpdates(updates map[string]any, existing, incoming model.Me
 	if incoming.FileID != "" && incoming.FileID != existing.FileID {
 		updates["file_id"] = incoming.FileID
 	}
+}
+
+func isSTRMScanMedia(m model.Media) bool {
+	if strings.EqualFold(strings.TrimSpace(m.Container), "strm") {
+		return true
+	}
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(m.Path)), ".strm")
 }
 
 func addMediaTitleUpdates(updates map[string]any, existing, incoming model.Media) {

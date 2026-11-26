@@ -9,12 +9,24 @@ export interface LibraryRoot {
   updated_at: string
 }
 
+/** 每库刮削配置（对齐 Jellyfin LibraryOptions）。 */
+export interface LibraryScrapeConfig {
+  preferred_language?: string
+  country_code?: string
+  metadata_fetchers?: string[]
+  image_fetchers?: string[]
+  refresh_mode?: 'additive' | 'full'
+  replace_all_images?: boolean
+  auto_refresh_days?: number
+}
+
 export interface Library {
   id: string
   name: string
   path: string
   type: string
   cover_url?: string
+  scrape_config?: LibraryScrapeConfig
   /**
    * 服务端生成的封面地址（成员海报拼图）。管理员自定义 cover_url 时等于
    * 该地址，否则指向 `/api/libraries/:id/cover`。Web/App 统一读这个字段，

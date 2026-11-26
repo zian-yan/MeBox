@@ -149,7 +149,7 @@ func mediaExternalIDLanguageFallbackTrusted(m *model.Media, match *Match) bool {
 	return title != "" &&
 		containsCJK(title) &&
 		!unsafeAutomaticEpisodeQuery(title) &&
-		!organizeMediaTitleLooksLikeRelease(title)
+		!mediaTitleLooksLikeRelease(title)
 }
 
 func preferExistingLocalizedEpisodeTitle(m *model.Media, lib *model.Library, match *Match) {
@@ -161,6 +161,16 @@ func preferExistingLocalizedEpisodeTitle(m *model.Media, lib *model.Library, mat
 		match.OriginalName = strings.TrimSpace(match.Title)
 	}
 	match.Title = title
+}
+
+// applyFanartArtworkForConfig applies artwork providers in the order configured
+// for the library (Jellyfin ImageFetcherOrder). Only Fanart.tv exists today;
+// TMDb artwork arrives with the metadata match itself.
+func (s *ScraperService) applyFanartArtworkForConfig(ctx context.Context, match *Match, cfg model.LibraryScrapeConfig) {
+	if !LibraryUsesImageProvider(cfg, scrapeProviderFanart) {
+		return
+	}
+	s.applyFanartArtwork(ctx, match)
 }
 
 func (s *ScraperService) applyFanartArtwork(ctx context.Context, match *Match) {

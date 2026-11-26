@@ -69,6 +69,10 @@ func embyPlayingProgressHandler(svc *service.Container) gin.HandlerFunc {
 			return
 		}
 		stopped := strings.Contains(strings.ToLower(c.FullPath()+" "+c.Request.URL.Path), "stopped")
+		if !stopped && pos > 0 {
+			// 与网页播放一致：真正有进度后才安排 5 秒后的 STRM 探测。
+			svc.MediaProbe.EnsureAfterPlaybackStartForMedia(c.Request.Context(), itemID)
+		}
 		if svc.Sessions != nil {
 			svc.Sessions.RecordPlayback(c.Request.Context(), uid, "",
 				clientInfo.DeviceID,

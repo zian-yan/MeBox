@@ -40,6 +40,13 @@ func (e *EmbyService) Item(ctx context.Context, mediaID, userID string) (map[str
 		}
 		return out, nil
 	}
+	// 人物条目：详情页 People[].Id 回指的就是这个 ID，客户端点开演员时
+	// 会请求 /Items/{personId}。这里优先按人物解析，命中就返回 BaseItemDto。
+	if LooksLikePersonID(mediaID) {
+		if item, err := e.PersonItem(ctx, mediaID); err != nil || item != nil {
+			return item, err
+		}
+	}
 	if lib, err := e.repo.Library.FindByID(ctx, mediaID); err != nil {
 		return nil, err
 	} else if lib != nil {
@@ -826,7 +833,12 @@ func (e *EmbyService) resolveMediaPeople(ctx context.Context, m *model.Media) []
 	if people, ok := e.cachedMediaPeople(cacheKey); ok {
 		return people
 	}
-	people := e.fetchTMDbPeople(ctx, m)
+	// 优先使用刮削时落库的演职员：它带简介、整剧只存一份，且不依赖
+	// 运行时再请求上游（离线、TMDb 限流时也能显示）。
+	people := e.resolvePersistedPeople(ctx, m)
+	if len(people) == 0 {
+		people = e.fetchTMDbPeople(ctx, m)
+	}
 	if len(people) == 0 {
 		people = e.resolveNFOMediaPeople(m)
 	}
@@ -834,16 +846,23 @@ func (e *EmbyService) resolveMediaPeople(ctx context.Context, m *model.Media) []
 	return people
 }
 
+// seriesPeopleMedia 选一个「代表条目」用于解析整剧演职员。
+//
+// 没有 TMDb 身份（Bangumi / MetaTube / 本地 NFO 的剧）也要返回代表条目：
+// 这样 NFO 里的 <actor> 仍能在 Series 详情页显示，而不是因为缺 TMDb ID
+// 直接判定为「无演职员」。
 func seriesPeopleMedia(group embySeriesGroup) *model.Media {
-	if group.TMDbID <= 0 {
-		return nil
-	}
 	if len(group.Episodes) > 0 {
 		media := group.Episodes[0]
-		media.TMDbID = group.TMDbID
+		if group.TMDbID > 0 {
+			media.TMDbID = group.TMDbID
+		}
 		return &media
 	}
-	return &model.Media{Title: group.Name, TMDbID: group.TMDbID, SeasonNum: 1}
+	if group.TMDbID > 0 {
+		return &model.Media{Title: group.Name, TMDbID: group.TMDbID, SeasonNum: 1}
+	}
+	return nil
 }
 
 func (e *EmbyService) fetchTMDbPeople(ctx context.Context, m *model.Media) []map[string]any {

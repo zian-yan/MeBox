@@ -2,8 +2,8 @@ package model
 
 import "time"
 
-// BackgroundTaskRecord persists the operator-facing lifecycle of scan,
-// organize, and other long-running application tasks.
+// BackgroundTaskRecord persists the operator-facing lifecycle of scan, scrape
+// and other long-running application tasks.
 type BackgroundTaskRecord struct {
 	ID         string     `gorm:"primaryKey;size:36" json:"id"`
 	Kind       string     `gorm:"index;size:32;not null" json:"kind"`

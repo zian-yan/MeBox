@@ -32,7 +32,13 @@ func (s *ScraperService) ManualSearch(ctx context.Context, media *model.Media, q
 		mediaType = "movie"
 	}
 	mediaType = normalizeMediaType(mediaType, queries[0], "")
+	adultLib := AdultLibrarySelected(ctx, s.repo, lib)
 	providers := manualSearchProviderSet(provider)
+	// Adult libraries only search the adult source by default; an explicit
+	// provider name (provider=tmdb) still works as a manual override.
+	if adultLib && len(providers) == 0 {
+		providers = manualSearchProviders{scrapeProviderAdult: struct{}{}}
+	}
 	year := mediaYearHint(media)
 	if year <= 0 {
 		_, year = CleanQueryWithRecognition(ctx, s.repo, queries[0])
@@ -67,7 +73,9 @@ func (s *ScraperService) ManualSearch(ctx context.Context, media *model.Media, q
 		})
 	}
 
-	if providers.want("adult") {
+	// The adult provider is only searchable for explicitly selected adult
+	// libraries, even when the caller passes provider=all.
+	if providers.want("adult") && adultLib {
 		for _, candidateQuery := range queries {
 			if externalIDHintsFromText(candidateQuery).useful() {
 				continue

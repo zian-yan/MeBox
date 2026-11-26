@@ -15,7 +15,7 @@ import (
 
 func TestSegmentPrewarmDefaultsOff(t *testing.T) {
 	repos := repository.New(newServiceTestDB(t, &model.Setting{}))
-	scheduler := NewSchedulerService(zap.NewNop(), repos, nil, nil, nil, nil, "")
+	scheduler := NewSchedulerService(zap.NewNop(), repos, nil, nil, nil, "")
 	if scheduler.segmentPrewarmEnabled(t.Context()) {
 		t.Fatal("prewarm must default to off")
 	}
@@ -38,7 +38,7 @@ func TestJobSegmentPrewarmSkippedWhenDisabled(t *testing.T) {
 	segments := NewMediaSegmentService(zap.NewNop(), repos).
 		SetIntroDB(NewIntroDBService(zap.NewNop()).SetBaseURL(server.URL)).
 		SetPrewarmGap(0)
-	scheduler := NewSchedulerService(zap.NewNop(), repos, nil, nil, nil, nil, "")
+	scheduler := NewSchedulerService(zap.NewNop(), repos, nil, nil, nil, "")
 	scheduler.SetSegments(segments)
 
 	if err := scheduler.jobSegmentPrewarm(t.Context()); err != nil {

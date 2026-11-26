@@ -104,24 +104,47 @@ func TestWriteArtworkDataToPathSkipsUnchangedSidecar(t *testing.T) {
 	}
 }
 
-func TestShouldCropAdultPosterWhenTMDbArtworkMatchedCodePath(t *testing.T) {
+func TestShouldCropAdultPosterIgnoresCodePathInNormalLibrary(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:adult-crop-normal?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&model.Setting{}); err != nil {
+		t.Fatal(err)
+	}
+	repos := repository.New(db)
+	scraper := &ScraperService{log: zap.NewNop(), repo: repos}
 	media := &model.Media{
 		Path:      filepath.Join(t.TempDir(), "IPX-235.mp4"),
 		Title:     "TMDb matched title",
 		PosterURL: "https://image.tmdb.org/t/p/w500/poster.jpg",
 	}
-	if !shouldCropAdultPoster(media, &model.Library{Type: "movie"}) {
-		t.Fatal("code-numbered media should retain adult crop handling after a TMDb match")
+	lib := &model.Library{Base: model.Base{ID: "lib-movie"}, Type: "movie"}
+	if scraper.shouldCropAdultPoster(t.Context(), media, lib) {
+		t.Fatal("a code-numbered file in a non-adult library must not be cropped")
 	}
 }
 
-func TestShouldCropAdultPosterUsesLibraryType(t *testing.T) {
+func TestShouldCropAdultPosterForSelectedAdultLibrary(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:adult-crop-selected?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&model.Setting{}); err != nil {
+		t.Fatal(err)
+	}
+	repos := repository.New(db)
+	lib := &model.Library{Base: model.Base{ID: "lib-adult"}, Type: "adult"}
+	if err := repos.Setting.Set(t.Context(), AdultLibraryIDsSettingKey, `["lib-adult"]`); err != nil {
+		t.Fatal(err)
+	}
+	scraper := &ScraperService{log: zap.NewNop(), repo: repos}
 	media := &model.Media{
 		Path:      filepath.Join(t.TempDir(), "renamed.mp4"),
 		PosterURL: "https://image.tmdb.org/t/p/w500/poster.jpg",
 	}
-	if !shouldCropAdultPoster(media, &model.Library{Type: "adult"}) {
-		t.Fatal("adult library media should be cropped regardless of provider")
+	if !scraper.shouldCropAdultPoster(t.Context(), media, lib) {
+		t.Fatal("media in an explicitly selected adult library should be cropped")
 	}
 }
 

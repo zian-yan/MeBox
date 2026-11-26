@@ -43,8 +43,8 @@ export function LayoutDesktopSidebar({ children, isSidebarOpen }: LayoutSidebarP
   return (
     <aside
       className={clsx(
-        'hidden lg:flex min-h-0 h-full shrink-0 flex-col transition-all duration-300 ease-out',
-        isSidebarOpen ? 'w-64' : 'w-20',
+        'hidden min-h-0 h-full shrink-0 flex-col py-3 pl-3 transition-[width] duration-400 ease-apple lg:flex',
+        isSidebarOpen ? 'w-[268px]' : 'w-[92px]',
       )}
     >
       {children}
@@ -59,9 +59,9 @@ export function LayoutMobileSidebar({ children, isOpen, onClose }: LayoutMobileS
     <div className="fixed inset-0 z-50 flex lg:hidden">
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/15 backdrop-blur-sm animate-overlay-in"
+        className="fixed inset-0 bg-black/30 backdrop-blur-md animate-overlay-in"
       />
-      <div className="relative z-10 flex h-full min-h-0 w-64 max-w-xs flex-col overflow-hidden shadow-xl animate-drawer-in">
+      <div className="relative z-10 flex h-[calc(100%-1.5rem)] min-h-0 w-[272px] max-w-[85vw] flex-col my-3 ml-3 overflow-hidden rounded-[28px] shadow-elevated animate-drawer-in">
         {children}
       </div>
     </div>
@@ -122,7 +122,7 @@ export function LayoutWorkspace({
   useScrollMemory(scrollKey ?? routeKey, userKey)
 
   const bottomPad = showMobileBottomNav
-    ? 'pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] lg:pb-10'
+    ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-14'
     : ''
 
   if (isPlayerRoute(routeKey)) {
@@ -136,8 +136,14 @@ export function LayoutWorkspace({
   }
 
   return (
-    <main id="app-main-scroll" className={clsx('flex-1 overflow-y-auto [overflow-anchor:none] px-4 py-6 md:px-8 md:py-10', bottomPad)}>
-      <div className="max-w-7xl mx-auto">
+    <main
+      id="app-main-scroll"
+      className={clsx(
+        'flex-1 overflow-y-auto [overflow-anchor:none] px-4 py-6 sm:px-6 md:px-8 md:py-9 lg:px-10',
+        bottomPad,
+      )}
+    >
+      <div className="mx-auto w-full max-w-[1680px]">
         <div key={routeKey} className="animate-page-in">
           <RouteErrorBoundary>
             <Outlet />

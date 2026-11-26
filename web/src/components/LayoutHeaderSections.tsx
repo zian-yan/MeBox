@@ -65,14 +65,14 @@ export function LayoutHeader({
     : resolveHeaderBack(pathname)
 
   return (
-    <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[var(--app-border)] bg-[var(--app-header-bg)] px-3 backdrop-blur-md sm:h-20 sm:gap-4 sm:px-4 md:px-8">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--app-border)] bg-[var(--app-header-bg)] px-3 backdrop-blur-2xl backdrop-saturate-150 sm:h-16 sm:gap-4 sm:px-5 md:px-8">
       {/* Left: back / menu / brand */}
-      <div className="flex items-center gap-2 shrink-0 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         {headerBack ? (
           <button
             type="button"
             onClick={() => navigate(headerBack.to)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--app-border)] px-2.5 py-2 text-xs font-semibold text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] lg:hidden"
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] lg:hidden"
             title={headerBack.label}
           >
             <ArrowLeft size={16} />
@@ -81,18 +81,18 @@ export function LayoutHeader({
         ) : null}
         <button
           onClick={onOpenMobileDrawer}
-          className="rounded-xl border border-[var(--app-border)] p-2.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors lg:hidden"
+          className="rounded-full p-2.5 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] lg:hidden"
           title="打开菜单"
         >
           <Menu size={18} />
         </button>
-        <Link to="/" className={`flex items-center gap-2.5 transition-transform hover:scale-105 ${showSidebar ? 'lg:hidden' : 'hidden sm:flex'}`}>
+        <Link to="/" className={`flex items-center gap-2.5 transition-opacity hover:opacity-70 ${showSidebar ? 'lg:hidden' : 'hidden sm:flex'}`}>
           <img
             src="/brand/logo-192.png"
             alt="MeBox"
-            className="h-9 w-9 rounded-xl object-contain shadow-sm"
+            className="h-8 w-8 rounded-[9px] object-contain"
           />
-          <span className="hidden font-display text-lg font-black tracking-tight text-[var(--app-text)] sm:inline-block">
+          <span className="hidden font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--app-text)] sm:inline-block">
             MeBox
           </span>
         </Link>
@@ -206,7 +206,7 @@ function LayoutHeaderBookSearch() {
             }
           }}
           placeholder="搜索书籍…"
-          className="w-full h-9 sm:h-10 pl-8 sm:pl-10 pr-8 sm:pr-9 rounded-xl sm:rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] text-xs sm:text-sm text-[var(--app-text)] placeholder:text-[var(--app-muted)] shadow-sm outline-none transition-all duration-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:bg-[var(--app-panel-elevated)]"
+          className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-9 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] text-[13px] text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none transition-all duration-200 focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-2 focus:ring-brand-500/15"
         />
         {loading ? (
           <LoaderCircle size={15} className="absolute right-3.5 text-brand-500 animate-spin" />
@@ -512,7 +512,7 @@ function LayoutHeaderSearch() {
           onKeyDown={handleKeyDown}
           placeholder="搜索媒体…"
           aria-label="搜索媒体关键词"
-          className="w-full h-9 sm:h-10 pl-8 sm:pl-10 pr-8 sm:pr-9 rounded-xl sm:rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] text-xs sm:text-sm text-[var(--app-text)] placeholder:text-[var(--app-muted)] shadow-sm outline-none transition-all duration-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:bg-[var(--app-panel-elevated)]"
+          className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-9 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] text-[13px] text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none transition-all duration-200 focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-2 focus:ring-brand-500/15"
         />
         {loading ? (
           <LoaderCircle size={15} className="absolute right-3.5 text-brand-500 animate-spin" />
@@ -599,7 +599,7 @@ function LayoutHeaderSearch() {
                       <div className="flex items-center gap-2 text-[10px] text-[var(--app-muted)] mt-0.5">
                         {item.year > 0 && <span>{item.year}</span>}
                         {item.rating > 0 && (
-                          <span className="flex items-center gap-0.5 text-[#c9954a]">
+                          <span className="flex items-center gap-0.5 text-amber-500">
                             <Star size={9} fill="currentColor" />
                             {item.rating.toFixed(1)}
                           </span>

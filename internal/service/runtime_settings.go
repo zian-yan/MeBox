@@ -112,6 +112,10 @@ func ApplyRuntimeSetting(cfg *config.Config, key, value string) {
 		cfg.App.SSLCertPath = strings.TrimSpace(value)
 	case "https.key_path":
 		cfg.App.SSLKeyPath = strings.TrimSpace(value)
+	case "scrape.artifact_dir", "artifacts.dir":
+		cfg.Scrape.ArtifactDir = value
+	case "scrape.mirror_media_sidecars", "artifacts.mirror_media_sidecars":
+		cfg.Scrape.MirrorMediaSidecars = parseBoolSetting(value, false)
 	case "cache.images_max_size_mb":
 		if n, err := strconv.Atoi(value); err == nil {
 			if n < 0 {
