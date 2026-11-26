@@ -73,6 +73,7 @@ func (b *serviceContainerBuilder) startRealtimeServices() {
 
 func (b *serviceContainerBuilder) initProviderServices() {
 	b.c.FFprobe = NewFFprobeService(b.cfg, b.log)
+	b.c.EmbyEvents = NewEmbyEventHub()
 	b.c.Cache = NewRuntimeCacheService(b.cfg, b.log)
 	b.configureMediaSearchBackend()
 
@@ -162,7 +163,9 @@ func (b *serviceContainerBuilder) initContentServices() {
 	// 只读缓存。换链复用与转码/字幕同一条路径，避免 CDN 防盗链 403。
 	b.c.MediaProbe = NewMediaProbeService(b.log, b.repos, b.c.FFprobe).
 		SetPlayTargetResolver(b.c.Strm.ResolvePlayTargetWithUA).
-		SetLinkCache(b.c.Strm.LinkCache())
+		SetLinkCache(b.c.Strm.LinkCache()).
+		SetRuntimeCache(b.c.Cache).
+		SetEventHub(b.c.EmbyEvents)
 	b.c.Segments.SetProbe(b.c.MediaProbe)
 	// 播放链路：/Videos/{id}/stream 与 /api/stream/{id} 在服务端完成换链后直接
 	// 302 到最终直链，客户端少跟随一次 302（高延迟线路上省一个往返）。

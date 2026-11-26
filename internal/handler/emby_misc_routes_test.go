@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -181,6 +182,44 @@ func TestEmbyWebSocketRouteUpgradesForOfficialClients(t *testing.T) {
 	defer conn.Close()
 	if resp == nil || resp.StatusCode != http.StatusSwitchingProtocols {
 		t.Fatalf("expected websocket upgrade, got resp=%#v", resp)
+	}
+}
+
+func TestEmbyWebSocketReceivesLibraryChanged(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	svc := &service.Container{EmbyEvents: service.NewEmbyEventHub()}
+	router := gin.New()
+	router.GET("/embywebsocket", embyWebSocketHandler(svc, "secret"))
+	server := httptest.NewServer(router)
+	defer server.Close()
+
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/embywebsocket?deviceId=device-1"
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatalf("websocket dial: %v", err)
+	}
+	defer conn.Close()
+
+	// 给 handler 一点时间完成 Subscribe，再广播探测完成事件。
+	time.Sleep(50 * time.Millisecond)
+	svc.EmbyEvents.PublishMediaUpdated("media-1")
+
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_, data, err := conn.ReadMessage()
+	if err != nil {
+		t.Fatalf("read websocket message: %v", err)
+	}
+	var event map[string]any
+	if err := json.Unmarshal(data, &event); err != nil {
+		t.Fatalf("decode event: %v", err)
+	}
+	if event["MessageType"] != "LibraryChanged" {
+		t.Fatalf("event = %#v", event)
+	}
+	payload, _ := event["Data"].(map[string]any)
+	updated, _ := payload["ItemsUpdated"].([]any)
+	if len(updated) != 1 || updated[0] != "media-1" {
+		t.Fatalf("ItemsUpdated = %#v", payload["ItemsUpdated"])
 	}
 }
 

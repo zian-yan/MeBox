@@ -12,6 +12,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/truewhile/MeBox/internal/config"
 	"github.com/truewhile/MeBox/internal/model"
 	"github.com/truewhile/MeBox/internal/repository"
 	"github.com/truewhile/MeBox/internal/service/cloud"
@@ -390,6 +391,44 @@ func TestMediaProbeReusesPlaybackLinkWithoutResolving(t *testing.T) {
 	if input.Headers["User-Agent"] != "player-ua" {
 		t.Fatalf("probe headers = %#v, want the cached player UA", input.Headers)
 	}
+}
+
+func TestPersistProbeInvalidatesCachesAndNotifiesEmby(t *testing.T) {
+	svc, repos, m := newProbeFixture(t)
+	cache := NewRuntimeCacheService(&config.Config{}, zap.NewNop())
+	t.Cleanup(func() { _ = cache.Close() })
+	hub := NewEmbyEventHub()
+	ch := hub.Subscribe("client-1")
+	defer hub.Unsubscribe("client-1")
+	svc.SetRuntimeCache(cache).SetEventHub(hub)
+
+	ctx := t.Context()
+	cache.SetJSON(ctx, "media:emby:items", map[string]any{"x": 1}, time.Minute)
+	cache.SetJSON(ctx, "media:obj:detail", map[string]any{"x": 1}, time.Minute)
+	cache.SetJSON(ctx, "stats:home", map[string]any{"x": 1}, time.Minute)
+
+	if err := svc.persistProbe(ctx, m, chapterProbeResult()); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, key := range []string{"media:emby:items", "media:obj:detail", "stats:home"} {
+		var out map[string]any
+		if cache.GetJSON(ctx, key, &out) {
+			t.Fatalf("cache key %q should be invalidated after probe", key)
+		}
+	}
+
+	select {
+	case event := <-ch:
+		data, _ := event["Data"].(map[string]any)
+		updated, _ := data["ItemsUpdated"].([]string)
+		if len(updated) != 1 || updated[0] != m.ID {
+			t.Fatalf("ItemsUpdated = %#v, want %q", data["ItemsUpdated"], m.ID)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("probe should notify Emby clients")
+	}
+	_ = repos
 }
 
 func TestMediaProbeBackfillsSTRMSize(t *testing.T) {

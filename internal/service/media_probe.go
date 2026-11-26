@@ -66,6 +66,10 @@ type MediaProbeService struct {
 	// linkCache 复用播放器刚解析出的直链，避免后台探测再换一次链。
 	linkCache     *StrmLinkCache
 	playbackDelay time.Duration
+	// cache / events 用于探测补全后立即让 Web/Emby 读缓存失效，并通知
+	// 已连接的第三方客户端刷新条目。
+	cache  *RuntimeCacheService
+	events *EmbyEventHub
 	// probeSem 把探测并发固定为 1：换链与 ffprobe 串行执行，避免起播后
 	// 多个探测同时抢带宽/触发网盘限流。
 	probeSem chan struct{}
@@ -103,6 +107,23 @@ func (s *MediaProbeService) SetPlayTargetResolver(resolve func(ctx context.Conte
 func (s *MediaProbeService) SetLinkCache(cache *StrmLinkCache) *MediaProbeService {
 	if s != nil {
 		s.linkCache = cache
+	}
+	return s
+}
+
+// SetRuntimeCache 注入运行时缓存：探测补全会更新 media 摘要，必须清掉
+// media:/stats: 前缀，否则列表/详情/Emby 兼容层最多 90 秒仍返回旧条目。
+func (s *MediaProbeService) SetRuntimeCache(cache *RuntimeCacheService) *MediaProbeService {
+	if s != nil {
+		s.cache = cache
+	}
+	return s
+}
+
+// SetEventHub 注入 Emby 事件广播：探测完成后通知客户端重新拉取条目。
+func (s *MediaProbeService) SetEventHub(hub *EmbyEventHub) *MediaProbeService {
+	if s != nil {
+		s.events = hub
 	}
 	return s
 }
@@ -352,7 +373,22 @@ func (s *MediaProbeService) persistProbe(ctx context.Context, m *model.Media, re
 	s.backfillDuration(ctx, m, result.DurationSec)
 	s.backfillMediaSize(ctx, m, result.SizeBytes)
 	s.backfillMediaSummary(ctx, m, result)
+	// 摘要/大小/轨道都变了：先让服务端读缓存失效，再通知客户端刷新。
+	s.invalidateMediaCaches(ctx)
+	if s.events != nil {
+		s.events.PublishMediaUpdated(m.ID)
+	}
 	return nil
+}
+
+// invalidateMediaCaches 清掉媒体列表、详情、统计与 Emby 兼容层缓存。
+// media: 前缀同时覆盖 media:emby: / media:obj: / media:list: 等。
+func (s *MediaProbeService) invalidateMediaCaches(ctx context.Context) {
+	if s == nil || s.cache == nil {
+		return
+	}
+	s.cache.DeletePrefix(ctx, "media:")
+	s.cache.DeletePrefix(ctx, "stats:")
 }
 
 // backfillMediaSummary 把探测到的技术摘要补进 media 行，供列表/卡片/Emby

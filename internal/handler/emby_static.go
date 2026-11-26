@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 
 	"github.com/truewhile/MeBox/internal/service"
@@ -29,6 +30,15 @@ func embyWebSocketHandler(svc *service.Container, jwtSecret string) gin.HandlerF
 		}
 		defer conn.Close()
 
+		// 订阅服务端事件：探测补全后推送 LibraryChanged，让 Emby/Infuse 等
+		// 第三方客户端主动刷新条目，而不是继续显示旧的空媒体信息。
+		var events chan map[string]any
+		subscriberID := uuid.NewString()
+		if svc.EmbyEvents != nil {
+			events = svc.EmbyEvents.Subscribe(subscriberID)
+			defer svc.EmbyEvents.Unsubscribe(subscriberID)
+		}
+
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
@@ -45,6 +55,14 @@ func embyWebSocketHandler(svc *service.Container, jwtSecret string) gin.HandlerF
 			select {
 			case <-done:
 				return
+			case event, ok := <-events:
+				if !ok {
+					return
+				}
+				_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+				if err := conn.WriteJSON(event); err != nil {
+					return
+				}
 			case <-ticker.C:
 				recordEmbyPublicSessionActivity(c, svc, jwtSecret)
 				_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
