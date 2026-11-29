@@ -319,7 +319,9 @@ func (e *EmbyService) mediaSource(ctx context.Context, m *model.Media, asEmbedde
 }
 
 func (e *EmbyService) baseMediaSource(ctx context.Context, m *model.Media, container string, isCloud bool, playURL string, directOnly bool) map[string]any {
-	return map[string]any{
+	probe := e.loadMediaProbe(ctx, m)
+	streams := e.mediaStreamsWithProbe(ctx, m, probe)
+	src := map[string]any{
 		"Id":                    m.ID,
 		"Name":                  MediaVersionLabel(*m),
 		"Path":                  embyMediaSourcePath(m),
@@ -336,8 +338,45 @@ func (e *EmbyService) baseMediaSource(ctx context.Context, m *model.Media, conta
 		"SupportsDirectPlay":    !isCloud || playURL != "",
 		"SupportsProbing":       true,
 		"RunTimeTicks":          int64(m.DurationSec) * 10_000_000,
-		"MediaStreams":          e.mediaStreams(ctx, m),
+		"MediaStreams":          streams,
 	}
+	// Bitrate 是 MediaSource 级总码率，客户端用它估算直连可行性。
+	if probe != nil && probe.BitRate > 0 {
+		src["Bitrate"] = probe.BitRate
+	}
+	if index, ok := defaultStreamIndex(streams, "Audio", true); ok {
+		src["DefaultAudioStreamIndex"] = index
+	}
+	if index, ok := defaultStreamIndex(streams, "Subtitle", false); ok {
+		src["DefaultSubtitleStreamIndex"] = index
+	}
+	return src
+}
+
+// defaultStreamIndex 找出默认轨道的 Index。allowFallback=true（音频）时，
+// 没有标记默认就退回第一条，避免客户端随机挑一条音轨。
+func defaultStreamIndex(streams []map[string]any, kind string, allowFallback bool) (int, bool) {
+	first := -1
+	for _, stream := range streams {
+		streamType, _ := stream["Type"].(string)
+		if !strings.EqualFold(streamType, kind) {
+			continue
+		}
+		index, ok := stream["Index"].(int)
+		if !ok {
+			continue
+		}
+		if first < 0 {
+			first = index
+		}
+		if isDefault, _ := stream["IsDefault"].(bool); isDefault {
+			return index, true
+		}
+	}
+	if allowFallback && first >= 0 {
+		return first, true
+	}
+	return 0, false
 }
 
 // embyMediaSourcePath keeps Emby's Path field as a source identity rather

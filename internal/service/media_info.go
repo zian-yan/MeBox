@@ -52,6 +52,26 @@ type MediaInfoTrack struct {
 	ColorSpace    string `json:"color_space,omitempty"`
 	ColorPrimaries string `json:"color_primaries,omitempty"`
 	ColorTransfer string `json:"color_transfer,omitempty"`
+	// ColorRange 是 ffprobe 原值 tv/pc；前端展示为有限/完整。
+	ColorRange string `json:"color_range,omitempty"`
+	FieldOrder string `json:"field_order,omitempty"`
+	// VideoRangeType 与 Emby VideoRangeType 枚举一致。
+	VideoRangeType string `json:"video_range_type,omitempty"`
+	HDR10Plus      bool   `json:"hdr10_plus,omitempty"`
+	DvProfile      int    `json:"dv_profile,omitempty"`
+	DvLevel        int    `json:"dv_level,omitempty"`
+	DvVersionMajor int    `json:"dv_version_major,omitempty"`
+	DvVersionMinor int    `json:"dv_version_minor,omitempty"`
+	DvBlCompatID   int    `json:"dv_bl_compat_id,omitempty"`
+	RpuPresent     bool   `json:"rpu_present,omitempty"`
+	ElPresent      bool   `json:"el_present,omitempty"`
+	BlPresent      bool   `json:"bl_present,omitempty"`
+	MaxCLL         int    `json:"max_cll,omitempty"`
+	MaxFALL        int    `json:"max_fall,omitempty"`
+	BitsPerSample  int    `json:"bits_per_sample,omitempty"`
+	CodecTag       string `json:"codec_tag,omitempty"`
+	HearingImpaired bool  `json:"hearing_impaired,omitempty"`
+	Comment        string `json:"comment,omitempty"`
 	Width         int    `json:"width,omitempty"`
 	Height        int    `json:"height,omitempty"`
 	BitRate       int64  `json:"bit_rate,omitempty"`
@@ -212,6 +232,24 @@ func mediaInfoTrackFromProbe(stream ProbeStream) MediaInfoTrack {
 		ColorSpace:    stream.ColorSpace,
 		ColorPrimaries: stream.ColorPrimaries,
 		ColorTransfer: stream.ColorTransfer,
+		ColorRange:    stream.ColorRange,
+		FieldOrder:    stream.FieldOrder,
+		VideoRangeType: stream.VideoRangeType,
+		HDR10Plus:     stream.HDR10Plus,
+		DvProfile:     stream.DvProfile,
+		DvLevel:       stream.DvLevel,
+		DvVersionMajor: stream.DvVersionMajor,
+		DvVersionMinor: stream.DvVersionMinor,
+		DvBlCompatID:  stream.DvBlCompatID,
+		RpuPresent:    stream.RpuPresent,
+		ElPresent:     stream.ElPresent,
+		BlPresent:     stream.BlPresent,
+		MaxCLL:        stream.MaxCLL,
+		MaxFALL:       stream.MaxFALL,
+		BitsPerSample: stream.BitsPerSample,
+		CodecTag:      stream.CodecTag,
+		HearingImpaired: stream.HearingImpaired,
+		Comment:       stream.Comment,
 		Width:         stream.Width,
 		Height:        stream.Height,
 		BitRate:       stream.BitRate,

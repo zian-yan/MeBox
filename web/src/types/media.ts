@@ -16,6 +16,31 @@ export interface MediaInfoTrack {
   color_space?: string
   color_primaries?: string
   color_transfer?: string
+  /** ffprobe 原值：tv（有限）/ pc（完整）。 */
+  color_range?: string
+  /** ffprobe 原值：progressive / tt / bb / tb / bt。 */
+  field_order?: string
+  /** Emby VideoRangeType 枚举：SDR / HDR10 / HDR10Plus / HLG / DOVI / DOVIWithEL ... */
+  video_range_type?: string
+  /** 流内是否存在 SMPTE 2094-40（HDR10+）动态元数据。 */
+  hdr10_plus?: boolean
+  /** 杜比视界配置（DOVI configuration record）。 */
+  dv_profile?: number
+  dv_level?: number
+  dv_version_major?: number
+  dv_version_minor?: number
+  dv_bl_compat_id?: number
+  rpu_present?: boolean
+  el_present?: boolean
+  bl_present?: boolean
+  /** HDR 内容亮度元数据（nit）。 */
+  max_cll?: number
+  max_fall?: number
+  /** 无损音频位深（FLAC / ALAC / TrueHD）。 */
+  bits_per_sample?: number
+  codec_tag?: string
+  hearing_impaired?: boolean
+  comment?: string
   width?: number
   height?: number
   bit_rate?: number

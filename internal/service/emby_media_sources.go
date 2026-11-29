@@ -176,7 +176,13 @@ func embyDirectStreamURL(mediaID, container string) string {
 }
 
 func (e *EmbyService) mediaStreams(ctx context.Context, m *model.Media) []map[string]any {
-	if probe := e.loadMediaProbe(ctx, m); probe != nil && strings.TrimSpace(probe.Payload) != "" {
+	return e.mediaStreamsWithProbe(ctx, m, e.loadMediaProbe(ctx, m))
+}
+
+// mediaStreamsWithProbe 复用调用方已经读到的 probe 记录，避免 MediaSource 与
+// MediaStreams 各查一次库。
+func (e *EmbyService) mediaStreamsWithProbe(ctx context.Context, m *model.Media, probe *model.MediaProbe) []map[string]any {
+	if probe != nil && strings.TrimSpace(probe.Payload) != "" {
 		var payload mediaProbePayload
 		if err := json.Unmarshal([]byte(probe.Payload), &payload); err == nil && len(payload.Streams) > 0 {
 			streams := make([]map[string]any, 0, len(payload.Streams)+2)
@@ -254,6 +260,11 @@ func embyStreamFromProbe(stream ProbeStream) map[string]any {
 				title += " " + strings.ToUpper(stream.HDRFormat)
 			}
 		}
+		videoRange := strings.TrimSpace(stream.VideoRange)
+		if videoRange == "" {
+			videoRange = videoRangeForHDR(stream.HDRFormat)
+		}
+		isInterlaced, fieldOrder := embyFieldOrder(stream.FieldOrder)
 		return map[string]any{
 			"Codec":             codec,
 			"Type":              "Video",
@@ -272,12 +283,25 @@ func embyStreamFromProbe(stream ProbeStream) map[string]any {
 			"ColorSpace":        stream.ColorSpace,
 			"ColorTransfer":     stream.ColorTransfer,
 			"ColorPrimaries":    stream.ColorPrimaries,
-			"VideoRange":        videoRangeForHDR(stream.HDRFormat),
+			"ColorRange":        embyColorRange(stream.ColorRange),
+			"VideoRange":        videoRange,
+			"VideoRangeType":    embyVideoRangeType(stream),
+			"DvVersionMajor":    stream.DvVersionMajor,
+			"DvVersionMinor":    stream.DvVersionMinor,
+			"DvProfile":         stream.DvProfile,
+			"DvLevel":           stream.DvLevel,
+			"RpuPresentFlag":    stream.RpuPresent,
+			"ElPresentFlag":     stream.ElPresent,
+			"BlPresentFlag":     stream.BlPresent,
+			"DvBlSignalCompatibilityId": stream.DvBlCompatID,
+			"IsInterlaced":      isInterlaced,
+			"FieldOrder":        fieldOrder,
 			"AverageFrameRate":  frameRateFloat(stream.FrameRate),
 			"RealFrameRate":     frameRateFloat(stream.FrameRate),
 			"IsDefault":         stream.Default,
 			"IsForced":          stream.Forced,
 			"IsExternal":        false,
+			"IsHearingImpaired": stream.HearingImpaired,
 			"DisplayTitle":      title,
 		}
 	case "audio":
@@ -292,20 +316,22 @@ func embyStreamFromProbe(stream ProbeStream) map[string]any {
 			}
 		}
 		return map[string]any{
-			"Codec":         codec,
-			"Type":          "Audio",
-			"Index":         stream.Index,
-			"Title":         stream.Title,
-			"Language":      strings.ToLower(strings.TrimSpace(stream.Language)),
-			"Channels":      stream.Channels,
-			"ChannelLayout": stream.ChannelLayout,
-			"SampleRate":    stream.SampleRate,
-			"BitRate":       stream.BitRate,
-			"Profile":       stream.Profile,
-			"IsDefault":     stream.Default,
-			"IsForced":      stream.Forced,
-			"IsExternal":    false,
-			"DisplayTitle":  title,
+			"Codec":             codec,
+			"Type":              "Audio",
+			"Index":             stream.Index,
+			"Title":             stream.Title,
+			"Language":          strings.ToLower(strings.TrimSpace(stream.Language)),
+			"Channels":          stream.Channels,
+			"ChannelLayout":     stream.ChannelLayout,
+			"SampleRate":        stream.SampleRate,
+			"BitRate":           stream.BitRate,
+			"BitDepth":          stream.BitsPerSample,
+			"Profile":           stream.Profile,
+			"IsDefault":         stream.Default,
+			"IsForced":          stream.Forced,
+			"IsExternal":        false,
+			"IsHearingImpaired": stream.HearingImpaired,
+			"DisplayTitle":      title,
 		}
 	case "subtitle":
 		isImage := imageSubtitleCodecs[codec]
@@ -319,6 +345,7 @@ func embyStreamFromProbe(stream ProbeStream) map[string]any {
 			"IsExternal":             false,
 			"IsTextSubtitleStream":   !isImage,
 			"SupportsExternalStream": false,
+			"IsHearingImpaired":      stream.HearingImpaired,
 			"DeliveryMethod":         "Embedded",
 			"DisplayTitle":           subtitleDisplayTitle(SubtitleTrack{Label: stream.Title, Codec: codec}),
 		}
@@ -330,6 +357,49 @@ func embyStreamFromProbe(stream ProbeStream) map[string]any {
 func videoRangeForHDR(hdr string) string {
 	if strings.TrimSpace(hdr) != "" {
 		return "HDR"
+	}
+	return "SDR"
+}
+
+// embyColorRange 把 ffprobe 的 tv/pc 映射为 Emby 的 Limited/Full。
+func embyColorRange(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "tv", "limited", "mpeg":
+		return "Limited"
+	case "pc", "full", "jpeg":
+		return "Full"
+	}
+	return ""
+}
+
+// embyFieldOrder 返回 (是否隔行, Emby FieldOrder 枚举值)。
+func embyFieldOrder(raw string) (bool, string) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "progressive":
+		return false, "Progressive"
+	case "tt", "tb":
+		return true, "TopToBottom"
+	case "bb", "bt":
+		return true, "BottomToTop"
+	}
+	return false, ""
+}
+
+// embyVideoRangeType 输出 Emby VideoRangeType 枚举。老 payload（v2 及以前）
+// 没有该字段时按 HDRFormat 兜底，避免客户端拿到空值。
+func embyVideoRangeType(stream ProbeStream) string {
+	if value := strings.TrimSpace(stream.VideoRangeType); value != "" {
+		return value
+	}
+	switch strings.ToLower(strings.TrimSpace(stream.HDRFormat)) {
+	case "dolby_vision":
+		return "DOVI"
+	case "hdr10+":
+		return "HDR10Plus"
+	case "hdr10":
+		return "HDR10"
+	case "hlg":
+		return "HLG"
 	}
 	return "SDR"
 }
