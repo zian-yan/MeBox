@@ -225,6 +225,18 @@ export function LibraryPage() {
     ?? selectedSeries?.rep
     ?? null
 
+  // 手动刮削会写入的整剧条目（含被折叠进 versions 的行，排除剧场版），
+  // 用于在对话框里逐条展示文件所在文件夹路径。按 id 去重，与
+  // selectedSeriesMediaIDs 的条目数保持一致。
+  const selectedSeriesScrapeTargets = useMemo(() => {
+    const seen = new Set<string>()
+    return selectedSeriesAllEpisodes.filter((media) => {
+      if (isTheatricalFeature(media) || seen.has(media.id)) return false
+      seen.add(media.id)
+      return true
+    })
+  }, [selectedSeriesAllEpisodes])
+
   const {
     scraping,
     scrapeEpisodeArtwork,
@@ -387,6 +399,7 @@ export function LibraryPage() {
         manualMovie={manualMovie}
         selectedSeries={selectedSeries}
         selectedSeriesScrapeMedia={selectedSeriesScrapeMedia}
+        selectedSeriesScrapeTargets={selectedSeriesScrapeTargets}
         selectedSeriesMediaIDs={selectedSeriesMediaIDs}
         libraryType={library?.type}
         scrapeEpisodeArtwork={scrapeEpisodeArtwork}

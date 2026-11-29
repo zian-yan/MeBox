@@ -1,11 +1,16 @@
-import { Check, LoaderCircle, Search, Sparkles, X } from 'lucide-react'
+import { Check, Copy, FolderOpen, LoaderCircle, Search, Sparkles, X } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 import { ARTWORK, imageURL } from '../api/client'
 import type { ManualScrapeCandidate } from '../api/library'
+import type { Media } from '../types'
 import {
   candidateIDText,
   candidateKey,
+  manualScrapeTargetLabel,
   manualSearchProviders,
+  mediaFileName,
+  mediaFolderPath,
   toggleProvider,
 } from './ManualScrapeDialogModel'
 import { EpisodeArtworkToggle } from './EpisodeArtworkToggle'
@@ -31,6 +36,88 @@ export function ManualScrapeDialogHeader({
         <X size={16} />
       </button>
     </div>
+  )
+}
+
+/**
+ * 待匹配媒体清单：手动刮削会作用到哪些文件，逐个给出所在文件夹的完整路径。
+ * 剧集库同一个 Season 目录下多集文件名不同、电影多版本同目录共存，只有
+ * 完整路径（目录 + 文件名）才能确认到底匹配的是哪一个。
+ */
+export function ManualScrapeTargetList({ targets }: { targets: Media[] }) {
+  if (targets.length === 0) return null
+
+  return (
+    <section className="border-b border-sand-200 bg-white px-5 py-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <FolderOpen size={13} className="shrink-0 text-sand-500" />
+        <h3 className="text-xs font-bold text-ink-100">待匹配媒体</h3>
+        <span className="rounded-full bg-sand-100 px-1.5 py-0.5 text-[10px] font-bold text-sand-600">
+          {targets.length}
+        </span>
+        <span className="text-[11px] text-sand-500">下列路径即元数据将要写入的文件</span>
+      </div>
+
+      <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto overscroll-contain pr-1">
+        {targets.map((media) => (
+          <ManualScrapeTargetRow key={media.id} media={media} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ManualScrapeTargetRow({ media }: { media: Media }) {
+  const folder = mediaFolderPath(media.path)
+  // 保留路径原本的分隔符（Windows 库里是反斜杠），只给文件名单独着色。
+  const separatorAndName = folder && media.path ? media.path.slice(folder.length) : ''
+  const label = manualScrapeTargetLabel(media)
+  const fullPath = media.path || mediaFileName(media.path)
+  const displayTitle = media.episode_title || media.title
+
+  const handleCopy = () => {
+    if (!fullPath) return
+    if (!navigator.clipboard?.writeText) {
+      toast.error('当前环境不支持自动复制，请手动选择路径')
+      return
+    }
+    navigator.clipboard
+      .writeText(fullPath)
+      .then(() => toast.success('已复制文件路径'))
+      .catch(() => toast.error('复制失败，请手动选择路径'))
+  }
+
+  return (
+    <li className="group/target rounded-lg px-2 py-1.5 transition-colors hover:bg-sand-50">
+      <div className="flex min-w-0 items-center gap-2">
+        {label ? (
+          <span className="shrink-0 rounded bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand-700">
+            {label}
+          </span>
+        ) : null}
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink-600" title={displayTitle}>
+          {displayTitle}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="shrink-0 rounded-md p-1 text-sand-500 opacity-0 transition-opacity hover:bg-sand-100 hover:text-ink-100 focus-visible:opacity-100 group-hover/target:opacity-100 max-sm:opacity-100"
+          title="复制完整路径"
+          aria-label="复制完整路径"
+        >
+          <Copy size={12} />
+        </button>
+      </div>
+
+      {/* 目录在前、文件名在后：长路径按字符折行，最多两行，完整内容始终可 hover 查看 */}
+      <p
+        className="mt-1 line-clamp-2 break-all font-mono text-[11px] leading-relaxed text-sand-500"
+        title={fullPath}
+      >
+        {folder}
+        <span className="text-sand-600">{separatorAndName}</span>
+      </p>
+    </li>
   )
 }
 

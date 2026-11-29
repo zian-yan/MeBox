@@ -56,6 +56,33 @@ export function isEpisodeArtworkTarget(media: Media, mediaType?: string, targetC
   )
 }
 
+/** 取媒体文件所在文件夹（去掉文件名）。路径可能混用 / 与 \，两者都要认。 */
+export function mediaFolderPath(path: string): string {
+  const value = (path || '').trim().replace(/[\\/]+$/, '')
+  if (!value) return ''
+  const index = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'))
+  return index > 0 ? value.slice(0, index) : value
+}
+
+/** 路径末段文件名：同一目录下多集只有文件名不同，靠它区分具体条目。 */
+export function mediaFileName(path: string): string {
+  const value = (path || '').trim().replace(/[\\/]+$/, '')
+  if (!value) return ''
+  const index = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'))
+  return index >= 0 ? value.slice(index + 1) : value
+}
+
+/** 待匹配条目的副标题：剧集用 S01E02，电影用年份，都没有时退回标题。 */
+export function manualScrapeTargetLabel(media: Media): string {
+  const season = media.season_num ?? 0
+  const episode = media.episode_num ?? 0
+  if (season > 0 || episode > 0) {
+    return `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+  }
+  if (media.year > 0) return String(media.year)
+  return ''
+}
+
 export function candidateIDText(item: ManualScrapeCandidate): string {
   const parts = [
     item.tmdb_id ? `TMDb ${item.tmdb_id}` : '',

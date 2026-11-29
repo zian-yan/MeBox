@@ -9,6 +9,7 @@ type LibraryPageDialogsProps = {
   manualMovie: Media | null
   selectedSeries: SeriesCard | null
   selectedSeriesScrapeMedia: Media | null
+  selectedSeriesScrapeTargets: Media[]
   selectedSeriesMediaIDs: string[]
   libraryType?: string
   scrapeEpisodeArtwork: boolean
@@ -24,6 +25,7 @@ export function LibraryPageDialogs({
   manualMovie,
   selectedSeries,
   selectedSeriesScrapeMedia,
+  selectedSeriesScrapeTargets,
   selectedSeriesMediaIDs,
   libraryType,
   scrapeEpisodeArtwork,
@@ -40,6 +42,7 @@ export function LibraryPageDialogs({
         open={manualSeriesScrapeOpen}
         media={selectedSeriesScrapeMedia}
         mediaIds={selectedSeriesMediaIDs}
+        targets={selectedSeriesScrapeTargets}
         defaultQuery={selectedSeriesTitle}
         mediaType="tv"
         scopeLabel={selectedSeriesTitle || '当前剧集'}
