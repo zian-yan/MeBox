@@ -13,7 +13,8 @@ import { useAuthStore } from '../stores/auth'
 import {
   LibrariesContent,
   LibrariesEmptyState,
-  LibrariesHeader,
+  LibrariesLoadingState,
+  LibrariesToolbar,
 } from './LibrariesPageSections'
 import type { LibraryPreview } from './librariesPageModel'
 import type { Library } from '../types'
@@ -183,64 +184,88 @@ export function LibrariesPage() {
   )
 
   if (loading) {
-    return <p className="px-2 py-8 text-sm text-sand-500">媒体库加载中…</p>
+    return <LibrariesLoadingState />
   }
 
+  // 页面级标题只保留给读屏与 SEO：视觉层级直接由「我的媒体」区块承担，
+  // 与示例保持一致（示例里第一屏没有大标题，只有区块标题）。
   return (
-    <div className="space-y-8">
-      <LibrariesHeader
-        previewCount={taggedPreviews.length}
-        total={taggedTotal}
-        isAdmin={isAdmin}
-        repairMsg={repairMsg}
-        repairEpisodeArtwork={repairEpisodeArtwork}
-        repairing={repairing}
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSortChange={handleSortChange}
-        onRepairEpisodeArtworkChange={setRepairEpisodeArtwork}
-        onRepairRescrape={handleRepairRescrape}
-        onManageLibraries={handleManageLibraries}
-      />
+    <div className="space-y-6 pb-20">
+      <h1 className="sr-only">
+        媒体库 · {taggedPreviews.length} 个目录 · {taggedTotal.toLocaleString()} 个条目
+      </h1>
 
-      <LibraryTagBar
-        tabs={tagTabs}
-        selectedTagId={effectiveTagId}
-        onSelect={libraryTags.setSelectedTagId}
-        onCreate={(name) => {
-          void libraryTags.createTag(name)
-        }}
-        onManage={() => setLibraryTagsOpen(true)}
-        busy={libraryTags.saving}
-      />
-
-      {libraryTagsOpen && (
-        <ManageLibraryTagsDialogView
-          tags={libraryTags.tags}
-          libraries={libraries}
-          saving={libraryTags.saving}
-          onCreate={libraryTags.createTag}
-          onRename={libraryTags.renameTag}
-          onRemove={libraryTags.removeTag}
-          onReorder={libraryTags.reorderTags}
-          onAssign={libraryTags.assignLibrary}
-          onAssignBatch={libraryTags.assignLibraries}
-          onClose={() => setLibraryTagsOpen(false)}
-        />
-      )}
+      {repairMsg ? (
+        <p className="text-[12px] text-[var(--app-brand-text)]">{repairMsg}</p>
+      ) : null}
 
       {previews.length === 0 ? (
-        <LibrariesEmptyState isAdmin={isAdmin} />
+        <LibrariesEmptyState isAdmin={isAdmin} onManageLibraries={handleManageLibraries} />
       ) : taggedPreviews.length === 0 ? (
-        <p className="rounded-3xl border border-dashed border-[var(--app-border)] bg-[var(--app-panel)] px-4 py-16 text-center text-sm text-[var(--app-muted)]">
-          「{effectiveTagId}」标签下还没有媒体库，可在「管理标签」里把媒体库归入该标签。
-        </p>
+        <div className="space-y-4">
+          <p className="rounded-[10px] border border-dashed border-[var(--app-border)] px-4 py-20 text-center text-sm text-[var(--app-muted)]">
+            「{effectiveTagId}」标签下还没有媒体库，可在「管理标签」里把媒体库归入该标签。
+          </p>
+          <div className="flex justify-center">
+            <LibraryTagBar
+              tabs={tagTabs}
+              selectedTagId={effectiveTagId}
+              onSelect={libraryTags.setSelectedTagId}
+              onCreate={(name) => {
+                void libraryTags.createTag(name)
+              }}
+              onManage={() => setLibraryTagsOpen(true)}
+              busy={libraryTags.saving}
+            />
+          </div>
+        </div>
       ) : (
         <LibrariesContent
           previews={taggedPreviews}
           pinnedIds={pinnedIds}
           onTogglePin={handleTogglePin}
           onNeedPreviews={fetchPreviews}
+          toolbar={
+            <LibrariesToolbar
+              isAdmin={isAdmin}
+              sortField={sortField}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              repairEpisodeArtwork={repairEpisodeArtwork}
+              repairing={repairing}
+              onRepairEpisodeArtworkChange={setRepairEpisodeArtwork}
+              onRepairRescrape={handleRepairRescrape}
+              onManageLibraries={handleManageLibraries}
+            />
+          }
+          tagBar={
+            <>
+              <LibraryTagBar
+                tabs={tagTabs}
+                selectedTagId={effectiveTagId}
+                onSelect={libraryTags.setSelectedTagId}
+                onCreate={(name) => {
+                  void libraryTags.createTag(name)
+                }}
+                onManage={() => setLibraryTagsOpen(true)}
+                busy={libraryTags.saving}
+              />
+              {libraryTagsOpen && (
+                <ManageLibraryTagsDialogView
+                  tags={libraryTags.tags}
+                  libraries={libraries}
+                  saving={libraryTags.saving}
+                  onCreate={libraryTags.createTag}
+                  onRename={libraryTags.renameTag}
+                  onRemove={libraryTags.removeTag}
+                  onReorder={libraryTags.reorderTags}
+                  onAssign={libraryTags.assignLibrary}
+                  onAssignBatch={libraryTags.assignLibraries}
+                  onClose={() => setLibraryTagsOpen(false)}
+                />
+              )}
+            </>
+          }
         />
       )}
     </div>

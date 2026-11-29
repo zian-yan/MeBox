@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Layers, Plus, Settings2, X } from 'lucide-react'
 
 import { MAX_LIBRARY_TAGS } from '../utils/libraryTags'
@@ -41,8 +41,6 @@ export function LibraryTagBar({
     }
   }, [creating])
 
-  const hasTags = useMemo(() => tabs.some((tab) => !tab.isAll), [tabs])
-
   const submit = () => {
     if (submittedRef.current) return
     submittedRef.current = true
@@ -60,8 +58,8 @@ export function LibraryTagBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] p-1">
+    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
+      <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] p-1">
         {tabs.map((tab) => {
           const active = tab.id === selectedTagId
           return (
@@ -88,8 +86,8 @@ export function LibraryTagBar({
       </div>
 
       {(showCreate || onManage) && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {showCreate && onCreate && (creating || !hasTags) && (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {showCreate && onCreate && creating && (
             <div className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-2.5 py-1">
               <input
                 ref={inputRef}
@@ -134,7 +132,7 @@ export function LibraryTagBar({
             </div>
           )}
 
-          {showCreate && onCreate && !creating && hasTags && (
+          {showCreate && onCreate && !creating && (
             <button
               type="button"
               onClick={() => setCreating(true)}

@@ -13,6 +13,8 @@ type LibraryListSortDropdownProps = {
   order: LibraryListSortOrder
   onChange: (field: LibraryListSortField, order: LibraryListSortOrder) => void
   className?: string
+  /** 只显示图标（海报墙行工具栏形态），完整文案走 title / aria-label。 */
+  iconOnly?: boolean
 }
 
 export function LibraryListSortDropdown({
@@ -20,6 +22,7 @@ export function LibraryListSortDropdown({
   order,
   onChange,
   className = '',
+  iconOnly = false,
 }: LibraryListSortDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -53,43 +56,69 @@ export function LibraryListSortDropdown({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sand-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink-600 shadow-sm transition-all hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 sm:h-10 sm:text-sm"
-        title="更改媒体库列表排序"
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        aria-label={iconOnly ? `排序方式：${currentOption.label}` : undefined}
+        title={iconOnly ? `排序方式：${currentOption.label}（点击切换）` : '更改媒体库列表排序'}
+        className={
+          iconOnly
+            ? `inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-200 ease-apple ${
+                isOpen
+                  ? 'bg-[var(--app-hover)] text-[var(--app-text)]'
+                  : 'text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'
+              }`
+            : `inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-sm transition-all duration-200 ease-apple sm:h-10 sm:text-[13px] ${
+                isOpen
+                  ? 'border-[var(--app-border-strong)] bg-[var(--app-control-bg)] text-[var(--app-text)]'
+                  : 'border-[var(--app-border)] bg-[var(--app-panel)] text-[var(--app-subtle)] hover:border-[var(--app-border-strong)] hover:text-[var(--app-text)]'
+              }`
+        }
       >
-        <ArrowUpDown size={14} className="text-sand-500" />
-        <span>排序: {currentOption.label}</span>
-        {order === 'asc' ? (
-          <ArrowUp size={13} className="font-bold text-brand-600" />
+        {iconOnly ? (
+          <ArrowUpDown size={16} className="shrink-0" />
         ) : (
-          <ArrowDown size={13} className="font-bold text-brand-600" />
+          <>
+            <ArrowUpDown size={14} className="text-[var(--app-muted)]" />
+            <span>排序: {currentOption.label}</span>
+            {order === 'asc' ? (
+              <ArrowUp size={13} className="text-[var(--app-brand-text)]" />
+            ) : (
+              <ArrowDown size={13} className="text-[var(--app-brand-text)]" />
+            )}
+          </>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 z-50 mt-1.5 w-44 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-sand-200/80 bg-white/95 p-1.5 shadow-xl backdrop-blur-md transition-all animate-in fade-in-0 zoom-in-95 sm:left-auto sm:right-0 sm:origin-top-right">
-          <div className="border-b border-sand-100 px-2.5 py-1.5 text-[11px] font-bold text-sand-500">
+        <div
+          role="menu"
+          className="absolute right-0 z-50 mt-2 w-44 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-1.5 shadow-elevated"
+        >
+          <p className="px-2.5 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
             排序方式
-          </div>
-          <div className="space-y-0.5 py-1">
+          </p>
+          <div className="space-y-0.5 py-0.5">
             {LIBRARY_LIST_SORT_OPTIONS.map((option) => {
               const isSelected = value === option.id
               return (
                 <button
                   key={option.id}
                   type="button"
+                  role="menuitemradio"
+                  aria-checked={isSelected}
                   onClick={() => handleSelect(option)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 ${
                     isSelected
-                      ? 'bg-brand-50 font-semibold text-brand-700'
-                      : 'text-ink-600 hover:bg-sand-50 hover:text-brand-600'
+                      ? 'bg-[var(--app-control-bg)] font-semibold text-[var(--app-text)]'
+                      : 'text-[var(--app-subtle)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    {isSelected && <Check size={13} className="text-brand-600" />}
+                    {isSelected && <Check size={13} className="text-[var(--app-brand-text)]" />}
                     <span className={isSelected ? '' : 'pl-5'}>{option.label}</span>
                   </div>
                   {isSelected && (
-                    <div className="flex items-center text-brand-600">
+                    <div className="flex items-center text-[var(--app-brand-text)]">
                       {order === 'asc' ? (
                         <ArrowUp size={14} className="stroke-[2.5]" />
                       ) : (

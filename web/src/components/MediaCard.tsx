@@ -10,7 +10,7 @@ const ACTION_OVERLAY_CLASS =
 // memo：父级状态变化（如轮播切图、其它卡片操作）不再级联重渲染所有卡片。
 // 注意 actions/renderActions 必须引用稳定（用 renderActions 传函数）memo 才生效。
 export const MediaCard = memo(function MediaCard({
-  media, progress, count, rating, linkTo, linkState, onClick, actions, renderActions, compact, showLibrary,
+  media, progress, count, rating, linkTo, linkState, onClick, actions, renderActions, compact, showLibrary, variant = 'default',
 }: {
   media: Media
   progress?: number
@@ -23,8 +23,14 @@ export const MediaCard = memo(function MediaCard({
   renderActions?: (media: Media) => ReactNode
   compact?: boolean
   showLibrary?: boolean
+  /**
+   * 'shelf'：媒体库/首页货架的「海报墙」形态 —— 无背板、小圆角、悬停压暗 +
+   * 中央播放钮、卡下只有片名与年份。默认形态保留给其它页面，避免回归。
+   */
+  variant?: 'default' | 'shelf'
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const isShelf = variant === 'shelf'
   const href = linkTo ?? `/media/${media.id}`
   const [posterFit, setPosterFit] = useState<'cover' | 'contain'>('cover')
   // 固定档位而不是在调用点拼尺寸：紧凑布局与普通卡片共用同一份缩略图缓存。
@@ -43,7 +49,9 @@ export const MediaCard = memo(function MediaCard({
   const card = (
     <div ref={ref} className="group/card relative flex h-full flex-col">
       {/* Poster：无重边框、无卡片底板，图片本身即卡片（Abyss / Apple TV 语言） */}
-      <div className="relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-[14px] bg-[var(--app-panel-soft)] shadow-[0_2px_12px_-6px_rgba(0,0,0,0.45)] transition-all duration-400 ease-apple group-hover/card:-translate-y-1 group-hover/card:shadow-[0_20px_44px_-16px_rgba(0,0,0,0.65)]">
+      <div className={isShelf
+        ? 'relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-[8px] bg-[var(--app-panel-soft)]'
+        : 'relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-[14px] bg-[var(--app-panel-soft)] shadow-[0_2px_12px_-6px_rgba(0,0,0,0.45)] transition-all duration-400 ease-apple group-hover/card:-translate-y-1 group-hover/card:shadow-[0_20px_44px_-16px_rgba(0,0,0,0.65)]'}>
         {media.poster_url ? (
           <>
             {posterFit === 'contain' && (
@@ -66,7 +74,8 @@ export const MediaCard = memo(function MediaCard({
                 setPosterFit(img.naturalWidth > img.naturalHeight ? 'contain' : 'cover')
               }}
               className={
-                'relative block h-full w-full object-center transition-transform duration-600 ease-apple group-hover/card:scale-[1.06] ' +
+                'relative block h-full w-full object-center ' +
+                (isShelf ? '' : 'transition-transform duration-600 ease-apple group-hover/card:scale-[1.06] ') +
                 (posterFit === 'contain' ? 'object-contain p-1.5' : 'object-cover')
               }
               referrerPolicy="no-referrer"
@@ -79,8 +88,8 @@ export const MediaCard = memo(function MediaCard({
           </div>
         )}
 
-        {/* Rating Badge */}
-        {displayRating > 0 && (
+        {/* Rating Badge：海报墙形态不压角标，保持封面完整 */}
+        {!isShelf && displayRating > 0 && (
           <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
             <Star size={9} fill="currentColor" className="shrink-0 text-amber-300" />
             <span>{displayRating.toFixed(1)}</span>
@@ -92,10 +101,20 @@ export const MediaCard = memo(function MediaCard({
           </span>
         )}
 
-        {/* 悬停：轻微压暗 + 中央播放圆钮 */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover/card:bg-black/25 group-hover/card:opacity-100">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/20 text-white backdrop-blur-md">
-            <Play size={14} fill="currentColor" />
+        {/* 悬停：压暗 + 中央播放钮（海报墙为圆角方形，其余为圆形） */}
+        <div
+          className={`absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover/card:opacity-100 ${
+            isShelf ? 'group-hover/card:bg-black/45' : 'group-hover/card:bg-black/25'
+          }`}
+        >
+          <span
+            className={
+              isShelf
+                ? 'flex h-11 w-14 items-center justify-center rounded-[10px] border border-white/25 bg-black/40 text-white backdrop-blur-sm'
+                : 'flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/20 text-white backdrop-blur-md'
+            }
+          >
+            <Play size={isShelf ? 16 : 14} fill="currentColor" />
           </span>
         </div>
 
@@ -111,43 +130,53 @@ export const MediaCard = memo(function MediaCard({
       </div>
 
       {/* Metadata：文字直接落在页面底色上，不再套一层卡片壳 */}
-      <div className={compact ? 'mt-1.5 space-y-0.5' : 'mt-2 space-y-1'}>
+      <div className={isShelf ? 'mt-1.5' : compact ? 'mt-1.5 space-y-0.5' : 'mt-2 space-y-1'}>
         <p
           className={`font-medium text-[var(--app-text)] transition-colors duration-200 ${
-            compact
-              ? 'truncate text-[12.5px]'
-              : 'line-clamp-2 text-[13px] leading-snug sm:line-clamp-2'
+            isShelf
+              ? 'truncate text-[13px] leading-snug'
+              : compact
+                ? 'truncate text-[12.5px]'
+                : 'line-clamp-2 text-[13px] leading-snug sm:line-clamp-2'
           }`}
         >
           {media.title}
         </p>
-        {showLibrary && libraryName && (
+        {isShelf ? (
+          <p className="mt-0.5 truncate text-[11.5px] text-[var(--app-muted)]">
+            {media.year > 0 ? media.year : '—'}
+          </p>
+        ) : null}
+        {!isShelf && showLibrary && libraryName && (
           <p title={libraryName} className="truncate text-[11px] text-[var(--app-muted)]">
             {libraryName}
           </p>
         )}
         {/* 单行、不折行：年份可截断，徽标永不压缩。折行会让同一行里各卡片的
             徽标落位高低不一，看起来就是「错位」，所以宁可极窄屏上截断年份。
-            min-h 统一行高，避免有/无徽标的卡片年份基线差几像素。 */}
-        <div className="flex min-h-[18px] items-center gap-x-2 text-[11px] text-[var(--app-muted)]">
-          <span className="truncate">{media.year > 0 ? media.year : '—'}</span>
-          <span className="ml-auto flex shrink-0 items-center gap-1">
-            {/* 集数/版本数徽标：放在海报下方的信息行而不是压在画面上。海报底部通常
-                自带片名，角标会盖住它（Game of Thrones / Breaking Bad 都很明显）。 */}
-            {(count !== undefined && count > 1) || (count === undefined && versionCount > 1) ? (
-              <span className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-subtle)]">
-                <Layers size={9} className="shrink-0" />
-                <span>{count !== undefined && count > 1 ? `${count} 集` : `${versionCount} 版本`}</span>
-              </span>
-            ) : null}
-            {/* 编码格式在小卡片上没有信息价值，手机上直接隐藏，避免挤掉集数徽标。 */}
-            {media.video_codec && (
-              <span className="hidden whitespace-nowrap rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-subtle)] sm:inline-block">
-                {media.video_codec.toUpperCase()}
-              </span>
-            )}
-          </span>
-        </div>
+            min-h 统一行高，避免有/无徽标的卡片年份基线差几像素。
+            海报墙形态已在上一行独立输出年份，不再渲染这一行徽标。 */}
+        {!isShelf && (
+          <div className="flex min-h-[18px] items-center gap-x-2 text-[11px] text-[var(--app-muted)]">
+            <span className="truncate">{media.year > 0 ? media.year : '—'}</span>
+            <span className="ml-auto flex shrink-0 items-center gap-1">
+              {/* 集数/版本数徽标：放在海报下方的信息行而不是压在画面上。海报底部通常
+                  自带片名，角标会盖住它（Game of Thrones / Breaking Bad 都很明显）。 */}
+              {(count !== undefined && count > 1) || (count === undefined && versionCount > 1) ? (
+                <span className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-subtle)]">
+                  <Layers size={9} className="shrink-0" />
+                  <span>{count !== undefined && count > 1 ? `${count} 集` : `${versionCount} 版本`}</span>
+                </span>
+              ) : null}
+              {/* 编码格式在小卡片上没有信息价值，手机上直接隐藏，避免挤掉集数徽标。 */}
+              {media.video_codec && (
+                <span className="hidden whitespace-nowrap rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-subtle)] sm:inline-block">
+                  {media.video_codec.toUpperCase()}
+                </span>
+              )}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )
