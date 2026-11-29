@@ -233,15 +233,3 @@ This project is licensed under [GPL-3.0](LICENSE).
 
 ---
 
-## Support & Donate
-
-If MeBox makes your home theater life easier, feel free to buy the maintainer a coffee ☕
-
-<p align="center">
-  <img src="docs/images/donation-qr.png" width="320" alt="WhileTrue donation QR" />
-</p>
-
-<p align="center">
-  <strong>Telegram group</strong>: <a href="https://t.me/MeBoxGroup">https://t.me/MeBoxGroup</a><br/>
-  Questions, feature requests, and release news — come chat with us
-</p>

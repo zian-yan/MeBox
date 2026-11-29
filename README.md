@@ -263,15 +263,3 @@ MeBox 在 [MediaStationGo](https://github.com/ShukeBta/MediaStationGo) 的基础
 
 ---
 
-## 赞赏
-
-如果 MeBox 帮你把家庭影音折腾明白了，欢迎请作者喝杯咖啡 ☕
-
-<p align="center">
-  <img src="docs/images/donation-qr.png" width="320" alt="WhileTrue 的赞赏码" />
-</p>
-
-<p align="center">
-  <strong>Telegram 交流群</strong>：<a href="https://t.me/MeBoxGroup">https://t.me/MeBoxGroup</a><br/>
-  使用问题、功能建议、更新动态，欢迎来群里聊
-</p>
