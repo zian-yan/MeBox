@@ -4,7 +4,13 @@
 #
 # Stage 1 (frontend) :  Node 20.19+ -> static SPA bundle
 # Stage 2 (backend)  :  Go 1.26  -> single static binary (CGO_ENABLED=0)
-# Stage 3 (runtime)  :  Alpine 3.23 -> ffmpeg + tzdata + non-root user
+# Stage 3 (runtime)  :  Alpine 3.24 -> ffmpeg + tzdata + non-root user
+#
+# ffmpeg/ffprobe 直接从 Alpine 官方仓库安装，版本随基础镜像走：
+#   3.23 -> ffmpeg 8.0.1（低于应用自身安全线 8.1.2，会被判 vulnerable）
+#   3.24 -> ffmpeg 8.1.4（含 CVE-2026-8461 PixelSmash 修复，主版本不变）
+# 因此运行时镜像固定在 3.24；升级到 3.25 会把 ffmpeg 推到 9.x，属主版本跃迁，
+# 需要单独评估转码/HLS 行为后再动。
 #
 # Build:
 #   docker buildx build --platform linux/amd64,linux/arm64 \
@@ -42,7 +48,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o mebox ./cmd/server
 
 # ---- Stage 3: runtime ------------------------------------------------------
-FROM alpine:3.23
+FROM alpine:3.24
 ARG WITH_VAAPI=false
 # Default runtime keeps only the packages needed by normal deployments.
 # VAAPI/mesa drivers pull a large graphics dependency tree, so they are opt-in

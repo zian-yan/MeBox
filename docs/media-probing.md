@@ -18,6 +18,7 @@
 | 项 | 说明 |
 | --- | --- |
 | 探测后端 | 外部 `ffprobe`（与 `ffmpeg` 同目录），需 ≥ 4.4；DOVI side data 依赖 ffprobe 自带的 dovi 解析 |
+| 版本基线 | 官方镜像（Alpine 3.24）内置 ffmpeg/ffprobe 8.1.4；低于 8.1.2 时应用会按 CVE-2026-8461 标记为 vulnerable |
 | ffprobe 不可用 | 探测失败并记录 `last_error`，前端展示「尚未探测」，不影响播放与刮削 |
 | 容器 | 全部 ffmpeg 可解复用格式：mkv / mp4 / mov / ts / m2ts / avi / flv / webm / rmvb … |
 | 视频编码 | h264 / hevc / av1 / vp9 / mpeg2 / vc1 / prores …（`Codec` 原样小写输出） |
