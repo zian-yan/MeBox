@@ -12,6 +12,7 @@ import {
   MediaDetailLoading,
   MediaDetailMainContent,
   MediaDetailMissing,
+  MediaDetailSeriesLink,
   MediaDetailTabBar,
   type MediaDetailTab,
 } from './MediaDetailPageSections'
@@ -33,6 +34,9 @@ export function MediaDetailPage() {
   if (!detail.media) return <MediaDetailMissing />
   const media = detail.media
   const isAdmin = role === 'admin'
+  // 单集详情页没有「剧集」页签：页面只解释这一集，整剧列表回到库内剧集视图。
+  const showEpisodes = detail.showEpisodeList
+  const activeTab: MediaDetailTab = tab === 'episodes' && !showEpisodes ? 'overview' : tab
 
   return (
     <div className="glass-2 relative overflow-hidden rounded-glass-xl">
@@ -48,11 +52,12 @@ export function MediaDetailPage() {
 
       {/* 概览 / 剧集 / 媒体信息 */}
       <div className="relative z-10 px-5 pb-10 sm:px-10">
-        <MediaDetailTabBar tab={tab} showEpisodes={detail.hasEpisodes} onChange={setTab} />
+        <MediaDetailTabBar tab={activeTab} showEpisodes={showEpisodes} onChange={setTab} />
 
         <div className="pt-6">
-          {tab === 'overview' && (
+          {activeTab === 'overview' && (
             <div className="space-y-8">
+              {detail.isSingleEpisode ? <MediaDetailSeriesLink media={media} /> : null}
               <MediaDetailOverview media={media} />
               <MediaDetailPeople people={media.people} />
               <MediaVersionSwitcher media={media} className="max-w-2xl" />
@@ -72,7 +77,7 @@ export function MediaDetailPage() {
             </div>
           )}
 
-          {tab === 'episodes' && detail.hasEpisodes && (
+          {activeTab === 'episodes' && showEpisodes && (
             <LibrarySeriesEpisodes
               loading={detail.loadingEpisodes}
               selectedEpisodes={detail.seasonGroups}
@@ -84,7 +89,7 @@ export function MediaDetailPage() {
             />
           )}
 
-          {tab === 'info' && <MediaDetailMediaInfo media={media} />}
+          {activeTab === 'info' && <MediaDetailMediaInfo media={media} />}
         </div>
       </div>
 

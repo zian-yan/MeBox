@@ -20,7 +20,6 @@ type LibraryTableProps = {
   onRemoveLibrary: (library: Library) => void
   onAddLibraryRoot: (library: Library, path?: string, name?: string) => void
   onEditLibraryCover: (library: Library) => void
-  onToggleCarousel: (library: Library) => void
   onScrapeSettings: (library: Library) => void
   onReorder: (orderedLibs: Library[]) => void
 }
@@ -79,7 +78,6 @@ export function AdminLibraryTable({ libs, ...actions }: LibraryTableProps) {
               <th className="w-28 py-2">名称</th>
               <th>路径</th>
               <th className="w-20">类型</th>
-              <th className="w-24">轮播</th>
               <th className="w-12 text-right">操作</th>
             </tr>
           </thead>
@@ -191,32 +189,10 @@ function LibraryTableRow({ library, dragging, dragOver, onDragStart, onDragOver,
         <LibraryRootsCell library={library} {...actions} />
       </td>
       <td className="px-3 text-[var(--app-subtle)]">{library.type}</td>
-      <td className="py-2 text-[var(--app-subtle)]">
-        <CarouselToggle library={library} onToggleCarousel={actions.onToggleCarousel} />
-      </td>
       <td className="py-2 text-right">
         <LibraryActionsCell library={library} {...actions} />
       </td>
     </tr>
-  )
-}
-
-function CarouselToggle({ library, onToggleCarousel }: { library: Library; onToggleCarousel: (library: Library) => void }) {
-  const on = Boolean(library.carousel_enabled)
-  return (
-    <button
-      type="button"
-      onClick={() => onToggleCarousel(library)}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-        on
-          ? 'border-brand-500/50 bg-brand-500/10 text-[var(--app-brand-text)]'
-          : 'border-[var(--app-border)] bg-white text-[var(--app-muted)] hover:border-gray-400'
-      }`}
-      title={on ? '已开启首页海报轮播（点击关闭）' : '未开启首页海报轮播（点击开启）'}
-    >
-      <span className={`h-3.5 w-3.5 rounded-full ${on ? 'bg-brand-500' : 'bg-gray-300'}`} />
-      {on ? '参与轮播' : '未参与'}
-    </button>
   )
 }
 

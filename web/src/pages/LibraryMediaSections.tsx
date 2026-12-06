@@ -3,6 +3,7 @@ import { Film } from 'lucide-react'
 
 import { LoadMoreSentinel } from '../components/LoadMoreSentinel'
 import { MediaCard } from '../components/MediaCard'
+import type { MediaActionGroup } from '../components/MediaActionMenu'
 import { VirtualMediaGrid } from '../components/VirtualMediaGrid'
 import { EmptyState } from '../components/ui/EmptyState'
 import { mediaGridClass, type MediaDensity } from '../utils/mediaDensity'
@@ -27,6 +28,10 @@ type LibraryMediaSectionsProps = {
   loadingMore: boolean
   onLoadMore: () => void
   cardActions: (media: Media) => ReactNode
+  /** 管理员动作，注入统一操作菜单（刮削 / 探测 / NFO / 删除）。 */
+  cardActionGroups?: (media: Media) => MediaActionGroup[]
+  /** 菜单内操作完成后刷新当前列表。 */
+  onMediaChanged?: () => void
   onSeriesClick: (series: SeriesCard) => void
   /** Emby 视图密度：决定卡片形态与网格列数（列表为单列）。 */
   viewMode?: MediaDensity
@@ -43,6 +48,8 @@ export function LibraryMediaSections({
   loadingMore,
   onLoadMore,
   cardActions,
+  cardActionGroups,
+  onMediaChanged,
   onSeriesClick,
   viewMode = 'poster',
 }: LibraryMediaSectionsProps) {
@@ -60,7 +67,16 @@ export function LibraryMediaSections({
             const media = items[index]
             // renderActions 传函数引用：MediaCard 重渲染时才构建操作按钮，
             // 配合 memo，父级无关状态变化不再级联重渲染全部卡片。
-            return <MediaCard key={media.id} media={media} density={viewMode} renderActions={cardActions} />
+            return (
+              <MediaCard
+                key={media.id}
+                media={media}
+                density={viewMode}
+                renderActions={cardActions}
+                actionGroups={cardActionGroups}
+                onMediaChanged={onMediaChanged}
+              />
+            )
           }}
         />
       )}
@@ -81,6 +97,8 @@ export function LibraryMediaSections({
                 key={series.key}
                 series={series}
                 cardActions={cardActions}
+                cardActionGroups={cardActionGroups}
+                onMediaChanged={onMediaChanged}
                 onSeriesClick={onSeriesClick}
                 density={viewMode}
               />
@@ -103,11 +121,15 @@ export function LibraryMediaSections({
 const SeriesCardItem = memo(function SeriesCardItem({
   series,
   cardActions,
+  cardActionGroups,
+  onMediaChanged,
   onSeriesClick,
   density,
 }: {
   series: SeriesCard
   cardActions: (media: Media) => ReactNode
+  cardActionGroups?: (media: Media) => MediaActionGroup[]
+  onMediaChanged?: () => void
   onSeriesClick: (series: SeriesCard) => void
   density: MediaDensity
 }) {
@@ -117,6 +139,8 @@ const SeriesCardItem = memo(function SeriesCardItem({
       count={series.count}
       density={density}
       renderActions={cardActions}
+      actionGroups={cardActionGroups}
+      onMediaChanged={onMediaChanged}
       onClick={() => onSeriesClick(series)}
     />
   )

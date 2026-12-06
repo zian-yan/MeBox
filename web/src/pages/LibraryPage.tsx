@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Filter } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import type { Media } from '../types'
 import { useAuthStore } from '../stores/auth'
 import { libraryAPI, type LibraryFacets } from '../api/library'
+import { MetadataEditDialog } from '../components/MetadataEditDialog'
 import {
   EMPTY_LIBRARY_FILTERS,
   hasActiveFilters,
@@ -57,6 +58,8 @@ export function LibraryPage() {
   const [manualSeriesScrapeOpen, setManualSeriesScrapeOpen] = useState(false)
   const [seriesMetadataEditOpen, setSeriesMetadataEditOpen] = useState(false)
   const [manualMovie, setManualMovie] = useState<Media | null>(null)
+  // 卡片菜单里的「编辑元数据」：单个条目一条记录，改完刷新当前库。
+  const [metadataMovie, setMetadataMovie] = useState<Media | null>(null)
 
   // Emby 版式：筛选浮层开合 + 视图密度（纯前端状态，不写 URL）
   const [filterOpen, setFilterOpen] = useState(false)
@@ -262,7 +265,7 @@ export function LibraryPage() {
     handleSeriesProbe,
     handleSeriesNFO,
     handleSeriesDelete,
-    movieActions,
+    cardActionGroups,
   } = useLibraryAdminActions({
     libraryID: id,
     role,
@@ -272,6 +275,7 @@ export function LibraryPage() {
     reloadCurrentLibrary,
     clearSelectedSeries,
     setManualMovie,
+    setMetadataMovie,
   })
 
   const handleToggleFavourite = useCallback(async (mediaID: string) => {
@@ -284,30 +288,20 @@ export function LibraryPage() {
     }
   }, [canFavorite, favouriteBusyID, toggleFavourite])
 
-  // useCallback 稳定引用：配合 MediaCard 的 memo，仅在收藏状态/操作集变化时
-  // 才让卡片重渲染。
+  // 悬浮快速收藏（保留原有交互）；其余管理动作收进卡片的统一操作菜单。
   const cardActions = useCallback((media: Media): ReactNode => {
-    const actions: ReactNode[] = []
-    if (canFavorite) {
-      actions.push(
-        <MediaFavouriteButton
-          key="favourite"
-          variant="compact"
-          favourite={isFavourite(media.id)}
-          disabled={favouriteBusyID === media.id}
-          onToggle={() => {
-            void handleToggleFavourite(media.id)
-          }}
-        />,
-      )
-    }
-    const adminActions = movieActions(media)
-    if (adminActions) {
-      actions.push(<Fragment key="admin-actions">{adminActions}</Fragment>)
-    }
-    if (actions.length === 0) return undefined
-    return <>{actions}</>
-  }, [canFavorite, favouriteBusyID, handleToggleFavourite, isFavourite, movieActions])
+    if (!canFavorite) return undefined
+    return (
+      <MediaFavouriteButton
+        variant="compact"
+        favourite={isFavourite(media.id)}
+        disabled={favouriteBusyID === media.id}
+        onToggle={() => {
+          void handleToggleFavourite(media.id)
+        }}
+      />
+    )
+  }, [canFavorite, favouriteBusyID, handleToggleFavourite, isFavourite])
 
   // resolvingSeries：深链目标剧集不在已加载的一页卡片里，正在按 key
   // 单独解析。此时先显示加载态，避免先渲染整个媒体库列表再跳走。
@@ -440,6 +434,8 @@ export function LibraryPage() {
         loadingMore={loadingMore}
         onLoadMore={handleLoadMore}
         cardActions={cardActions}
+        cardActionGroups={cardActionGroups}
+        onMediaChanged={reloadCurrentLibrary}
         onSeriesClick={handleSeriesClick}
         viewMode={viewMode}
       />
@@ -488,6 +484,16 @@ export function LibraryPage() {
         onCloseSeriesMetadataEdit={() => setSeriesMetadataEditOpen(false)}
         onCloseManualMovie={() => setManualMovie(null)}
         onApplied={reloadCurrentLibrary}
+      />
+
+      <MetadataEditDialog
+        open={Boolean(metadataMovie)}
+        media={metadataMovie}
+        onClose={() => setMetadataMovie(null)}
+        onSaved={() => {
+          setMetadataMovie(null)
+          reloadCurrentLibrary()
+        }}
       />
     </div>
   )

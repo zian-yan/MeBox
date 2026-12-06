@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { Database, FileText, Pencil, Search, Sparkles, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { api } from '../api/client'
@@ -6,10 +7,11 @@ import { libraryAPI } from '../api/library'
 import { mediaAPI } from '../api/library'
 import { toolsAPI } from '../api/tools'
 import { confirmActionResult } from '../components/confirmAction'
+import type { MediaActionGroup } from '../components/MediaActionMenu'
 import { useEpisodeArtworkPreference } from '../hooks/useEpisodeArtworkPreference'
 import type { Library, Media } from '../types'
 import { seriesTitle, type SeriesCard } from '../utils/groupSeries'
-import { LibraryMovieActions } from './LibraryMovieActions'
+import { isRemoteEmbyID } from '../utils/remoteEmby'
 
 type UseLibraryAdminActionsOptions = {
   libraryID: string
@@ -20,6 +22,8 @@ type UseLibraryAdminActionsOptions = {
   reloadCurrentLibrary: () => void
   clearSelectedSeries: () => void
   setManualMovie: (media: Media | null) => void
+  /** 打开条目元数据编辑弹窗。 */
+  setMetadataMovie: (media: Media | null) => void
 }
 
 export function useLibraryAdminActions({
@@ -30,6 +34,7 @@ export function useLibraryAdminActions({
   reloadCurrentLibrary,
   clearSelectedSeries,
   setManualMovie,
+  setMetadataMovie,
 }: UseLibraryAdminActionsOptions) {
   const [scraping, setScraping] = useState(false)
   const [scrapeEpisodeArtwork, setScrapeEpisodeArtwork] = useEpisodeArtworkPreference()
@@ -148,19 +153,60 @@ export function useLibraryAdminActions({
     await runMovieTool(media, 'delete', '删除', (item) => mediaAPI.delete(item.id, { deleteFiles: result.checked }))
   }
 
-  const movieActions = (media: Media): ReactNode => {
-    if (role !== 'admin') return undefined
-    return (
-      <LibraryMovieActions
-        media={media}
-        busy={movieToolBusy.endsWith(`:${media.id}`)}
-        onSmartScrape={handleMovieSmartScrape}
-        onManualScrape={setManualMovie}
-        onProbe={handleMovieProbe}
-        onNFO={handleMovieNFO}
-        onDelete={handleMovieDelete}
-      />
-    )
+  // 管理员动作注入卡片的统一操作菜单，与通用项（播放/收藏/标记已看…）同处一个下拉，
+  // 不再在封面上平铺一排小图标；远程 Emby 条目只读，不给管理项。
+  const cardActionGroups = (media: Media): MediaActionGroup[] => {
+    if (role !== 'admin' || isRemoteEmbyID(media.id)) return []
+    const busy = movieToolBusy.endsWith(`:${media.id}`)
+    return [
+      {
+        label: '管理',
+        items: [
+          {
+            id: 'metadata',
+            label: '编辑元数据',
+            icon: Pencil,
+            onSelect: () => setMetadataMovie(media),
+          },
+          {
+            id: 'smart-scrape',
+            label: '智能刮削',
+            icon: Sparkles,
+            disabled: busy,
+            onSelect: () => handleMovieSmartScrape(media),
+          },
+          {
+            id: 'manual-scrape',
+            label: '手动匹配刮削',
+            icon: Search,
+            disabled: busy,
+            onSelect: () => setManualMovie(media),
+          },
+          {
+            id: 'probe',
+            label: '探测媒体轨',
+            icon: Database,
+            disabled: busy,
+            onSelect: () => handleMovieProbe(media),
+          },
+          {
+            id: 'nfo',
+            label: '写出本地 NFO',
+            icon: FileText,
+            disabled: busy,
+            onSelect: () => handleMovieNFO(media),
+          },
+          {
+            id: 'delete',
+            label: '删除条目',
+            icon: Trash2,
+            tone: 'danger',
+            disabled: busy,
+            onSelect: () => handleMovieDelete(media),
+          },
+        ],
+      },
+    ]
   }
 
   return {
@@ -175,7 +221,7 @@ export function useLibraryAdminActions({
     handleSeriesProbe,
     handleSeriesNFO,
     handleSeriesDelete,
-    movieActions,
+    cardActionGroups,
   }
 }
 

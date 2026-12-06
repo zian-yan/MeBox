@@ -150,7 +150,6 @@ export const libraryAPI = {
     payload: {
       cover_url?: string
       sort_order?: number | null
-      carousel_enabled?: boolean | null
       scrape_config?: LibraryScrapeConfig
     },
   ) => api.patch<Library>(`/libraries/${id}`, payload).then((r) => r.data),

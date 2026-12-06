@@ -5,6 +5,7 @@ import { Film, Layers, Star } from 'lucide-react'
 import { ARTWORK, imageURL } from '../api/client'
 import type { Media } from '../types'
 import { formatDuration } from '../pages/libraryPageModel'
+import { MediaActionMenu, type MediaActionGroup } from './MediaActionMenu'
 
 const ACTION_OVERLAY_CLASS =
   'absolute right-2 top-2 z-20 flex flex-wrap justify-end gap-1 opacity-100 transition-opacity sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:focus-within:pointer-events-auto sm:focus-within:opacity-100'
@@ -20,6 +21,9 @@ export type MediaCardRowProps = {
   actions?: ReactNode
   renderActions?: (media: Media) => ReactNode
   showLibrary?: boolean
+  actionGroups?: (media: Media) => MediaActionGroup[]
+  onMediaChanged?: () => void
+  hideMenu?: boolean
 }
 
 /**
@@ -39,12 +43,29 @@ export const MediaCardRow = memo(function MediaCardRow({
   actions,
   renderActions,
   showLibrary,
+  actionGroups,
+  onMediaChanged,
+  hideMenu,
 }: MediaCardRowProps) {
   const href = linkTo ?? `/media/${media.id}`
   const displayRating = rating ?? media.rating
   const versionCount = media.versions?.length ?? 0
   const libraryName = media.display_library_name || media.library_name
   const actionContent = actions ?? renderActions?.(media)
+  const menu = hideMenu ? null : (
+    <MediaActionMenu
+      media={media}
+      extraGroups={actionGroups?.(media)}
+      onChanged={onMediaChanged}
+      compact
+    />
+  )
+  const overlayContent = actionContent || menu ? (
+    <>
+      {actionContent}
+      {menu}
+    </>
+  ) : null
   const thumbSrc = imageURL(media.backdrop_url || media.poster_url, media.updated_at, ARTWORK.posterCard)
   const duration = formatDuration(media.duration_sec)
 
@@ -123,18 +144,18 @@ export const MediaCardRow = memo(function MediaCardRow({
         <button type="button" onClick={onClick} className="block h-full w-full text-left">
           {row}
         </button>
-        {actionContent ? <div className={ACTION_OVERLAY_CLASS}>{actionContent}</div> : null}
+        {overlayContent ? <div className={ACTION_OVERLAY_CLASS}>{overlayContent}</div> : null}
       </div>
     )
   }
 
-  if (actionContent) {
+  if (overlayContent) {
     return (
       <div className="group relative block h-full">
         <Link to={href} state={linkState} className="block h-full">
           {row}
         </Link>
-        <div className={ACTION_OVERLAY_CLASS}>{actionContent}</div>
+        <div className={ACTION_OVERLAY_CLASS}>{overlayContent}</div>
       </div>
     )
   }

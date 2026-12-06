@@ -1,4 +1,4 @@
-import { ArrowLeft, Heart, Play, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Heart, Layers, Play, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { PageBackButton } from '../components/PageBackButton'
@@ -10,6 +10,8 @@ import { ExternalPlayerButton } from '../components/ExternalPlayerButton'
 import { ManualScrapeDialog } from '../components/ManualScrapeDialog'
 import { MetadataEditDialog } from '../components/MetadataEditDialog'
 import type { Media } from '../types'
+import { mediaLibraryTarget } from '../utils/mediaNavigation'
+import { formatEpisodeLabel } from '../utils/episodeNumber'
 import { isDirectStreamMedia } from './playerPageModel'
 import { canContinuePlaying, continueButtonLabel, type MediaDetailResume } from './mediaDetailResumeModel'
 import { MediaDetailBackdrop, MediaDetailPoster } from './MediaDetailArtwork'
@@ -202,6 +204,41 @@ export function MediaDetailTabBar({
   ]
 
   return <Tabs items={items} value={tab} onChange={onChange} ariaLabel="详情页签" />
+}
+
+/**
+ * 单集详情页的「所属剧集」入口。
+ *
+ * 单集页面不再内嵌整剧剧集列表（同一集会同时出现在自己的信息和列表里），
+ * 改为一条通往库内剧集视图的链接，全剧列表统一在 `/library/:id?series=` 里浏览。
+ */
+export function MediaDetailSeriesLink({ media }: { media: Media }) {
+  const target = mediaLibraryTarget(media)
+  if (!target) return null
+  const seriesTitle = media.title?.trim()
+  const episodeLabel = formatEpisodeLabel(media)
+  return (
+    <Link
+      to={target}
+      className="glass-flat group inline-flex max-w-full items-center gap-2 rounded-full py-2 pl-3 pr-4 text-[13px] transition-all duration-200 ease-apple hover:!border-[var(--app-border-strong)] active:scale-[0.99]"
+    >
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--app-brand-soft)] text-[var(--app-brand-text)]">
+        <Layers size={13} />
+      </span>
+      <span className="shrink-0 font-semibold text-[var(--app-text)]">所属剧集</span>
+      {seriesTitle ? (
+        <span className="min-w-0 truncate text-[var(--app-subtle)]" title={seriesTitle}>
+          {seriesTitle}
+        </span>
+      ) : null}
+      {episodeLabel ? (
+        <span className="shrink-0 text-[var(--app-muted)]">· {episodeLabel}</span>
+      ) : null}
+      <span className="shrink-0 text-[var(--app-muted)] transition-colors group-hover:text-[var(--app-brand-text)]">
+        查看全部集数
+      </span>
+    </Link>
+  )
 }
 
 export function MediaDetailDialogs({

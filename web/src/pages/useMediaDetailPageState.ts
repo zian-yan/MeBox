@@ -9,7 +9,7 @@ import { playbackAPI } from '../api/playback'
 import { confirmActionResult } from '../components/confirmAction'
 import { useEpisodeArtworkPreference } from '../hooks/useEpisodeArtworkPreference'
 import type { HistoryItem, Media } from '../types'
-import { seasonSortOrder } from '../utils/groupSeries'
+import { isEpisodeLike, seasonSortOrder } from '../utils/groupSeries'
 import { episodeNumberValue } from '../utils/episodeNumber'
 import {
   episodeProgressById,
@@ -102,6 +102,10 @@ export function useMediaDetailPageState({ id, navigate }: MediaDetailPageStatePa
     return seasonGroups.find((s) => s.season === selectedSeason)?.episodes ?? []
   }, [seasonGroups, selectedSeason])
 
+  // 当前条目本身是否是一集：单集详情页只展示这一集，不再把整剧剧集列表塞进来，
+  // 避免同一集既出现在自己的信息里、又出现在下面的剧集列表里。
+  const isSingleEpisode = useMemo(() => (media ? isEpisodeLike(media) : false), [media])
+
   const hasEpisodes = useMemo(() => {
     if (episodes.length > 1) return true
     if (episodes.length === 1 && media) {
@@ -110,6 +114,9 @@ export function useMediaDetailPageState({ id, navigate }: MediaDetailPageStatePa
     }
     return false
   }, [episodes, media])
+
+  // 剧集页签只对「整剧/季」级条目开放；单集详情页隐藏列表，改由概览区跳转全剧。
+  const showEpisodeList = hasEpisodes && !isSingleEpisode
 
   const firstPlayableEpisode = useMemo(() => {
     if (episodes.length === 0) return null
@@ -142,6 +149,8 @@ export function useMediaDetailPageState({ id, navigate }: MediaDetailPageStatePa
     selectedSeason,
     visibleEpisodes,
     hasEpisodes,
+    isSingleEpisode,
+    showEpisodeList,
     firstPlayableEpisode,
     resume,
     episodeProgress,

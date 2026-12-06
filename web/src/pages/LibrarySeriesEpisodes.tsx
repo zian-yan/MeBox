@@ -3,6 +3,7 @@ import { Check, Play, Search } from 'lucide-react'
 
 import { ARTWORK, imageURL } from '../api/client'
 import { ExternalPlayerButton } from '../components/ExternalPlayerButton'
+import { MediaActionMenu } from '../components/MediaActionMenu'
 import type { Media } from '../types'
 import {
   isTheatricalFeature,
@@ -213,6 +214,8 @@ export function LibrarySeriesEpisodes({
                           </button>
                         )}
                         <ExternalPlayerButton mediaId={ep.id} label="外部" compact />
+                        {/* 与海报卡片共用同一套操作项，保证单集在不同列表里的选项一致。 */}
+                        <MediaActionMenu media={ep} compact />
                       </div>
                     </div>
 

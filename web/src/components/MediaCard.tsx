@@ -5,6 +5,7 @@ import { ARTWORK, imageURL } from '../api/client'
 import type { Media } from '../types'
 import type { MediaDensity } from '../utils/mediaDensity'
 import { formatDuration } from '../pages/libraryPageModel'
+import { MediaActionMenu, type MediaActionGroup } from './MediaActionMenu'
 import { MediaCardRow } from './MediaCardRow'
 
 const ACTION_OVERLAY_CLASS =
@@ -14,6 +15,7 @@ const ACTION_OVERLAY_CLASS =
 // 注意 actions/renderActions 必须引用稳定（用 renderActions 传函数）memo 才生效。
 export const MediaCard = memo(function MediaCard({
   media, progress, count, rating, linkTo, linkState, onClick, actions, renderActions, compact, showLibrary, variant = 'default', density = 'poster',
+  actionGroups, onMediaChanged, hideMenu,
 }: {
   media: Media
   progress?: number
@@ -26,6 +28,12 @@ export const MediaCard = memo(function MediaCard({
   renderActions?: (media: Media) => ReactNode
   compact?: boolean
   showLibrary?: boolean
+  /** 页面追加到统一菜单里的动作（如管理员的刮削/删除）。 */
+  actionGroups?: (media: Media) => MediaActionGroup[]
+  /** 菜单内操作完成后的回调，宿主页面据此刷新列表。 */
+  onMediaChanged?: () => void
+  /** 某些只读场景（如播放器内推荐位）可关闭菜单。 */
+  hideMenu?: boolean
   /**
    * 'shelf'：媒体库/首页货架的「海报墙」形态 —— 无背板、小圆角、悬停压暗 +
    * 中央播放钮、卡下只有片名与年份。默认形态保留给其它页面，避免回归。
@@ -48,6 +56,21 @@ export const MediaCard = memo(function MediaCard({
   const duration = formatDuration(media.duration_sec)
   // renderActions 延迟到卡片自身渲染时才调用，保证 memo 生效
   const actionContent = actions ?? renderActions?.(media)
+  // 统一操作菜单在所有卡片形态里都排在最后，位置与样式一致。
+  const menu = hideMenu ? null : (
+    <MediaActionMenu
+      media={media}
+      extraGroups={actionGroups?.(media)}
+      onChanged={onMediaChanged}
+      compact={isShelf || isCompactDensity}
+    />
+  )
+  const overlayContent = actionContent || menu ? (
+    <>
+      {actionContent}
+      {menu}
+    </>
+  ) : null
 
   useEffect(() => {
     setPosterFit('cover')
@@ -67,6 +90,9 @@ export const MediaCard = memo(function MediaCard({
         actions={actions}
         renderActions={renderActions}
         showLibrary={showLibrary}
+        actionGroups={actionGroups}
+        onMediaChanged={onMediaChanged}
+        hideMenu={hideMenu}
       />
     )
   }
@@ -217,24 +243,18 @@ export const MediaCard = memo(function MediaCard({
         <button type="button" onClick={onClick} className="block h-full w-full text-left">
           {card}
         </button>
-        {actionContent && (
-          <div className={ACTION_OVERLAY_CLASS}>
-            {actionContent}
-          </div>
-        )}
+        {overlayContent && <div className={ACTION_OVERLAY_CLASS}>{overlayContent}</div>}
       </div>
     )
   }
 
-  if (actionContent) {
+  if (overlayContent) {
     return (
       <div className="group relative block h-full">
         <Link to={href} state={linkState} className="block h-full">
           {card}
         </Link>
-        <div className={ACTION_OVERLAY_CLASS}>
-          {actionContent}
-        </div>
+        <div className={ACTION_OVERLAY_CLASS}>{overlayContent}</div>
       </div>
     )
   }

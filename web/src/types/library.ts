@@ -35,7 +35,6 @@ export interface Library {
   cover_image_url?: string
   enabled: boolean
   sort_order?: number
-  carousel_enabled?: boolean
   roots?: LibraryRoot[]
   created_at: string
   updated_at: string

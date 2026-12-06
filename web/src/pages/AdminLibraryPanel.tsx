@@ -43,7 +43,6 @@ export function AdminLibraryPanel({ showStorage = true }: { showStorage?: boolea
         onRemoveLibrary={libraryActions.removeLibrary}
         onAddLibraryRoot={libraryActions.addLibraryRoot}
         onEditLibraryCover={libraryActions.editLibraryCover}
-        onToggleCarousel={libraryActions.toggleCarouselLibrary}
         onReorder={libraryActions.reorderLibraries}
         onScrapeSettings={libraryActions.openLibraryScrapeSettings}
       />

@@ -431,7 +431,6 @@ body {
   }
 
   .theme-hero-bg { background: var(--app-hero-bg); }
-  .theme-hero-overlay { background: var(--app-hero-overlay); }
   .theme-hero-fade { background: var(--app-hero-fade); }
   .theme-scrim { background: var(--app-scrim); }
 
@@ -754,20 +753,14 @@ video::cue(*) {
 
 
 @keyframes pulse-soft { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
-@keyframes hero-in { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1.02); } }
-@keyframes title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 /* Abyss 风格的区块级联上浮淡入 */
 @keyframes section-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
 .animate-pulse-soft { animation: pulse-soft 1.5s ease-in-out infinite; }
-.animate-hero-in { animation: hero-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-title-in { animation: title-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-section-up { animation: section-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-soft,
-  .animate-hero-in,
-  .animate-title-in,
   .animate-section-up { animation: none !important; }
 }
 

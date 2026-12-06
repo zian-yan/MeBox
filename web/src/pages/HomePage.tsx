@@ -18,7 +18,6 @@ import { partitionPreviewIDs } from '../utils/remoteEmby'
 import {
   ContinueWatchingSection,
   ContinueWatchingSkeleton,
-  HomeCarouselSection,
   HomeEmptyState,
   HomeLibrariesSection,
   HomeLibraryRowSection,
@@ -26,8 +25,6 @@ import {
 } from './HomePageSections'
 import { ReaderHomeContent } from './reader/ReaderHomeContent'
 import { useReaderSettingsStore } from '../stores/readerSettings'
-
-const hasArtwork = (media?: Media | null) => !!(media?.poster_url || media?.backdrop_url)
 
 export function HomePage() {
   const [libraries, setLibraries] = useState<Library[]>([])
@@ -180,15 +177,11 @@ export function HomePage() {
     )
   }, [])
 
-  // 3. 首屏只预取轮播和前三行所需的预览；入口卡片进入视口后自行按批加载。
+  // 3. 首屏只预取前三行所需的预览；入口卡片进入视口后自行按批加载。
   useEffect(() => {
     if (taggedLibraries.length === 0) return
-    const carouselLibIds = taggedLibraries
-      .filter((l) => l.carousel_enabled === true)
-      .map((l) => l.id)
     const topRowLibIds = taggedLibraries.slice(0, 3).map((l) => l.id)
-    const shelfTargets = Array.from(new Set([...carouselLibIds, ...topRowLibIds]))
-    void fetchPreviews(shelfTargets, 10)
+    void fetchPreviews(topRowLibIds, 10)
   }, [taggedLibraries, fetchPreviews])
 
   // 4. 媒体库展示行渐进流式加载：默认先检视前 3 个库，随向下滚动逐步检视后续库
@@ -264,15 +257,6 @@ export function HomePage() {
     }
   }, [hasMoreLibraries, revealMoreLibraries, visibleLibraries.length])
 
-  // Quick lookup map for libraries
-  const libraryMap = useMemo(() => {
-    const map = new Map<string, Library>()
-    for (const lib of libraries) {
-      map.set(lib.id, lib)
-    }
-    return map
-  }, [libraries])
-
   // Counts lookup
   const libraryCounts = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -281,41 +265,6 @@ export function HomePage() {
     }
     return counts
   }, [libraries, libraryData])
-
-  // Compute items to show in the Hero Carousel. Only libraries flagged
-  // carousel_enabled contribute; a library's items array is empty for
-  // series-type libs (loaded via /series), so gate on cards instead.
-  const carouselItems = useMemo(() => {
-    const candidateMedia: Media[] = []
-    const effectiveSelectedIds = taggedLibraries
-      .filter((l) => l.carousel_enabled === true)
-      .map((l) => l.id)
-
-    for (const libId of effectiveSelectedIds) {
-      const data = libraryData[libId]
-      if (data && data.cards.length > 0) {
-        for (const card of data.cards) {
-          if (hasArtwork(card.rep)) {
-            candidateMedia.push(card.rep)
-          }
-        }
-      }
-    }
-
-    // Fallback to all loaded items with artwork
-    if (candidateMedia.length === 0) {
-      for (const lib of taggedLibraries) {
-        const data = libraryData[lib.id]
-        if (data) {
-          for (const card of data.cards) {
-            candidateMedia.push(card.rep)
-          }
-        }
-      }
-    }
-
-    return candidateMedia.slice(0, 10)
-  }, [taggedLibraries, libraryData])
 
   // 库列表还没回来先展示整页 loading；库为空时再等一下播放记录，
   // 以免在"空站点"和"有观看记录"两个终态之间闪空白。
@@ -340,14 +289,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-10 pb-20 sm:space-y-14">
-      {/* 1. 顶部海报轮播区 */}
-      {carouselItems.length > 0 && (
-        <div className="animate-section-up">
-          <HomeCarouselSection items={carouselItems} libraryMap={libraryMap} />
-        </div>
-      )}
-
-      {/* 2. 继续观看（独立加载，未回来前展示同构骨架） */}
+      {/* 1. 继续观看（独立加载，未回来前展示同构骨架） */}
       {historyLoading && <ContinueWatchingSkeleton />}
       {!historyLoading && history.length > 0 && (
         <div className="animate-section-up">
@@ -355,7 +297,7 @@ export function HomePage() {
         </div>
       )}
 
-      {/* 3. 媒体库标签栏 + 卡片区（每页展示 20 个媒体库） */}
+      {/* 2. 媒体库标签栏 + 卡片区（每页展示 20 个媒体库） */}
       {sortedLibraries.length > 0 && (
         <section className="space-y-5">
           <LibraryTagBar
@@ -399,7 +341,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* 4. 各媒体库内容展示行（向下滑动渐进流式加载，不受上方20个分页限制） */}
+      {/* 3. 各媒体库内容展示行（向下滑动渐进流式加载，不受上方20个分页限制） */}
       {(visibleLibraries.length > 0 || hasMoreLibraries) && (
         <div className="space-y-10">
           {visibleLibraries.map((lib) => {

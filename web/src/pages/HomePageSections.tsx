@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -12,8 +11,6 @@ import {
   Pin,
   Play,
   PlayCircle,
-  Sparkles,
-  Star,
   Tv,
 } from 'lucide-react'
 
@@ -138,7 +135,7 @@ export function HomeEmptyState() {
       className="mx-auto max-w-md"
       icon={<Film className="h-8 w-8" />}
       title="媒体库还是空的"
-      description="添加媒体目录并扫描后，这里会显示海报轮播、继续观看和媒体库内容。"
+      description="添加媒体目录并扫描后，这里会显示继续观看、媒体库入口与各库内容。"
       action={
         <Link to="/libraries" className="btn-primary">
           前往媒体库
@@ -168,169 +165,6 @@ export function ContinueWatchingSkeleton() {
           />
         ))}
       </div>
-    </section>
-  )
-}
-
-/* =========================================================================
-   1. 海报轮播区 (Hero Carousel) — 全幅剧照 + 黑场渐变 + 反白按钮
-   ========================================================================= */
-
-export function HomeCarouselSection({
-  items,
-  libraryMap,
-}: {
-  items: Media[]
-  libraryMap: Map<string, Library>
-}) {
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
-
-  const currentItem = items[currentIndex] || items[0]
-  const count = items.length
-
-  useEffect(() => {
-    if (count <= 1 || isPaused) return
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % count)
-    }, 6000)
-    return () => clearInterval(timer)
-  }, [count, isPaused])
-
-  if (!currentItem) return null
-
-  const handlePrev = () => setCurrentIndex((prev) => (prev - 1 + count) % count)
-  const handleNext = () => setCurrentIndex((prev) => (prev + 1) % count)
-
-  const visual = currentItem.backdrop_url || currentItem.poster_url || ''
-  const lib = libraryMap.get(currentItem.display_library_id || currentItem.library_id)
-  const meta = [
-    currentItem.year > 0 ? `${currentItem.year}` : null,
-    currentItem.video_codec ? currentItem.video_codec.toUpperCase() : null,
-    currentItem.container ? currentItem.container.toUpperCase() : null,
-    lib ? lib.name : null,
-  ].filter(Boolean) as string[]
-
-  return (
-    <section
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-glass-xl border border-[var(--app-border)] bg-black shadow-hero sm:min-h-[480px] md:min-h-[540px]"
-    >
-      {/* Backdrop */}
-      <div className="absolute inset-0 z-0">
-        <div className="theme-hero-bg h-full w-full" />
-        {visual && (
-          <img
-            key={visual + currentItem.id}
-            src={imageURL(visual, currentItem.updated_at, ARTWORK.backdropHero)}
-            alt=""
-            {...{ fetchpriority: 'high' }}
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-center animate-hero-in"
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
-          />
-        )}
-        <div className="theme-hero-overlay absolute inset-0" />
-        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black via-black/60 to-transparent" />
-      </div>
-
-      {/* Content */}
-      <div className="relative z-10 max-w-[46rem] px-6 pb-16 pt-24 sm:px-10 sm:pb-20 md:px-14 md:pb-24">
-        <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
-          <span className="inline-flex items-center gap-1.5 text-white/80">
-            <Sparkles size={12} fill="currentColor" />
-            焦点推荐
-          </span>
-          {meta.map((item) => (
-            <span key={item} className="inline-flex items-center gap-2.5">
-              <span className="h-1 w-1 rounded-full bg-white/35" />
-              {item}
-            </span>
-          ))}
-        </div>
-
-        <h1
-          key={currentItem.title + currentItem.id}
-          className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-white animate-title-in sm:text-5xl md:text-6xl"
-        >
-          {currentItem.title}
-        </h1>
-
-        {currentItem.original_name && currentItem.original_name !== currentItem.title && (
-          <p className="mt-2 text-sm font-medium text-white/55">{currentItem.original_name}</p>
-        )}
-
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-white/70">
-          {currentItem.rating > 0 && (
-            <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
-              <Star size={12} fill="currentColor" />
-              {currentItem.rating.toFixed(1)}
-            </span>
-          )}
-          <p className="line-clamp-2 max-w-2xl text-[13px] leading-relaxed text-white/70 sm:line-clamp-3">
-            {currentItem.overview || '家庭私人媒体中心收藏，支持多端播放与高码率串流。'}
-          </p>
-        </div>
-
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Link
-            to={`/play/${currentItem.id}`}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#f5f5f7] px-6 py-3 text-sm font-semibold text-[#0a0a0b] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.6)] transition-all duration-300 ease-apple hover:scale-[1.02] hover:bg-white active:scale-[0.98]"
-          >
-            <Play size={15} fill="currentColor" />
-            <span>播放</span>
-          </Link>
-          <Link to={`/media/${currentItem.id}`} className="btn-glass">
-            <span>查看详情</span>
-            <ArrowRight size={15} />
-          </Link>
-        </div>
-      </div>
-
-      {/* Controls */}
-      {count > 1 && (
-        <>
-          <div className="absolute bottom-6 right-6 z-20 flex items-center gap-3 sm:bottom-8 sm:right-10">
-            <div className="flex items-center gap-1.5">
-              {items.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setCurrentIndex(idx)}
-                  aria-label={`第 ${idx + 1} 张`}
-                  className={`h-1.5 rounded-full transition-all duration-300 ease-apple ${
-                    idx === currentIndex
-                      ? 'w-6 bg-white'
-                      : 'w-1.5 bg-white/35 hover:bg-white/60'
-                  }`}
-                />
-              ))}
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handlePrev}
-                className="rounded-full border border-white/20 bg-white/10 p-1.5 text-white/80 backdrop-blur transition-colors hover:bg-white/20 hover:text-white"
-                title="上一张"
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                className="rounded-full border border-white/20 bg-white/10 p-1.5 text-white/80 backdrop-blur transition-colors hover:bg-white/20 hover:text-white"
-                title="下一张"
-              >
-                <ChevronRight size={15} />
-              </button>
-            </div>
-          </div>
-        </>
-      )}
     </section>
   )
 }
