@@ -56,7 +56,7 @@ In practice, MeBox gives you:
 
 - **Backend**: Go, Gin, GORM, SQLite or PostgreSQL, optional Redis and OpenSearch
 - **Frontend**: React 18, Vite, TypeScript, Tailwind CSS, Zustand
-- **Deployment**: Standalone Docker Compose templates, amd64/arm64 images, single-binary releases
+- **Deployment**: Standalone Docker Compose templates, amd64/arm64 images published to GHCR
 
 ---
 
@@ -189,7 +189,7 @@ go run ./cmd/server
 npm --prefix web run dev
 ```
 
-Release builds ship single-file binaries for Windows, Linux, and macOS on amd64 and arm64.
+CI publishes only Docker images for `linux/amd64` and `linux/arm64`; releases no longer carry single-file binaries.
 
 Build the Windows executable locally:
 

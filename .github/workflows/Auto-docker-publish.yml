@@ -4,9 +4,10 @@ name: Build & Publish
 # - VERSION 文件单独存放在 version 分支，发布流水线读取并自增写回 version 分支，
 #   main 分支不出现任何 CI 提交，本地推送永不与远程冲突。
 # - push main 不再触发发布：仅运行 ci.yml 做校验/测试。
-# - push tag v*：正式发版，版本号取 tag 名（不 bump version 分支），发布 latest +
-#   版本镜像、GitHub Release、多平台单文件二进制，并部署服务器。
+# - push tag v*：正式发版，版本号取 tag 名（不 bump version 分支），只发布 Docker
+#   镜像（linux/amd64、linux/arm64，即 Docker 唯一支持的两种架构），并部署服务器。
 # - 手动触发：版本号在 version 分支当前值上自增，等同一次完整发布。
+# - 不创建 GitHub Release，也不产出 Windows/macOS 等 Docker 用不到的二进制产物。
 # 查看当前版本号：git show origin/version:VERSION
 on:
   push:
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # 读写 version 分支、发布 Release 与上传二进制需要
+  contents: write  # 写回 version 分支需要；不再用于发布 Release 附件
   packages: write
 
 jobs:
@@ -71,7 +72,7 @@ jobs:
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
-      # 3. 登录 GHCR
+      # 4. 登录 GHCR
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
@@ -79,7 +80,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 4. 提取镜像元数据
+      # 5. 提取镜像元数据
       - name: Extract image metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -89,7 +90,8 @@ jobs:
             type=raw,value=latest
             type=raw,value=${{ steps.version.outputs.version }}
 
-      # 5. 构建并推送
+      # 6. 构建并推送：只发布 Docker 镜像，架构限定为 Docker 实际可运行的
+      #    linux/amd64 与 linux/arm64，不产出其它平台的二进制产物。
       - name: Build & push
         uses: docker/build-push-action@v6
         with:
@@ -104,129 +106,6 @@ jobs:
             VERSION=${{ steps.version.outputs.release_tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  # 单文件可执行构建：把前端打包进二进制（go:embed），交叉编译 Windows /
-  # Linux / macOS 的 amd64 / arm64 产物，作为 GitHub Release 附件发布。
-  build-frontend:
-    needs: [build-image]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
-          cache-dependency-path: web/package-lock.json
-      - name: Install
-        working-directory: web
-        run: npm ci
-      - name: Build SPA
-        working-directory: web
-        run: npm run build
-      - name: Upload web/dist
-        uses: actions/upload-artifact@v4
-        with:
-          name: web-dist
-          path: web/dist
-          retention-days: 1
-
-  # 先创建（幂等）空的 GitHub Release，供后续 build-binaries 并行上传附件，
-  # 也避免矩阵各 job 并发 upload 时 release 尚不存在而互相竞争。
-  publish-create-release:
-    needs: [build-image]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.build-image.outputs.release_tag }}
-        run: |
-          set -eux
-          # tag push 时 tag 已存在；手动触发时基于当前 main 创建 tag（幂等）
-          if ! git rev-parse "$RELEASE_TAG" >/dev/null 2>&1; then
-            git tag "$RELEASE_TAG"
-            git push origin "$RELEASE_TAG"
-          fi
-          gh release create "$RELEASE_TAG" \
-            --title "MeBox ${{ needs.build-image.outputs.version }}" \
-            --notes "自动化发布 ${{ needs.build-image.outputs.version }}" \
-            --verify-tag --latest || true
-
-  build-binaries:
-    needs: [build-image, build-frontend, publish-create-release]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-            ext: ""
-          - goos: linux
-            goarch: arm64
-            ext: ""
-          - goos: windows
-            goarch: amd64
-            ext: .exe
-          - goos: windows
-            goarch: arm64
-            ext: .exe
-          - goos: darwin
-            goarch: amd64
-            ext: ""
-          - goos: darwin
-            goarch: arm64
-            ext: ""
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.26'
-          cache: true
-      - name: Download web/dist
-        uses: actions/download-artifact@v4
-        with:
-          name: web-dist
-          path: web/dist
-      - name: Build binary
-        run: |
-          LDFLAGS="-s -w -X main.version=${{ needs.build-image.outputs.release_tag }}"
-          if [ "${{ matrix.goos }}" = "windows" ]; then
-            LDFLAGS="$LDFLAGS -H=windowsgui"
-          fi
-          CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} \
-            go build -trimpath -ldflags="$LDFLAGS" \
-            -o "dist/mebox-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" ./cmd/server
-      - name: Package
-        run: |
-          mkdir -p package/mebox
-          cp "dist/mebox-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}" package/mebox/mebox${{ matrix.ext }}
-          cp README.md package/mebox/ 2>/dev/null || true
-          if [ "${{ matrix.goos }}" = "windows" ]; then
-            (cd package && zip -r "../mebox_${{ matrix.goos }}_${{ matrix.goarch }}.zip" mebox)
-          else
-            tar -czf "mebox_${{ matrix.goos }}_${{ matrix.goarch }}.tar.gz" -C package mebox
-          fi
-      - name: Upload to GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.build-image.outputs.release_tag }}
-        run: |
-          set -eux
-          PKG="mebox_${{ matrix.goos }}_${{ matrix.goarch }}.zip"
-          TAR="mebox_${{ matrix.goos }}_${{ matrix.goarch }}.tar.gz"
-          # 并发上传到同一 release 各自文件，--clobber 幂等覆盖
-          if [ -f "$PKG" ]; then
-            for i in 1 2 3; do gh release upload "$RELEASE_TAG" "$PKG" --clobber && break || sleep 5; done
-          fi
-          if [ -f "$TAR" ]; then
-            for i in 1 2 3; do gh release upload "$RELEASE_TAG" "$TAR" --clobber && break || sleep 5; done
-          fi
 
   deploy:
     name: Deploy to Server
