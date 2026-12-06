@@ -51,7 +51,8 @@ function episodeFullLabel(ep: Media): string {
     const title = ep.episode_title?.trim()
     return title && title !== ep.title?.trim() ? `${label} · ${title}` : label
   }
-  return ep.episode_title?.trim() || ep.title?.trim() || '未命名'
+  // 没有集号也没有标题时不写占位名，交给调用方决定是否隐藏这一行。
+  return ep.episode_title?.trim() || ep.title?.trim() || ''
 }
 
 export function PlayerMobileTheaterInfo({

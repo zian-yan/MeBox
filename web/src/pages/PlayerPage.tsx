@@ -2832,8 +2832,9 @@ function formatEpisodeDisplay(ep: Media, siblings: Media[]): string {
     return mediaTitle
   }
 
+  // 集号优先于占位名：标题缺失时显示「第 N 集」，两样都没有才留空。
   const episodeLabel = formatEpisodeLabel(ep)
-  return episodeLabel || mediaTitle || title || '未命名'
+  return episodeLabel || mediaTitle || title || ''
 }
 
 function looksLikeSeriesTitle(ep: Media, title: string, siblings: Media[]): boolean {

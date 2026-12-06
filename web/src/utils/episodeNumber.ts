@@ -28,6 +28,22 @@ export function formatEpisodeLabel(media: EpisodeNumberSource): string {
   return value ? `第 ${value} 集` : ''
 }
 
+/**
+ * 列表 / 卡片上显示的条目标题。
+ *
+ * 剧集数据缺失（刮削不到标题、文件名也没有可读名）时标题会是空串，
+ * 直接渲染就成了空白或「未命名」占位。规则统一为：有标题用标题，
+ * 没有标题就用集号「第 N 集」，两者都没有才回退到调用方给的兜底文案。
+ */
+export function displayMediaTitle(
+  media: (EpisodeNumberSource & { title?: string }) | null | undefined,
+  fallback = '',
+): string {
+  const title = media?.title?.trim()
+  if (title) return title
+  return formatEpisodeLabel(media) || fallback
+}
+
 /** 按 (季, 集, 小数部分) 升序比较，供剧集列表排序复用。 */
 export function compareEpisodeOrder(a: Media, b: Media): number {
   const seasonDiff = (a.season_num ?? 0) - (b.season_num ?? 0)

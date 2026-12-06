@@ -5,6 +5,7 @@ import { ARTWORK, imageURL } from '../api/client'
 import type { Media } from '../types'
 import type { MediaDensity } from '../utils/mediaDensity'
 import { formatDuration } from '../pages/libraryPageModel'
+import { displayMediaTitle } from '../utils/episodeNumber'
 import { MediaActionMenu, type MediaActionGroup } from './MediaActionMenu'
 import { MediaCardRow } from './MediaCardRow'
 
@@ -53,6 +54,7 @@ export const MediaCard = memo(function MediaCard({
   const displayRating = rating ?? media.rating
   const versionCount = media.versions?.length ?? 0
   const libraryName = media.display_library_name || media.library_name
+  const cardTitle = displayMediaTitle(media)
   const duration = formatDuration(media.duration_sec)
   // renderActions 延迟到卡片自身渲染时才调用，保证 memo 生效
   const actionContent = actions ?? renderActions?.(media)
@@ -117,7 +119,7 @@ export const MediaCard = memo(function MediaCard({
             )}
             <img
               src={posterSrc}
-              alt={media.title}
+              alt={cardTitle}
               loading="lazy"
               decoding="async"
               onLoad={(event) => {

@@ -18,6 +18,7 @@ import toast from 'react-hot-toast'
 import { api } from '../api/client'
 import { playbackAPI } from '../api/playback'
 import type { Media } from '../types'
+import { displayMediaTitle } from '../utils/episodeNumber'
 
 export type MediaActionItem = {
   id: string
@@ -275,7 +276,7 @@ export function MediaActionMenu({ media, extraGroups, onChanged, compact, classN
       <div
         ref={menuRef}
         role="menu"
-        aria-label={`${media.title} 的操作`}
+        aria-label={`${displayMediaTitle(media)} 的操作`}
         onKeyDown={onMenuKeyDown}
         className={
           isSheet
@@ -343,7 +344,7 @@ export function MediaActionMenu({ media, extraGroups, onChanged, compact, classN
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`更多操作：${media.title}`}
+        aria-label={`更多操作：${displayMediaTitle(media)}`}
         title="更多操作"
         onClick={openMenu}
         className={

@@ -24,6 +24,11 @@ export type ModalProps = {
   className?: string
   /** 面板内容区是否可滚动（默认 true） */
   scrollBody?: boolean
+  /**
+   * 内容区附加类名。滚动交给内部分区接管时（`scrollBody={false}`），
+   * 用它把内容区变成 `flex flex-col`，让内部 `flex-1 min-h-0` 的列表真正拿到高度。
+   */
+  bodyClassName?: string
 }
 
 const SIZE_CLASS: Record<ModalSize, string> = {
@@ -51,6 +56,7 @@ export function Modal({
   hideCloseButton = false,
   className,
   scrollBody = true,
+  bodyClassName,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   useDialogBehavior({ open, onClose, containerRef: panelRef, restoreFocus })
@@ -99,6 +105,7 @@ export function Modal({
             'min-h-0 flex-1 px-5 pb-5 sm:px-6',
             !title && 'pt-5',
             scrollBody && 'overflow-y-auto overscroll-contain',
+            bodyClassName,
           )}
         >
           {children}

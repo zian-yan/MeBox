@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Star } from 'lucide-react'
 
 import type { EmbyMediaStream, Media } from '../types'
+import { displayMediaTitle } from '../utils/episodeNumber'
 
 type MediaDetailMetadataProps = {
   media: Media
@@ -12,7 +13,8 @@ type MediaDetailMetadataProps = {
  * 与 Emby 详情页的「封面压字」排版一致。
  */
 export function MediaDetailMetadata({ media }: MediaDetailMetadataProps) {
-  const heading = media.episode_title?.trim() || media.title
+  // 单集标题为空时用集号当主标题，避免 Hero 区出现空白或「未命名」。
+  const heading = media.episode_title?.trim() || displayMediaTitle(media)
   const showTitleContext = Boolean(media.episode_title?.trim() && media.title && media.title !== heading)
   const libraryName = media.display_library_name || media.library_name
   const genres = parseCSV(media.genres)
@@ -306,39 +308,59 @@ function trackFieldsFor(type: string, hdrFormat?: string): (track: EmbyMediaStre
 }
 
 /**
- * 动态范围标签：VideoRange 只有 HDR/SDR，杜比视界的 Profile 差异来自片级
- * hdr_format。P5 没有兼容层，普通 HDR 设备直接播放会偏色，必须标出来。
+ * 杜比视界兼容层说明。
  *
- * 键统一小写，同时容纳三种来源：hdr_format（dolby_vision_p5 …）、
- * VideoRangeType（DOVI / DOVIWithEL …，Jellyfin）与 ExtendedVideoType
- * （DolbyVision / HyperLogGamma …，Emby）。
+ * 不再把整条动态范围压成一句中文（「杜比视界 P5」），而是按 Jellyfin 的字段
+ * 拆开：动态范围 = HDR/SDR，动态范围类型 = DOVI/HDR10 原始枚举，
+ * 杜比视界标题 = 「Dolby Vision Profile N」，兼容层单列一行。
  */
-const HDR_FORMAT_LABELS: Record<string, string> = {
-  dolby_vision_p5: '杜比视界 P5（无 HDR10 兼容层）',
-  dolby_vision_p7: '杜比视界 P7（含增强层）',
-  dolby_vision_p8: '杜比视界 P8（兼容 HDR10/HLG）',
-  dolby_vision: '杜比视界',
-  dovi: '杜比视界',
-  dolbyvision: '杜比视界',
-  doviwithel: '杜比视界（增强层）',
-  doviwithhdr10: '杜比视界（HDR10 兼容层）',
-  doviwithhlg: '杜比视界（HLG 兼容层）',
-  hdr10_plus: 'HDR10+',
-  hdr10plus: 'HDR10+',
-  hdr10: 'HDR10',
-  hlg: 'HLG',
-  hyperloggamma: 'HLG',
+const DV_COMPAT_LABELS: Record<number, string> = {
+  5: '无（需支持杜比视界的设备）',
+  7: '含增强层（BL+EL）',
+  8: 'HDR10 / HLG 兼容层',
 }
 
-function dynamicRangeLabel(track: EmbyMediaStream, hdrFormat?: string): string | undefined {
-  for (const raw of [hdrFormat, track.VideoRangeType, track.ExtendedVideoType]) {
-    const key = (raw || '').trim().toLowerCase()
-    if (key && HDR_FORMAT_LABELS[key]) return HDR_FORMAT_LABELS[key]
+/** 从 hdr_format、Jellyfin 枚举或探测出的标题里猜出杜比视界 Profile 号。 */
+function dolbyVisionProfile(track: EmbyMediaStream, hdrFormat?: string): number | undefined {
+  const fromFormat = /dolby_vision_p(\d)/i.exec(hdrFormat || '')?.[1]
+  if (fromFormat) return Number(fromFormat)
+
+  const formatKey = (hdrFormat || '').trim().toLowerCase()
+  if (formatKey === 'doviwithel') return 7
+  if (formatKey === 'doviwithhdr10' || formatKey === 'doviwithhlg') return 8
+
+  const fromRangeType = /dovi(?:withel|withhdr10|withhlg)?/i.exec(track.VideoRangeType || '')?.[0]
+  if (fromRangeType) {
+    const key = fromRangeType.toLowerCase()
+    if (key === 'doviwithhdr10' || key === 'doviwithhlg') return 8
+    if (key === 'doviwithel') return 7
   }
-  return text(track.VideoRange)
+
+  const fromTitle = /(?:dv|profile)\s*p?(\d)\b/i.exec(`${track.DisplayTitle || ''} ${track.Title || ''}`)?.[1]
+  return fromTitle ? Number(fromTitle) : undefined
+}
+
+function isDolbyVision(track: EmbyMediaStream, profile?: number): boolean {
+  if (profile !== undefined) return true
+  const keys = [track.VideoRangeType, track.ExtendedVideoType]
+  return keys.some((raw) => /dovi|dolby/i.test(raw || ''))
+}
+
+/** 动态范围类型：优先用原始枚举（DOVI / DOVIWithEL / HDR10Plus…），缺省时按片级格式推断。 */
+function dynamicRangeType(track: EmbyMediaStream, hdrFormat?: string, dv?: boolean): string | undefined {
+  const rawType = text(track.VideoRangeType)
+  if (rawType) return rawType
+  const key = (hdrFormat || '').trim().toLowerCase()
+  if (dv) return 'DOVI'
+  if (key === 'hdr10_plus' || key === 'hdr10plus') return 'HDR10Plus'
+  if (key === 'hdr10') return 'HDR10'
+  if (key === 'hlg' || key === 'hyperloggamma') return 'HLG'
+  return undefined
 }
 
 function videoTrackFields(track: EmbyMediaStream, hdrFormat?: string): FieldDef[] {
+  const dvProfile = dolbyVisionProfile(track, hdrFormat)
+  const dv = isDolbyVision(track, dvProfile)
   return [
     ['标题', text(track.Title)],
     ['语言', languageLabel(track)],
@@ -355,7 +377,11 @@ function videoTrackFields(track: EmbyMediaStream, hdrFormat?: string): FieldDef[
     ['比特率', bitRate(track.BitRate)],
     ['位深度', bitDepth(track.BitDepth)],
     ['参考帧', numeric(track.RefFrames)],
-    ['动态范围', dynamicRangeLabel(track, hdrFormat)],
+    // 动态范围拆成 Jellyfin 的四行：范围 / 类型 / 杜比视界标题 / 兼容层。
+    ['动态范围', text(track.VideoRange)],
+    ['动态范围类型', dynamicRangeType(track, hdrFormat, dv)],
+    ['杜比视界标题', dv ? (dvProfile ? `Dolby Vision Profile ${dvProfile}` : 'Dolby Vision') : undefined],
+    ['杜比视界兼容层', dv && dvProfile ? DV_COMPAT_LABELS[dvProfile] : undefined],
     ['色彩空间', text(track.ColorSpace)],
     ['色彩转换', text(track.ColorTransfer)],
     ['色彩原色', text(track.ColorPrimaries)],

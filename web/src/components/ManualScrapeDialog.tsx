@@ -68,6 +68,12 @@ export function ManualScrapeDialog({
       onClose={onClose}
       size="xl"
       scrollBody={false}
+      // 内容区做成 flex 容器：待匹配清单与搜索栏固定在顶部，
+      // 候选列表用 flex-1 + min-h-0 自己滚动（百分比高度在自动高度面板里拿不到约束，
+      // 这正是之前「整页无法下滑」的原因）。
+      bodyClassName="flex flex-col overflow-hidden"
+      // 固定高度而非仅 max-height：内部 flex-1 的候选列表需要确定的可用高度才能滚动。
+      className="h-[88dvh] sm:h-[86dvh] sm:max-h-[86dvh]"
       title={
         <span className="block min-w-0">
           <span className="block truncate">手动搜索刮削</span>
@@ -78,7 +84,7 @@ export function ManualScrapeDialog({
         </span>
       }
     >
-      <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <ManualScrapeTargetList targets={targetMedia} />
 
         <ManualScrapeSearchControls

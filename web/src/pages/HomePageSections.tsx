@@ -27,7 +27,7 @@ import type { SeriesCard } from '../utils/groupSeries'
 import { seriesCardLink } from '../utils/groupSeries'
 import { isRemoteEmbyID } from '../utils/remoteEmby'
 import { getLibraryArtworks } from './librariesPageModel'
-import { formatEpisodeNumber } from '../utils/episodeNumber'
+import { displayMediaTitle, formatEpisodeNumber } from '../utils/episodeNumber'
 
 const TYPE_ICONS: Record<string, ReactNode> = {
   movie: <Film size={18} />,
@@ -516,7 +516,7 @@ function ContinueCard({ media, progress }: { media: Media; progress: number }) {
 
       <div className="absolute inset-x-0 bottom-0 space-y-1.5 p-3">
         <p className="truncate text-[13px] font-semibold text-white drop-shadow">
-          {media.title}
+          {displayMediaTitle(media)}
         </p>
         <div className="flex items-center gap-2 text-[11px] text-white/65">
           {media.year > 0 && <span>{media.year}</span>}

@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { RowSkeleton } from '../components/ui/Skeleton'
 import { isRemoteEmbyID } from '../utils/remoteEmby'
+import { displayMediaTitle } from '../utils/episodeNumber'
 import type { HistoryItem, Media } from '../types'
 
 function fmtDuration(ms: number): string {
@@ -134,7 +135,7 @@ export function WatchHistoryPage() {
                 {m.poster_url ? (
                   <img
                     src={imageURL(m.poster_url, m.updated_at, ARTWORK.posterCard)}
-                    alt={m.title}
+                    alt={displayMediaTitle(m)}
                     className="h-full w-full object-cover"
                     referrerPolicy="no-referrer"
                     loading="lazy"
@@ -147,7 +148,7 @@ export function WatchHistoryPage() {
                   state={{ from: '/history' }}
                   className="block truncate font-medium text-[var(--app-text)] transition-colors hover:text-[var(--app-brand-text)]"
                 >
-                  {m.title}
+                  {displayMediaTitle(m)}
                 </Link>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-muted)]">
                   <span>{fmtDuration(h.position_ms)} / {fmtDuration(h.duration_ms)}</span>

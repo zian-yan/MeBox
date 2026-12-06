@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ChevronLeft, ChevronRight, ImageOff, Search, WifiOff } from 'lucide-react'
 
 import { qualityAPI, type MediaQualityIssue, type MediaQualityRow } from '../api/quality'
+import { displayMediaTitle } from '../utils/episodeNumber'
 
 const tabs: { key: MediaQualityIssue; label: string; icon: typeof AlertTriangle }[] = [
   { key: 'unmatched', label: '未匹配元数据', icon: Search },
@@ -59,7 +60,7 @@ export function MediaQualityPage() {
       {!error && !loading && (items.length === 0 ? <div className="glass-panel py-12 text-center text-sm text-[var(--app-muted)]">{page > 1 ? '本页没有结果，请返回上一页。' : '当前分类没有待处理媒体。'}</div> : (
         <div className="divide-y divide-sand-200 overflow-hidden rounded-2xl border border-sand-200 bg-white/60">
           {items.map(({ media }) => <article key={media.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0"><Link to={`/media/${media.id}`} className="break-words font-semibold text-[var(--app-text)] hover:text-[var(--app-brand-text)]">{media.title}</Link><p className="mt-1 break-all text-xs text-[var(--app-muted)]">{media.library_name || '未知媒体库'} · {media.path}</p><p className="mt-1 text-xs text-[var(--app-muted)]">{media.year || '年份未知'}{media.scrape_status ? ` · ${media.scrape_status}` : ''}{media.missing_since ? ` · 失联于 ${new Date(media.missing_since).toLocaleString()}` : ''}</p></div>
+            <div className="min-w-0"><Link to={`/media/${media.id}`} className="break-words font-semibold text-[var(--app-text)] hover:text-[var(--app-brand-text)]">{displayMediaTitle(media)}</Link><p className="mt-1 break-all text-xs text-[var(--app-muted)]">{media.library_name || '未知媒体库'} · {media.path}</p><p className="mt-1 text-xs text-[var(--app-muted)]">{media.year || '年份未知'}{media.scrape_status ? ` · ${media.scrape_status}` : ''}{media.missing_since ? ` · 失联于 ${new Date(media.missing_since).toLocaleString()}` : ''}</p></div>
             <Link to={`/media/${media.id}`} className="btn-outline">查看并处理</Link>
           </article>)}
         </div>

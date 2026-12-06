@@ -48,7 +48,7 @@ export function ManualScrapeTargetList({ targets }: { targets: Media[] }) {
   if (targets.length === 0) return null
 
   return (
-    <section className="border-b border-sand-200 bg-white px-5 py-3">
+    <section className="shrink-0 border-b border-sand-200 bg-white px-5 py-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <FolderOpen size={13} className="shrink-0 text-[var(--app-muted)]" />
         <h3 className="text-xs font-bold text-[var(--app-subtle)]">待匹配媒体</h3>
@@ -145,7 +145,7 @@ export function ManualScrapeSearchControls({
   onEpisodeArtworkChange,
 }: ManualScrapeSearchControlsProps) {
   return (
-    <div className="grid min-w-0 gap-4 border-b border-sand-200 bg-sand-50/40 p-5">
+    <div className="grid min-w-0 shrink-0 gap-4 border-b border-sand-200 bg-sand-50/40 p-5">
       <ManualScrapeQueryBar
         query={query}
         searching={searching}

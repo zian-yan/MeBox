@@ -5,6 +5,7 @@ import { Film, Layers, Star } from 'lucide-react'
 import { ARTWORK, imageURL } from '../api/client'
 import type { Media } from '../types'
 import { formatDuration } from '../pages/libraryPageModel'
+import { displayMediaTitle } from '../utils/episodeNumber'
 import { MediaActionMenu, type MediaActionGroup } from './MediaActionMenu'
 
 const ACTION_OVERLAY_CLASS =
@@ -51,6 +52,7 @@ export const MediaCardRow = memo(function MediaCardRow({
   const displayRating = rating ?? media.rating
   const versionCount = media.versions?.length ?? 0
   const libraryName = media.display_library_name || media.library_name
+  const cardTitle = displayMediaTitle(media)
   const actionContent = actions ?? renderActions?.(media)
   const menu = hideMenu ? null : (
     <MediaActionMenu
@@ -75,7 +77,7 @@ export const MediaCardRow = memo(function MediaCardRow({
         {media.poster_url || media.backdrop_url ? (
           <img
             src={thumbSrc}
-            alt={media.title}
+            alt={cardTitle}
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover"
@@ -98,7 +100,7 @@ export const MediaCardRow = memo(function MediaCardRow({
 
       <div className="min-w-0 flex-1 space-y-1">
         <p className="truncate text-[14px] font-semibold text-[var(--app-text)] transition-colors duration-200 group-hover/card:text-[var(--app-brand-text)] sm:text-[15px]">
-          {media.title}
+          {cardTitle}
         </p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--app-muted)]">
           <span>{media.year > 0 ? media.year : '—'}</span>

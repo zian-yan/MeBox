@@ -23,6 +23,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Segmented } from '../../components/ui/Segmented'
 import { invalidateLibraries } from '../../utils/libraryCache'
+import { displayMediaTitle } from '../../utils/episodeNumber'
 import type { Library, Media } from '../../types'
 
 const PAGE_SIZE = 24
@@ -228,7 +229,7 @@ export function AdminLibraryItemsPanel() {
             <li key={media.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <MediaThumb media={media} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[var(--app-text)]">{media.title}</p>
+                <p className="truncate text-sm font-semibold text-[var(--app-text)]">{displayMediaTitle(media)}</p>
                 <p className="truncate text-[11px] text-[var(--app-muted)]" title={media.path}>
                   {media.year || '年份未知'} · {media.scrape_status || '未刮削'} · {media.path}
                 </p>
@@ -320,8 +321,8 @@ function MediaGridCard({ media, busy, onEdit, onScrape, onProbe, onDelete }: Med
     <article className="glass-panel group flex gap-3 transition-all duration-250 ease-apple hover:-translate-y-0.5 hover:!border-[var(--app-border-strong)]">
       <MediaThumb media={media} size="md" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-[var(--app-text)]" title={media.title}>
-          {media.title}
+        <p className="truncate text-sm font-semibold text-[var(--app-text)]" title={displayMediaTitle(media)}>
+          {displayMediaTitle(media)}
         </p>
         <p className="mt-0.5 truncate text-[11px] text-[var(--app-muted)]" title={media.path}>
           {media.year || '年份未知'} · {media.scrape_status || '未刮削'}

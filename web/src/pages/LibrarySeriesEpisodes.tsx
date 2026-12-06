@@ -171,7 +171,8 @@ export function LibrarySeriesEpisodes({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                          {episodeLabel && (
+                          {/* 标题本身已用集号兜底时不再重复输出一遍「第 N 集」 */}
+                          {episodeLabel && episodeLabel !== mainTitle && (
                             <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">
                               {episodeLabel}
                             </span>
@@ -281,7 +282,8 @@ function episodeMainTitle(ep: Media, siblings: Media[]): string {
     )
     mainTitle = mainTitle.replace(prefixRegex, '').trim()
   }
-  return mainTitle || '未命名'
+  // 标题缺失时不写「未命名」，直接用集号兜底（第 12 集），避免占位名污染列表。
+  return mainTitle || formatEpisodeLabel(ep)
 }
 
 function formatAirDate(value?: string): string {
