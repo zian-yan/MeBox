@@ -10,7 +10,7 @@ export function ReaderModeSwitch() {
   const itemClass = (active: boolean) =>
     `flex items-center gap-1.5 rounded-xl border px-4 py-1.5 text-xs font-bold transition ${
       active
-        ? 'border-brand-500/60 bg-brand-500/10 text-brand-600'
+        ? 'border-brand-500/60 bg-brand-500/10 text-[var(--app-brand-text)]'
         : 'border-[var(--app-border)] text-[var(--app-muted)] hover:text-[var(--app-text)]'
     }`
 

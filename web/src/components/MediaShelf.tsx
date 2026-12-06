@@ -10,15 +10,27 @@ import { seriesCardLink } from '../utils/groupSeries'
 // 视觉参照「我的媒体 / 最近添加的 X」示例：标题左对齐、操作收敛成无边框图标。
 
 const NAV_BUTTON_CLASS =
-  'rounded-full p-1 text-[var(--app-muted)] transition-colors duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'
+  'flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-muted)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] active:scale-[0.94]'
 
 export function ShelfNavButtons({ onScroll }: { onScroll: (direction: 'left' | 'right') => void }) {
   return (
     <div className="flex shrink-0 items-center">
-      <button type="button" onClick={() => onScroll('left')} className={NAV_BUTTON_CLASS} title="向左滚动">
+      <button
+        type="button"
+        onClick={() => onScroll('left')}
+        className={NAV_BUTTON_CLASS}
+        title="向左滚动"
+        aria-label="向左滚动"
+      >
         <ChevronLeft size={18} strokeWidth={2.2} />
       </button>
-      <button type="button" onClick={() => onScroll('right')} className={NAV_BUTTON_CLASS} title="向右滚动">
+      <button
+        type="button"
+        onClick={() => onScroll('right')}
+        className={NAV_BUTTON_CLASS}
+        title="向右滚动"
+        aria-label="向右滚动"
+      >
         <ChevronRight size={18} strokeWidth={2.2} />
       </button>
     </div>

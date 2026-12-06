@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check, GripVertical, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -6,6 +6,8 @@ import { confirmAction } from './confirmAction'
 import { useDragReorder } from '../hooks/useDragReorder'
 import { MAX_BOOK_GROUPS, bookGroupNameError, normalizeBookGroupName } from '../utils/readerBookGroups'
 import type { BookGroup } from '../api/reader'
+import { Button } from './ui/Button'
+import { Modal } from './ui/Modal'
 
 export type ManageBookGroupsDialogProps = {
   groups: BookGroup[]
@@ -45,13 +47,7 @@ export function ManageBookGroupsDialogView({
     onReorder,
   )
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  // Esc 关闭由 ui/Modal 统一处理（且嵌套的 confirmAction 弹窗优先响应）。
 
   const submitCreate = () => {
     const name = normalizeBookGroupName(draftName)
@@ -90,36 +86,31 @@ export function ManageBookGroupsDialogView({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="管理分组"
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-panel)] shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--app-border)] px-5 py-4">
-          <div>
-            <h3 className="text-sm font-bold text-[var(--app-text)]">管理分组</h3>
-            <p className="mt-0.5 text-2xs text-[var(--app-muted)]">
-              拖拽调整顺序 · 最多 {MAX_BOOK_GROUPS} 个分组
-            </p>
+    <Modal
+      open
+      onClose={onClose}
+      size="sm"
+      scrollBody={false}
+      title={
+        <span className="block min-w-0">
+          <span className="block truncate text-sm font-bold">管理分组</span>
+          <span className="mt-0.5 block truncate text-2xs font-normal text-[var(--app-muted)]">
+            拖拽调整顺序 · 最多 {MAX_BOOK_GROUPS} 个分组
+          </span>
+        </span>
+      }
+      footer={
+        saving ? (
+          <div className="flex items-center justify-center gap-2 text-2xs text-[var(--app-muted)]">
+            <Loader2 size={12} className="animate-spin" /> 正在保存…
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
-            title="关闭"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 border-b border-[var(--app-border)] px-5 py-3">
+        ) : undefined
+      }
+    >
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="mb-3 flex items-center gap-2">
           <input
+            data-autofocus
             value={draftName}
             onChange={(event) => setDraftName(event.target.value)}
             onKeyDown={(event) => {
@@ -130,19 +121,20 @@ export function ManageBookGroupsDialogView({
             }}
             maxLength={24}
             placeholder="新分组名"
-            className="h-9 min-w-0 flex-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 text-xs font-semibold text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)] focus:border-brand-500"
+            className="glass-input h-9 min-w-0 flex-1 text-xs font-semibold"
           />
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={submitCreate}
             disabled={saving || !draftName.trim() || groups.length >= MAX_BOOK_GROUPS}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--app-border)] px-3 py-2 text-xs font-bold text-brand-600 transition hover:bg-[var(--app-hover)] disabled:opacity-40"
+            icon={<Plus size={13} />}
           >
-            <Plus size={13} /> 新建
-          </button>
+            新建
+          </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {groups.length === 0 ? (
             <p className="py-10 text-center text-xs text-[var(--app-muted)]">
               还没有分组，先在上方新建一个，再到书籍卡片上用「分组」按钮把书放进去
@@ -157,11 +149,11 @@ export function ManageBookGroupsDialogView({
                   <div
                     key={group.name}
                     {...dragProps(group.name)}
-                    className={`flex items-center gap-2 rounded-xl border px-2 py-2 transition ${
+                    className={`flex items-center gap-2 rounded-glass-sm border px-2 py-2 transition-colors ${
                       dragging
-                        ? 'border-brand-500/60 opacity-60'
+                        ? 'border-[var(--app-brand-border)] opacity-60'
                         : over
-                          ? 'border-brand-500/60 bg-brand-500/5'
+                          ? 'border-[var(--app-brand-border)] bg-[var(--app-brand-soft)]'
                           : 'border-transparent hover:bg-[var(--app-hover)]'
                     }`}
                   >
@@ -189,13 +181,14 @@ export function ManageBookGroupsDialogView({
                             }
                           }}
                           maxLength={24}
-                          className="h-7 min-w-0 flex-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-2 text-xs font-semibold text-[var(--app-text)] outline-none focus:border-brand-500"
+                          className="glass-input h-7 min-w-0 flex-1 px-2 text-xs font-semibold"
                         />
                         <button
                           type="button"
                           onClick={() => submitRename(group.name)}
-                          className="rounded-lg p-1.5 text-brand-600 hover:bg-[var(--app-hover)]"
+                          className="rounded-glass-xs p-1.5 text-[var(--app-brand-text)] transition-colors hover:bg-[var(--app-hover)]"
                           title="保存"
+                          aria-label="保存"
                         >
                           <Check size={14} />
                         </button>
@@ -205,8 +198,9 @@ export function ManageBookGroupsDialogView({
                             setRenaming('')
                             setRenameDraft('')
                           }}
-                          className="rounded-lg p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)]"
+                          className="rounded-glass-xs p-1.5 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)]"
                           title="取消"
+                          aria-label="取消"
                         >
                           <X size={14} />
                         </button>
@@ -225,16 +219,18 @@ export function ManageBookGroupsDialogView({
                             setRenaming(group.name)
                             setRenameDraft(group.name)
                           }}
-                          className="rounded-lg p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
+                          className="rounded-glass-xs p-1.5 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
                           title="重命名"
+                          aria-label="重命名"
                         >
                           <Pencil size={13} />
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleRemove(group.name)}
-                          className="rounded-lg p-1.5 text-[var(--app-muted)] hover:bg-red-500/10 hover:text-red-500"
+                          className="rounded-glass-xs p-1.5 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-danger-soft)] hover:text-[var(--app-danger-text)]"
                           title="删除分组"
+                          aria-label="删除分组"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -246,13 +242,7 @@ export function ManageBookGroupsDialogView({
             </div>
           )}
         </div>
-
-        {saving && (
-          <div className="flex items-center justify-center gap-2 border-t border-[var(--app-border)] py-2 text-2xs text-[var(--app-muted)]">
-            <Loader2 size={12} className="animate-spin" /> 正在保存…
-          </div>
-        )}
       </div>
-    </div>
+    </Modal>
   )
 }

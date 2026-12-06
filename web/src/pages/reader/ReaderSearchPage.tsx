@@ -251,11 +251,11 @@ export default function ReaderSearchPage() {
         <button
           type="button"
           onClick={() => setShowScope(true)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-1.5 text-2xs font-bold text-[var(--app-muted)] transition hover:border-brand-500/40 hover:text-brand-600"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-1.5 text-2xs font-bold text-[var(--app-muted)] transition hover:border-brand-500/40 hover:text-[var(--app-brand-text)]"
         >
           <ListFilter size={13} />
           搜索范围
-          <span className="text-brand-600">{scopeLabel}</span>
+          <span className="text-[var(--app-brand-text)]">{scopeLabel}</span>
         </button>
         {scopeAll && enabledSources.length > 0 && (
           <span className="text-2xs text-[var(--app-subtle)]">共 {enabledSources.length} 个启用书源</span>
@@ -294,14 +294,14 @@ export default function ReaderSearchPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => openBook(book)} className="min-w-0 text-left">
-                    <p className="truncate text-sm font-bold text-[var(--app-text)] hover:text-brand-600">{book.name}</p>
+                    <p className="truncate text-sm font-bold text-[var(--app-text)] hover:text-[var(--app-brand-text)]">{book.name}</p>
                   </button>
                   {book.origins.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setPicker(book)}
                       title="换源"
-                      className="shrink-0 rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-brand-600 transition hover:bg-brand-500/20"
+                      className="shrink-0 rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-[var(--app-brand-text)] transition hover:bg-brand-500/20"
                     >
                       {book.origins.length} 源可换
                     </button>
@@ -310,7 +310,7 @@ export default function ReaderSearchPage() {
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--app-muted)]">
                   <span className="truncate">{book.author || '佚名'}</span>
                   {splitKindTags(book.kind).map((k) => (
-                    <span key={k} className="shrink-0 rounded bg-brand-500/10 px-1 py-0.5 text-2xs font-bold text-brand-600">
+                    <span key={k} className="shrink-0 rounded bg-brand-500/10 px-1 py-0.5 text-2xs font-bold text-[var(--app-brand-text)]">
                       {k}
                     </span>
                   ))}
@@ -369,7 +369,7 @@ export default function ReaderSearchPage() {
                       <span className="min-w-0 break-all">{s.reason}</span>
                     </div>
                   ))}
-                  <Link to="/reader/sources" className="inline-block pt-1 text-2xs text-brand-600 hover:underline">
+                  <Link to="/reader/sources" className="inline-block pt-1 text-2xs text-[var(--app-brand-text)] hover:underline">
                     去书源管理排查 →
                   </Link>
                 </div>
@@ -381,7 +381,7 @@ export default function ReaderSearchPage() {
 
       {!searching && books === null && (
         <div className="py-24 text-center text-xs text-[var(--app-muted)]">
-          输入关键词开始搜索 · 需要 <Link to="/reader/sources" className="text-brand-600 hover:underline">先导入书源</Link>
+          输入关键词开始搜索 · 需要 <Link to="/reader/sources" className="text-[var(--app-brand-text)] hover:underline">先导入书源</Link>
         </div>
       )}
 

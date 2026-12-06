@@ -23,13 +23,13 @@ function TaskRow({ task }: { task: BackgroundTask }) {
         <Icon size={17} className={`mt-0.5 shrink-0 ${tone}`} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="break-words text-sm font-semibold text-ink-600">{task.name}</h3>
+            <h3 className="break-words text-sm font-semibold text-[var(--app-text)]">{task.name}</h3>
             <span className={`text-xs font-semibold ${tone}`}>{statusLabel(task.status)}</span>
           </div>
-          <p className="mt-1 text-xs text-ink-50">{task.message || task.stage || '—'} · {new Date(task.started_at).toLocaleString()}</p>
+          <p className="mt-1 text-xs text-[var(--app-muted)]">{task.message || task.stage || '—'} · {new Date(task.started_at).toLocaleString()}</p>
           {task.error && <p className="mt-2 break-words text-xs text-red-500">{task.error}</p>}
           {task.details && task.details.length > 0 && (
-            <details className="mt-2 text-xs text-ink-50"><summary className="cursor-pointer">查看执行详情（{task.details.length}）</summary>
+            <details className="mt-2 text-xs text-[var(--app-muted)]"><summary className="cursor-pointer">查看执行详情（{task.details.length}）</summary>
               <ul className="mt-2 space-y-1">{task.details.map((line, index) => <li key={`${index}-${line}`} className="break-words">{line}</li>)}</ul>
             </details>
           )}
@@ -71,14 +71,14 @@ export function BackgroundTasksPanel() {
   return (
     <section className="glass-panel space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><Activity size={18} className="text-brand-500" /><h2 className="font-display text-xl font-bold text-ink-600">后台扫描任务</h2></div>
+        <div className="flex items-center gap-2"><Activity size={18} className="text-[var(--app-brand-text)]" /><h2 className="font-display text-xl font-bold text-[var(--app-text)]">后台扫描任务</h2></div>
         <button type="button" className="btn-outline" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} />刷新</button>
       </div>
       {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-      {snapshot.active.length > 0 && <div className="space-y-2"><h3 className="text-xs font-bold uppercase tracking-wide text-ink-50">进行中</h3>{snapshot.active.map((task) => <TaskRow key={task.id} task={task} />)}</div>}
+      {snapshot.active.length > 0 && <div className="space-y-2"><h3 className="text-xs font-bold uppercase tracking-wide text-[var(--app-muted)]">进行中</h3>{snapshot.active.map((task) => <TaskRow key={task.id} task={task} />)}</div>}
       <div className="space-y-2">
-        <h3 className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-ink-50"><Clock3 size={13} />最近任务</h3>
-        {snapshot.recent.length > 0 ? snapshot.recent.map((task) => <TaskRow key={task.id} task={task} />) : !error && <p className="rounded-xl border border-dashed border-sand-300 px-4 py-6 text-center text-sm text-ink-50">{loading ? '正在读取任务…' : '暂无历史任务'}</p>}
+        <h3 className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[var(--app-muted)]"><Clock3 size={13} />最近任务</h3>
+        {snapshot.recent.length > 0 ? snapshot.recent.map((task) => <TaskRow key={task.id} task={task} />) : !error && <p className="rounded-xl border border-dashed border-sand-300 px-4 py-6 text-center text-sm text-[var(--app-muted)]">{loading ? '正在读取任务…' : '暂无历史任务'}</p>}
       </div>
     </section>
   )

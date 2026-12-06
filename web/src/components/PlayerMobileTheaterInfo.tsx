@@ -138,10 +138,10 @@ export function PlayerMobileTheaterInfo({
                     type="button"
                     onClick={() => onSelectEpisode(ep)}
                     title={episodeFullLabel(ep)}
-                    className={`flex h-10 min-w-12 shrink-0 items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition ${
+                    className={`flex h-10 min-w-12 shrink-0 items-center justify-center rounded-glass-sm px-2 text-xs font-medium tabular-nums transition-all duration-200 ease-apple ${
                       active
-                        ? 'bg-rose-500 text-white'
-                        : 'bg-white/[0.07] text-white/80 active:bg-white/15'
+                        ? 'bg-white text-black shadow-sm'
+                        : 'bg-white/[0.07] text-white/85 active:bg-white/15'
                     }`}
                   >
                     {episodeShortLabel(ep)}
@@ -172,9 +172,9 @@ export function PlayerMobileTheaterInfo({
                   type="button"
                   disabled={active}
                   onClick={() => onSelectVersion?.(version)}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition disabled:cursor-default ${
+                  className={`flex w-full items-center gap-2 rounded-glass-sm border px-2.5 py-2 text-left transition-colors disabled:cursor-default ${
                     active
-                      ? 'border-rose-500/50 bg-rose-500/15 text-white'
+                      ? 'border-white/25 bg-white/15 text-white'
                       : 'border-white/5 bg-white/5 text-white/85 active:bg-white/10'
                   }`}
                 >

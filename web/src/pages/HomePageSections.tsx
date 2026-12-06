@@ -22,6 +22,8 @@ import { useInViewOnce } from '../hooks/useInViewOnce'
 import { useLazyPreviewBatch } from '../hooks/useLazyPreviewBatch'
 import { useRememberedListPosition } from '../hooks/useListPositionMemory'
 import { MediaCard } from '../components/MediaCard'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
 import type { HistoryItem } from '../api/playback'
 import type { Library, Media } from '../types'
 import type { SeriesCard } from '../utils/groupSeries'
@@ -132,20 +134,17 @@ export function HomeLoadingState() {
 
 export function HomeEmptyState() {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center justify-center py-32 text-center">
-      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-[24px] border border-[var(--app-border)] bg-[var(--app-control-bg)]">
-        <Film className="h-8 w-8 text-[var(--app-muted)]" />
-      </div>
-      <p className="font-display text-xl font-semibold tracking-tight text-[var(--app-text)]">
-        媒体库还是空的
-      </p>
-      <p className="mt-2 text-sm leading-relaxed text-[var(--app-muted)]">
-        添加媒体目录并扫描后，这里会显示海报轮播、继续观看和媒体库内容。
-      </p>
-      <Link to="/libraries" className="btn-primary mt-8">
-        前往媒体库
-      </Link>
-    </div>
+    <EmptyState
+      className="mx-auto max-w-md"
+      icon={<Film className="h-8 w-8" />}
+      title="媒体库还是空的"
+      description="添加媒体目录并扫描后，这里会显示海报轮播、继续观看和媒体库内容。"
+      action={
+        <Link to="/libraries" className="btn-primary">
+          前往媒体库
+        </Link>
+      }
+    />
   )
 }
 
@@ -153,19 +152,19 @@ export function HomeEmptyState() {
 // 播放记录请求独立渐进加载时，避免区块突然弹入造成的布局跳动。
 export function ContinueWatchingSkeleton() {
   return (
-    <section>
+    <section aria-busy="true">
       <div className="mb-4 flex items-center gap-3">
-        <div className="h-9 w-9 animate-pulse rounded-full bg-[var(--app-control-bg)]" />
+        <Skeleton className="h-9 w-9 rounded-full" />
         <div className="space-y-1.5">
-          <div className="h-5 w-28 animate-pulse rounded-md bg-[var(--app-control-bg)]" />
-          <div className="h-3 w-20 animate-pulse rounded-md bg-[var(--app-control-bg)]" />
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-3 w-20" />
         </div>
       </div>
       <div className="flex gap-3 overflow-hidden pb-2">
         {[0, 1, 2, 3, 4].map((i) => (
-          <div
+          <Skeleton
             key={i}
-            className="aspect-video w-[260px] shrink-0 animate-pulse rounded-[18px] bg-[var(--app-control-bg)] sm:w-[320px]"
+            className="aspect-video w-[260px] shrink-0 rounded-glass-md sm:w-[320px]"
           />
         ))}
       </div>
@@ -216,7 +215,7 @@ export function HomeCarouselSection({
     <section
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-[28px] border border-[var(--app-border)] bg-black shadow-hero sm:min-h-[480px] md:min-h-[540px]"
+      className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-glass-xl border border-[var(--app-border)] bg-black shadow-hero sm:min-h-[480px] md:min-h-[540px]"
     >
       {/* Backdrop */}
       <div className="absolute inset-0 z-0">
@@ -466,7 +465,7 @@ export function HomeLibraryCard({
   return (
     <div
       ref={ref}
-      className={`group relative overflow-hidden rounded-[20px] border bg-[var(--app-panel)] transition-all duration-400 ease-apple hover:-translate-y-1 hover:shadow-card-hover ${
+      className={`group relative overflow-hidden rounded-glass-lg border bg-[var(--app-panel)] transition-all duration-400 ease-apple hover:-translate-y-1 hover:shadow-card-hover ${
         pinned ? 'border-[var(--app-border-strong)] ring-1 ring-[var(--app-accent)]/30' : 'border-[var(--app-border)]'
       }`}
     >
@@ -503,7 +502,7 @@ export function HomeLibraryCard({
           {/* 底部渐变让标题始终可读 */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
 
-          <span className="absolute left-2.5 top-2.5 rounded-full border border-white/20 bg-black/35 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
+          <span className="absolute left-2.5 top-2.5 rounded-full border border-white/20 bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
             {TYPE_LABELS[library.type] || '自定义'}
           </span>
         </div>
@@ -522,7 +521,7 @@ export function HomeLibraryCard({
         <button
           type="button"
           onClick={onTogglePin}
-          className={`absolute right-2 top-2 z-10 rounded-full border p-1.5 backdrop-blur-md transition-all duration-200 opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:focus-visible:pointer-events-auto sm:focus-visible:opacity-100 ${
+          className={`absolute right-2 top-2 z-10 rounded-full border p-1.5 transition-all duration-200 opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:focus-visible:pointer-events-auto sm:focus-visible:opacity-100 ${
             pinned
               ? 'border-white/30 bg-[#f5f5f7] text-[#0a0a0b]'
               : 'border-white/20 bg-black/40 text-white hover:bg-black/65'
@@ -650,7 +649,7 @@ function ContinueCard({ media, progress }: { media: Media; progress: number }) {
   return (
     <Link
       to={`/play/${media.id}`}
-      className="group relative block aspect-video overflow-hidden rounded-[18px] border border-[var(--app-border)] bg-[var(--app-panel-soft)] transition-all duration-400 ease-apple hover:-translate-y-1 hover:shadow-card-hover"
+      className="group relative block aspect-video overflow-hidden rounded-glass-md border border-[var(--app-border)] bg-[var(--app-panel-soft)] transition-all duration-400 ease-apple hover:-translate-y-1 hover:shadow-card-hover"
     >
       {landscape ? (
         <img
@@ -676,7 +675,7 @@ function ContinueCard({ media, progress }: { media: Media; progress: number }) {
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 
       <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white">
           <Play size={16} fill="currentColor" />
         </span>
       </div>

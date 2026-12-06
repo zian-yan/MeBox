@@ -12,6 +12,8 @@ import {
   tagNameError,
   type LibraryTag,
 } from '../utils/libraryTags'
+import { Button } from './ui/Button'
+import { Modal } from './ui/Modal'
 
 export type ManageLibraryTagsDialogProps = {
   tags: LibraryTag[]
@@ -64,13 +66,7 @@ export function ManageLibraryTagsDialogView({
     onReorder,
   )
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  // Esc 关闭由 ui/Modal 统一处理（嵌套的 confirmAction 弹窗优先响应）。
 
   const tagByLibrary = useMemo(() => {
     const map = new Map<string, string>()
@@ -201,37 +197,34 @@ export function ManageLibraryTagsDialogView({
   const busy = saving || applying
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/35 p-2 backdrop-blur-sm sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex h-[calc(100dvh-1rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/70 bg-[var(--app-panel)] shadow-2xl sm:h-[82vh] sm:rounded-3xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex items-center gap-2">
-            <Tag size={18} className="text-brand-500" />
-            <h3 className="font-display text-base font-bold text-[var(--app-text)] sm:text-lg">管理标签</h3>
-            {busy && <Loader2 size={14} className="animate-spin text-[var(--app-muted)]" />}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-1.5 text-[var(--app-muted)] transition hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
-            title="关闭"
-          >
-            <X size={20} />
-          </button>
+    <Modal
+      open
+      onClose={onClose}
+      size="xl"
+      scrollBody={false}
+      className="sm:max-h-[90dvh]"
+      title={
+        <span className="flex items-center gap-2">
+          <Tag size={18} className="text-[var(--app-brand-text)]" />
+          <span>管理标签</span>
+          {busy && <Loader2 size={14} className="animate-spin text-[var(--app-muted)]" />}
+        </span>
+      }
+      footer={
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-[var(--app-muted)]">标签按用户保存；一个媒体库同时只属于一个标签。</span>
+          <Button variant="outline" size="sm" onClick={onClose}>
+            完成
+          </Button>
         </div>
-
-        <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden p-3 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+      }
+    >
+      <div className="grid h-full min-h-0 grid-cols-1 gap-4 overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
           <section className="flex min-h-0 flex-col gap-3">
             <h4 className="text-xs font-bold uppercase tracking-widest text-[var(--app-muted)]">标签</h4>
             <div className="flex items-center gap-1.5">
               <input
+                data-autofocus
                 value={draftName}
                 onChange={(event) => setDraftName(event.target.value)}
                 onKeyDown={(event) => {
@@ -242,18 +235,19 @@ export function ManageLibraryTagsDialogView({
                 }}
                 maxLength={24}
                 placeholder="新建标签名"
-                className="input-base !py-2 text-sm"
+                className="glass-input !py-2 text-sm"
               />
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
                 onClick={() => void handleCreate()}
                 disabled={busy || !draftName.trim()}
-                className="btn-outline shrink-0 !px-3 !py-2 text-xs"
+                icon={<Plus size={14} />}
                 title="创建标签"
               >
-                <Plus size={14} />
                 新建
-              </button>
+              </Button>
             </div>
 
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
@@ -299,7 +293,7 @@ export function ManageLibraryTagsDialogView({
                           <button
                             type="button"
                             onClick={() => void handleRename(tag.name)}
-                            className="rounded-lg p-1 text-brand-500 transition-colors hover:bg-[var(--app-hover)]"
+                            className="rounded-lg p-1 text-[var(--app-brand-text)] transition-colors hover:bg-[var(--app-hover)]"
                             title="保存名称"
                           >
                             <Check size={14} />
@@ -334,7 +328,7 @@ export function ManageLibraryTagsDialogView({
                           <button
                             type="button"
                             onClick={() => setTagFilter(tag.name)}
-                            className="min-w-0 flex-1 truncate text-left text-sm font-bold text-[var(--app-text)] transition-colors hover:text-brand-500"
+                            className="min-w-0 flex-1 truncate text-left text-sm font-bold text-[var(--app-text)] transition-colors hover:text-[var(--app-brand-text)]"
                             title={`只看「${tag.name}」标签下的媒体库`}
                           >
                             {tag.name}
@@ -348,7 +342,7 @@ export function ManageLibraryTagsDialogView({
                               setRenaming(tag.name)
                               setRenameDraft(tag.name)
                             }}
-                            className="rounded-lg p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-brand-500"
+                            className="rounded-lg p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-brand-text)]"
                             title="重命名"
                           >
                             <Pencil size={13} />
@@ -383,12 +377,12 @@ export function ManageLibraryTagsDialogView({
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
                 placeholder="搜索名称 / 路径 / 类型"
-                className="input-base h-9 min-w-[10rem] flex-1 !py-0 text-xs"
+                className="glass-input h-9 min-w-[10rem] flex-1 !py-0 text-xs"
               />
               <select
                 value={tagFilter}
                 onChange={(event) => setTagFilter(event.target.value)}
-                className="input-base h-9 w-32 shrink-0 !py-0 text-xs"
+                className="glass-input h-9 w-32 shrink-0 !py-0 text-xs"
                 title="筛选媒体库"
               >
                 <option value="">全部标签</option>
@@ -406,7 +400,7 @@ export function ManageLibraryTagsDialogView({
                 type="button"
                 onClick={toggleVisible}
                 disabled={visibleLibraries.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-panel)] px-2.5 py-1 text-xs font-bold text-[var(--app-subtle)] transition-colors hover:border-brand-500/40 hover:text-brand-500 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-panel)] px-2.5 py-1 text-xs font-bold text-[var(--app-subtle)] transition-colors hover:border-brand-500/40 hover:text-[var(--app-brand-text)] disabled:opacity-40"
                 title="全选 / 取消全选当前列表中的媒体库"
               >
                 <Check size={13} />
@@ -418,7 +412,7 @@ export function ManageLibraryTagsDialogView({
               <select
                 value={batchTag}
                 onChange={(event) => setBatchTag(event.target.value)}
-                className="input-base ml-auto h-8 w-36 shrink-0 !py-0 text-xs"
+                className="glass-input ml-auto h-8 w-36 shrink-0 !py-0 text-xs"
                 title="选择要批量设置的标签"
               >
                 <option value="">未分类（移出标签）</option>
@@ -490,7 +484,7 @@ export function ManageLibraryTagsDialogView({
                         value={current}
                         disabled={busy || busyLibrary === library.id}
                         onChange={(event) => void handleAssign(library, event.target.value)}
-                        className="input-base h-8 w-32 shrink-0 !py-0 text-xs"
+                        className="glass-input h-8 w-32 shrink-0 !py-0 text-xs"
                         title="选择该媒体库所属标签"
                       >
                         <option value="">未分类</option>
@@ -506,15 +500,7 @@ export function ManageLibraryTagsDialogView({
               )}
             </div>
           </section>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--app-border)] px-4 py-3 sm:px-6">
-          <span className="text-xs text-[var(--app-muted)]">标签按用户保存；一个媒体库同时只属于一个标签。</span>
-          <button type="button" onClick={onClose} className="btn-outline !px-4 !py-2 text-sm">
-            完成
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   )
 }

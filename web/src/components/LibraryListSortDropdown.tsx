@@ -34,11 +34,16 @@ export function LibraryListSortDropdown({
         setIsOpen(false)
       }
     }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleKeyDown)
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
 
@@ -92,7 +97,7 @@ export function LibraryListSortDropdown({
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-44 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-1.5 shadow-elevated"
+          className="glass-3 animate-popover-in absolute right-0 z-50 mt-2 w-44 max-w-[calc(100vw-2rem)] origin-top-right rounded-glass-lg p-1.5"
         >
           <p className="px-2.5 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--app-muted)]">
             排序方式
@@ -107,7 +112,7 @@ export function LibraryListSortDropdown({
                   role="menuitemradio"
                   aria-checked={isSelected}
                   onClick={() => handleSelect(option)}
-                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 ${
+                  className={`flex w-full items-center justify-between rounded-glass-sm px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 ${
                     isSelected
                       ? 'bg-[var(--app-control-bg)] font-semibold text-[var(--app-text)]'
                       : 'text-[var(--app-subtle)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'

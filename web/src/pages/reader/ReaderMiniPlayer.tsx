@@ -31,16 +31,16 @@ export function ReaderMiniPlayer() {
 
   return (
     <div
-      className="fixed inset-x-3 z-[60] flex items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]/95 p-2 shadow-2xl backdrop-blur-md lg:inset-x-auto lg:right-6 lg:w-96"
+      className="glass-3 pointer-events-auto fixed inset-x-3 z-[60] flex items-center gap-3 rounded-glass-xl p-2 lg:inset-x-auto lg:right-6 lg:w-96"
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 3.75rem)' }}
     >
       <button
         type="button"
         onClick={() => navigate(`/reader/view/${bookId}`)}
-        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-glass-sm p-1 text-left transition-colors hover:bg-[var(--app-hover)]"
         title="回到阅读页"
       >
-        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[var(--app-brand-soft)]">
+        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-glass-sm bg-[var(--app-brand-soft)]">
           {coverSrc ? (
             <img src={coverSrc} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
           ) : null}
@@ -54,7 +54,7 @@ export function ReaderMiniPlayer() {
       <button
         type="button"
         onClick={() => engine.toggle()}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white shadow-sm"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-on-accent)] shadow-sm transition-all duration-200 ease-apple hover:-translate-y-0.5 active:scale-[0.94]"
         aria-label={playing ? '暂停' : '播放'}
       >
         {loading ? <Loader2 size={16} className="animate-spin" /> : playing ? <Pause size={16} /> : <Play size={16} />}
@@ -63,7 +63,7 @@ export function ReaderMiniPlayer() {
       <button
         type="button"
         onClick={() => engine.stop()}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] hover:text-[var(--app-text)]"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
         aria-label="停止播放"
         title="停止播放"
       >

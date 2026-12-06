@@ -18,6 +18,9 @@ import {
 import { ARTWORK, imageURL } from '../api/client'
 import { LibraryListSortDropdown } from '../components/LibraryListSortDropdown'
 import { MediaShelf, ShelfHeading } from '../components/MediaShelf'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
 import { useInViewOnce } from '../hooks/useInViewOnce'
 import { useLazyPreviewBatch } from '../hooks/useLazyPreviewBatch'
 import { useRememberedListPosition } from '../hooks/useListPositionMemory'
@@ -189,7 +192,7 @@ function LibrariesAdminMenu({
         <div
           role="menu"
           style={pinnedPosition ? { position: 'fixed', top: pinnedPosition.top, left: pinnedPosition.left } : undefined}
-          className={`z-50 w-[min(16.5rem,calc(100vw-2rem))] rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-1.5 shadow-elevated ${
+          className={`glass-3 animate-popover-in z-50 w-[min(16.5rem,calc(100vw-2rem))] rounded-glass-lg p-1.5 ${
             pinnedPosition ? '' : 'absolute right-0 mt-2 origin-top-right'
           }`}
         >
@@ -276,34 +279,32 @@ export function LibrariesEmptyState({
   onManageLibraries?: () => void
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--app-border)] py-24 text-center">
-      <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-[14px] bg-[var(--app-control-bg)] text-[var(--app-muted)]">
-        <LibraryIcon size={26} />
-      </span>
-      <p className="text-sm text-[var(--app-muted)]">
-        {isAdmin ? '暂无媒体库，请先添加目录。' : '暂无可用媒体库。'}
-      </p>
-      {isAdmin && onManageLibraries ? (
-        <button type="button" onClick={onManageLibraries} className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--app-brand-text)]">
-          <Settings2 size={15} />
-          管理媒体库
-        </button>
-      ) : null}
-    </div>
+    <EmptyState
+      icon={<LibraryIcon size={26} />}
+      title={isAdmin ? '暂无媒体库' : '暂无可用媒体库'}
+      description={isAdmin ? '请先添加目录。' : undefined}
+      action={
+        isAdmin && onManageLibraries ? (
+          <Button variant="outline" size="sm" onClick={onManageLibraries} icon={<Settings2 size={15} />}>
+            管理媒体库
+          </Button>
+        ) : undefined
+      }
+    />
   )
 }
 
 /** 与真实海报墙同构的骨架：标题行 + 大卡行 + 海报行。 */
 export function LibrariesLoadingState() {
   return (
-    <div className="space-y-8 sm:space-y-9">
+    <div className="space-y-8 sm:space-y-9" aria-busy="true">
       <div>
-        <div className="mb-3 h-4 w-20 animate-pulse rounded bg-[var(--app-control-bg)]" />
+        <Skeleton className="mb-3 h-4 w-20" />
         <div className="no-scrollbar flex gap-4 overflow-hidden">
           {Array.from({ length: 5 }).map((_, index) => (
-            <div
+            <Skeleton
               key={index}
-              className="aspect-[16/9] w-[220px] shrink-0 animate-pulse rounded-[8px] bg-[var(--app-control-bg)] sm:w-[260px] lg:w-[calc((100%-4rem)/5)]"
+              className="aspect-[16/9] w-[220px] shrink-0 rounded-glass-xs sm:w-[260px] lg:w-[calc((100%-4rem)/5)]"
             />
           ))}
         </div>
@@ -311,12 +312,12 @@ export function LibrariesLoadingState() {
       <div className="space-y-8">
         {Array.from({ length: 2 }).map((_, row) => (
           <div key={row}>
-            <div className="mb-3 h-4 w-32 animate-pulse rounded bg-[var(--app-control-bg)]" />
+            <Skeleton className="mb-3 h-4 w-32" />
             <div className="no-scrollbar flex gap-3 overflow-hidden sm:gap-4">
               {Array.from({ length: 8 }).map((__, index) => (
-                <div
+                <Skeleton
                   key={index}
-                  className="aspect-[2/3] w-[100px] shrink-0 animate-pulse rounded-[8px] bg-[var(--app-control-bg)] sm:w-[112px] md:w-[128px] lg:w-[144px]"
+                  className="aspect-[2/3] w-[100px] shrink-0 rounded-glass-xs sm:w-[112px] md:w-[128px] lg:w-[144px]"
                 />
               ))}
             </div>
@@ -354,7 +355,7 @@ function LibraryEntryTile({
     >
       <Link
         to={`/library/${library.id}`}
-        className="relative block aspect-[16/9] overflow-hidden rounded-[8px] bg-[var(--app-panel-soft)]"
+        className="relative block aspect-[16/9] overflow-hidden rounded-glass-sm bg-[var(--app-panel-soft)]"
         title={`${library.name} · ${TYPE_LABELS[library.type] || '自定义'}`}
       >
         <div className={`absolute inset-0 ${artwork.length > 1 ? 'grid grid-cols-2 gap-px' : ''}`}>
@@ -391,8 +392,8 @@ function LibraryEntryTile({
         <button
           type="button"
           onClick={onTogglePin}
-          className={`absolute right-2 top-2 z-10 rounded-full p-1.5 backdrop-blur-md transition-all duration-200 opacity-0 focus-visible:opacity-100 group-hover/tile:opacity-100 ${
-            pinned ? 'bg-white/90 text-[#0a0a0b]' : 'bg-black/40 text-white hover:bg-black/65'
+          className={`absolute right-2 top-2 z-10 rounded-full p-1.5 transition-all duration-200 opacity-0 focus-visible:opacity-100 group-hover/tile:opacity-100 ${
+            pinned ? 'bg-white/90 text-[#0a0a0b]' : 'bg-black/55 text-white hover:bg-black/75'
           }`}
           title={pinned ? '取消置顶' : '置顶媒体库'}
           aria-label={pinned ? '取消置顶' : '置顶媒体库'}

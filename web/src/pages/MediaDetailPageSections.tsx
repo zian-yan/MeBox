@@ -2,6 +2,9 @@ import { ArrowLeft, Heart, Play, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { PageBackButton } from '../components/PageBackButton'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton, TextSkeleton } from '../components/ui/Skeleton'
+import { Tabs } from '../components/ui/Tabs'
 
 import { ExternalPlayerButton } from '../components/ExternalPlayerButton'
 import { ManualScrapeDialog } from '../components/ManualScrapeDialog'
@@ -48,19 +51,21 @@ interface MediaDetailManualScrapeDialogProps {
 
 export function MediaDetailLoading() {
   return (
-    <div className="flex items-center justify-center py-48">
-      <div className="h-9 w-9 animate-spin rounded-full border-2 border-[var(--app-border)] border-t-[var(--app-text)]" />
+    <div className="space-y-6" aria-busy="true">
+      <Skeleton className="h-[460px] w-full rounded-glass-xl sm:h-[500px]" />
+      <div className="space-y-3 px-5 sm:px-10">
+        <Skeleton className="h-10 w-56 rounded-full" />
+        <TextSkeleton lines={4} />
+      </div>
     </div>
   )
 }
 
 export function MediaDetailMissing() {
   return (
-    <div className="space-y-4 py-12 text-center">
+    <div className="space-y-4 py-12">
       <PageBackButton label="返回上一页" className="mx-auto" />
-      <div className="rounded-[24px] border border-[var(--app-border)] bg-[var(--app-panel)] py-16">
-        <p className="text-[var(--app-muted)]">媒体资源已被移除或不存在</p>
-      </div>
+      <EmptyState title="媒体资源已被移除或不存在" />
     </div>
   )
 }
@@ -70,7 +75,7 @@ export function MediaDetailBackButton({ onBack }: { onBack: () => void }) {
     <button
       type="button"
       onClick={onBack}
-      className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-4 py-2 text-[13px] font-medium text-white backdrop-blur-md transition-all duration-300 ease-apple hover:bg-black/50 active:scale-[0.98]"
+      className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-black/45 px-4 text-[13px] font-medium text-white transition-all duration-200 ease-apple hover:bg-black/65 active:scale-[0.97]"
     >
       <ArrowLeft size={15} />
       <span>返回</span>
@@ -180,7 +185,7 @@ export function MediaDetailMainContent({
   )
 }
 
-/** 概览 / 剧集 / 媒体信息 页签（Emby 式下划线页签）。 */
+/** 概览 / 剧集 / 媒体信息 页签（玻璃胶囊页签，键盘左右方向键切换）。 */
 export function MediaDetailTabBar({
   tab,
   showEpisodes,
@@ -196,33 +201,7 @@ export function MediaDetailTabBar({
     { id: 'info', label: '媒体信息' },
   ]
 
-  return (
-    <div className="flex items-center gap-7 border-b border-[var(--app-border)]">
-      {items.map((item) => {
-        const active = item.id === tab
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onChange(item.id)}
-            aria-selected={active}
-            className={`relative -mb-px py-3.5 text-[13px] font-semibold transition-colors duration-200 ${
-              active
-                ? 'text-[var(--app-text)]'
-                : 'text-[var(--app-muted)] hover:text-[var(--app-subtle)]'
-            }`}
-          >
-            {item.label}
-            <span
-              className={`absolute inset-x-0 -bottom-px h-[2px] rounded-full transition-opacity duration-200 ${
-                active ? 'bg-[var(--app-accent)] opacity-100' : 'opacity-0'
-              }`}
-            />
-          </button>
-        )
-      })}
-    </div>
-  )
+  return <Tabs items={items} value={tab} onChange={onChange} ariaLabel="详情页签" />
 }
 
 export function MediaDetailDialogs({

@@ -17,7 +17,7 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       aria-label="主导航"
     >
-      <div className="mx-auto flex h-14 max-w-lg items-stretch justify-around gap-0.5 rounded-[20px] border border-[var(--app-border)] bg-[var(--app-glass-bg)] px-1.5 shadow-elevated backdrop-blur-2xl backdrop-saturate-150">
+      <div className="glass-1 mx-auto flex h-14 max-w-lg items-stretch justify-around gap-0.5 rounded-glass-xl px-1.5 shadow-glass-2">
         {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const active = item.match
@@ -30,10 +30,11 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
             <Link
               key={item.to}
               to={item.to}
+              aria-current={active ? 'page' : undefined}
               className={clsx(
-                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10px] font-medium transition-colors duration-200',
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-glass-md px-1 py-1 text-[10px] font-medium transition-all duration-200 ease-apple active:scale-[0.94]',
                 active
-                  ? 'text-[var(--app-text)]'
+                  ? 'bg-[var(--app-hover)] text-[var(--app-text)]'
                   : 'text-[var(--app-muted)] hover:text-[var(--app-text)]',
               )}
             >
@@ -45,7 +46,7 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
         <button
           type="button"
           onClick={onOpenMenu}
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10px] font-medium text-[var(--app-muted)] transition-colors duration-200 hover:text-[var(--app-text)]"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-glass-md px-1 py-1 text-[10px] font-medium text-[var(--app-muted)] transition-all duration-200 ease-apple hover:text-[var(--app-text)] active:scale-[0.94]"
           aria-label="打开更多菜单"
         >
           <Menu size={19} strokeWidth={1.9} />

@@ -87,8 +87,8 @@ export function FFToolsPanel({ onInstalled }: { onInstalled?: () => void }) {
     <div className="glass-panel space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="font-display text-lg font-bold text-ink-600">FFmpeg / FFprobe 工具</div>
-          <div className="text-xs text-sand-500">
+          <div className="font-display text-lg font-bold text-[var(--app-text)]">FFmpeg / FFprobe 工具</div>
+          <div className="text-xs text-[var(--app-muted)]">
             当前平台：{targetLabel} · 安装目录：
             <span className="font-mono">{status?.install_dir ?? '…'}</span>
           </div>
@@ -97,7 +97,7 @@ export function FFToolsPanel({ onInstalled }: { onInstalled?: () => void }) {
           type="button"
           onClick={install}
           disabled={busy}
-          className="neon-button shrink-0 disabled:opacity-50"
+          className="btn-primary shrink-0 disabled:opacity-50"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
           {busy ? '下载安装中…' : '下载并安装'}
@@ -114,7 +114,7 @@ export function FFToolsPanel({ onInstalled }: { onInstalled?: () => void }) {
           className={
             status?.error
               ? 'rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600'
-              : 'rounded-xl bg-sand-100/70 px-3 py-2 text-xs text-sand-500'
+              : 'rounded-xl bg-sand-100/70 px-3 py-2 text-xs text-[var(--app-muted)]'
           }
         >
           {status?.error || status?.message}
@@ -122,7 +122,7 @@ export function FFToolsPanel({ onInstalled }: { onInstalled?: () => void }) {
       )}
 
       {!ffmpegInstalled || !ffprobeInstalled ? (
-        <div className="text-xs text-sand-500">
+        <div className="text-xs text-[var(--app-muted)]">
           未检测到可用工具。点击「下载并安装」后，服务端会自动匹配当前系统下载对应版本，安装完成后无需手动填写路径。
         </div>
       ) : null}
@@ -132,22 +132,22 @@ export function FFToolsPanel({ onInstalled }: { onInstalled?: () => void }) {
 
 function ToolRow({ name, info }: { name: string; info?: FFmpegToolInfo }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3 py-2">
+    <div className="flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-2">
       {info?.installed ? (
         <CheckCircle2 size={16} className="shrink-0 text-green-500" />
       ) : (
         <XCircle size={16} className="shrink-0 text-red-400" />
       )}
       <div className="min-w-0">
-        <div className="text-sm font-medium text-ink-600">
+        <div className="text-sm font-medium text-[var(--app-text)]">
           {name} {info?.installed ? '' : '（未安装）'}
         </div>
         {info?.installed && (
-          <div className="truncate font-mono text-[11px] text-ink-50" title={info.path}>
+          <div className="truncate font-mono text-[11px] text-[var(--app-muted)]" title={info.path}>
             {info.path}
           </div>
         )}
-        {info?.version && <div className="truncate text-[11px] text-sand-500">{info.version}</div>}
+        {info?.version && <div className="truncate text-[11px] text-[var(--app-muted)]">{info.version}</div>}
       </div>
     </div>
   )

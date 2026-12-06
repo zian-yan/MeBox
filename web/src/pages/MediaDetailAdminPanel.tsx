@@ -39,7 +39,7 @@ export function MediaDetailAdminPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-control-bg)]">
+    <section className="glass-2 overflow-hidden rounded-glass-lg">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -67,7 +67,7 @@ export function MediaDetailAdminPanel({
             <button
               type="button"
               onClick={onDelete}
-              className="btn-outline ml-auto h-9 gap-1.5 rounded-full px-3 text-xs !border-red-500/30 !text-red-500 hover:!border-red-500/50 hover:!bg-red-500/10"
+              className="btn-outline ml-auto h-9 gap-1.5 rounded-full px-3 text-xs !border-[#ff3b30]/30 !text-[var(--app-danger-text)] hover:!border-[#ff3b30]/50 hover:!bg-[var(--app-danger-soft)]"
             >
               <Trash2 size={13} />
               <span>删除</span>
@@ -106,7 +106,7 @@ function AdminButton({
       onClick={onClick}
       className="btn-outline h-9 gap-1.5 rounded-full px-3 text-xs"
     >
-      <span className="text-brand-500">{icon}</span>
+      <span className="text-[var(--app-brand-text)]">{icon}</span>
       <span>{label}</span>
     </button>
   )

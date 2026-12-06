@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { Film, Play, Layers, Star } from 'lucide-react'
 import { ARTWORK, imageURL } from '../api/client'
 import type { Media } from '../types'
+import type { MediaDensity } from '../utils/mediaDensity'
+import { formatDuration } from '../pages/libraryPageModel'
+import { MediaCardRow } from './MediaCardRow'
 
 const ACTION_OVERLAY_CLASS =
   'absolute right-2 top-2 z-20 flex flex-wrap justify-end gap-1 opacity-100 transition-opacity sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:focus-within:pointer-events-auto sm:focus-within:opacity-100'
@@ -10,7 +13,7 @@ const ACTION_OVERLAY_CLASS =
 // memo：父级状态变化（如轮播切图、其它卡片操作）不再级联重渲染所有卡片。
 // 注意 actions/renderActions 必须引用稳定（用 renderActions 传函数）memo 才生效。
 export const MediaCard = memo(function MediaCard({
-  media, progress, count, rating, linkTo, linkState, onClick, actions, renderActions, compact, showLibrary, variant = 'default',
+  media, progress, count, rating, linkTo, linkState, onClick, actions, renderActions, compact, showLibrary, variant = 'default', density = 'poster',
 }: {
   media: Media
   progress?: number
@@ -28,9 +31,12 @@ export const MediaCard = memo(function MediaCard({
    * 中央播放钮、卡下只有片名与年份。默认形态保留给其它页面，避免回归。
    */
   variant?: 'default' | 'shelf'
+  /** Emby 视图密度；默认 'poster'，现有调用方行为不变。列表密度委托给 MediaCardRow。 */
+  density?: MediaDensity
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const isShelf = variant === 'shelf'
+  const isCompactDensity = density === 'compact'
   const href = linkTo ?? `/media/${media.id}`
   const [posterFit, setPosterFit] = useState<'cover' | 'contain'>('cover')
   // 固定档位而不是在调用点拼尺寸：紧凑布局与普通卡片共用同一份缩略图缓存。
@@ -39,6 +45,7 @@ export const MediaCard = memo(function MediaCard({
   const displayRating = rating ?? media.rating
   const versionCount = media.versions?.length ?? 0
   const libraryName = media.display_library_name || media.library_name
+  const duration = formatDuration(media.duration_sec)
   // renderActions 延迟到卡片自身渲染时才调用，保证 memo 生效
   const actionContent = actions ?? renderActions?.(media)
 
@@ -46,12 +53,30 @@ export const MediaCard = memo(function MediaCard({
     setPosterFit('cover')
   }, [media.poster_url, media.updated_at])
 
+  // 列表密度：整行卡片（缩略图左 + 信息右）。放在 hooks 之后返回，保证 hook 顺序稳定。
+  if (density === 'list') {
+    return (
+      <MediaCardRow
+        media={media}
+        progress={progress}
+        count={count}
+        rating={rating}
+        linkTo={linkTo}
+        linkState={linkState}
+        onClick={onClick}
+        actions={actions}
+        renderActions={renderActions}
+        showLibrary={showLibrary}
+      />
+    )
+  }
+
   const card = (
     <div ref={ref} className="group/card relative flex h-full flex-col">
       {/* Poster：无重边框、无卡片底板，图片本身即卡片（Abyss / Apple TV 语言） */}
       <div className={isShelf
-        ? 'relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-[8px] bg-[var(--app-panel-soft)]'
-        : 'relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-[14px] bg-[var(--app-panel-soft)] shadow-[0_2px_12px_-6px_rgba(0,0,0,0.45)] transition-all duration-400 ease-apple group-hover/card:-translate-y-1 group-hover/card:shadow-[0_20px_44px_-16px_rgba(0,0,0,0.65)]'}>
+        ? 'relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-glass-xs bg-[var(--app-panel-soft)]'
+        : 'relative aspect-[2/3] w-full shrink-0 overflow-hidden rounded-glass-md bg-[var(--app-panel-soft)] shadow-[0_2px_12px_-6px_rgba(0,0,0,0.45)] transition-all duration-400 ease-apple group-hover/card:-translate-y-1 group-hover/card:shadow-[0_20px_44px_-16px_rgba(0,0,0,0.65)]'}>
         {media.poster_url ? (
           <>
             {posterFit === 'contain' && (
@@ -88,15 +113,17 @@ export const MediaCard = memo(function MediaCard({
           </div>
         )}
 
-        {/* Rating Badge：海报墙形态不压角标，保持封面完整 */}
+        {/* Rating Badge：海报墙形态不压角标，保持封面完整。
+            角标数量随卡片数线性增长，因此用不透明深色胶囊而非 backdrop-blur
+            （离屏模糊在长列表里会明显拖慢滚动）。 */}
         {!isShelf && displayRating > 0 && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
             <Star size={9} fill="currentColor" className="shrink-0 text-amber-300" />
             <span>{displayRating.toFixed(1)}</span>
           </span>
         )}
         {media.availability_state === 'missing' && (
-          <span className="absolute left-2 top-2 rounded-full border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-amber-300 backdrop-blur-md">
+          <span className="absolute left-2 top-2 rounded-full border border-white/15 bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
             文件失联
           </span>
         )}
@@ -110,8 +137,8 @@ export const MediaCard = memo(function MediaCard({
           <span
             className={
               isShelf
-                ? 'flex h-11 w-14 items-center justify-center rounded-[10px] border border-white/25 bg-black/40 text-white backdrop-blur-sm'
-                : 'flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/20 text-white backdrop-blur-md'
+                ? 'flex h-11 w-14 items-center justify-center rounded-[10px] border border-white/25 bg-black/55 text-white'
+                : 'flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white'
             }
           >
             <Play size={isShelf ? 16 : 14} fill="currentColor" />
@@ -130,12 +157,12 @@ export const MediaCard = memo(function MediaCard({
       </div>
 
       {/* Metadata：文字直接落在页面底色上，不再套一层卡片壳 */}
-      <div className={isShelf ? 'mt-1.5' : compact ? 'mt-1.5 space-y-0.5' : 'mt-2 space-y-1'}>
+      <div className={isShelf ? 'mt-1.5' : compact || isCompactDensity ? 'mt-1.5 space-y-0.5' : 'mt-2 space-y-1'}>
         <p
           className={`font-medium text-[var(--app-text)] transition-colors duration-200 ${
             isShelf
               ? 'truncate text-[13px] leading-snug'
-              : compact
+              : compact || isCompactDensity
                 ? 'truncate text-[12.5px]'
                 : 'line-clamp-2 text-[13px] leading-snug sm:line-clamp-2'
           }`}
@@ -158,7 +185,10 @@ export const MediaCard = memo(function MediaCard({
             海报墙形态已在上一行独立输出年份，不再渲染这一行徽标。 */}
         {!isShelf && (
           <div className="flex min-h-[18px] items-center gap-x-2 text-[11px] text-[var(--app-muted)]">
-            <span className="truncate">{media.year > 0 ? media.year : '—'}</span>
+            <span className="truncate">
+              {media.year > 0 ? media.year : '—'}
+              {duration ? ` · ${duration}` : ''}
+            </span>
             <span className="ml-auto flex shrink-0 items-center gap-1">
               {/* 集数/版本数徽标：放在海报下方的信息行而不是压在画面上。海报底部通常
                   自带片名，角标会盖住它（Game of Thrones / Breaking Bad 都很明显）。 */}

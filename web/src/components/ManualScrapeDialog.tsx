@@ -4,10 +4,10 @@ import type { Media } from '../types'
 import { isEpisodeArtworkTarget } from './ManualScrapeDialogModel'
 import {
   ManualScrapeCandidateList,
-  ManualScrapeDialogHeader,
   ManualScrapeSearchControls,
   ManualScrapeTargetList,
 } from './ManualScrapeDialogSections'
+import { Modal } from './ui/Modal'
 import { useManualScrapeDialogState } from './useManualScrapeDialogState'
 
 interface ManualScrapeDialogProps {
@@ -62,13 +62,23 @@ export function ManualScrapeDialog({
     return ordered.length > 0 ? ordered : source
   }, [dialog.targetIds, media, targets])
 
-  if (!open || !media) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex min-w-0 items-center justify-center overflow-hidden bg-ink-900/40 px-4 py-8 backdrop-blur-sm">
-      <div className="flex min-w-0 max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-2xl">
-        <ManualScrapeDialogHeader title={scopeLabel || media.title} targetCount={dialog.targetIds.length} onClose={onClose} />
-
+    <Modal
+      open={open && Boolean(media)}
+      onClose={onClose}
+      size="xl"
+      scrollBody={false}
+      title={
+        <span className="block min-w-0">
+          <span className="block truncate">手动搜索刮削</span>
+          <span className="mt-0.5 block truncate text-xs font-normal text-[var(--app-muted)]">
+            {scopeLabel || media?.title} ·{' '}
+            {dialog.targetIds.length > 1 ? `将应用到 ${dialog.targetIds.length} 个媒体` : '单个媒体'}
+          </span>
+        </span>
+      }
+    >
+      <div className="flex h-full min-h-0 flex-col">
         <ManualScrapeTargetList targets={targetMedia} />
 
         <ManualScrapeSearchControls
@@ -76,17 +86,19 @@ export function ManualScrapeDialog({
           selectedProviders={dialog.selectedProviders}
           searching={dialog.searching}
           includeEpisodeArtwork={dialog.includeEpisodeArtwork}
-          showEpisodeArtworkToggle={isEpisodeArtworkTarget(media, mediaType, dialog.targetIds.length)}
+          showEpisodeArtworkToggle={
+            media ? isEpisodeArtworkTarget(media, mediaType, dialog.targetIds.length) : false
+          }
           onQueryChange={dialog.setQuery}
           onProviderChange={dialog.setSelectedProviders}
           onSearch={dialog.runSearch}
           onEpisodeArtworkChange={dialog.setIncludeEpisodeArtwork}
         />
 
-        <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-5">
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pt-4">
           <ManualScrapeCandidateList items={dialog.items} applyingKey={dialog.applyingKey} onApply={dialog.apply} />
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

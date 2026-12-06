@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Loader2, Save, SettingsIcon } from 'lucide-react'
+import { Save, SettingsIcon } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { adminAPI } from '../api/admin'
@@ -8,6 +8,9 @@ import { libraryAPI } from '../api/library'
 import type { Library, Setting } from '../types'
 import { APIConfigsPanel } from '../components/APIConfigsPanel'
 import { FFToolsPanel } from '../components/FFToolsPanel'
+import { Button } from '../components/ui/Button'
+import { Skeleton } from '../components/ui/Skeleton'
+import { Tabs } from '../components/ui/Tabs'
 import { AboutSettingsPanel } from './AboutSettingsPanel'
 import { AdultSettingsPanel } from './AdultSettingsPanel'
 import { DatabaseSettingsPanel } from './DatabaseSettingsPanel'
@@ -143,37 +146,26 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-300/40 text-ink-100">
-          <SettingsIcon size={20} />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-glass-md bg-[var(--app-brand-soft)] text-[var(--app-brand-text)]">
+          <SettingsIcon size={22} />
         </div>
-        <div>
-          <h1 className="font-display text-3xl font-bold text-ink-600">系统设置</h1>
-          <p className="text-sm text-ink-50">
-            按分组编辑转码 / 网盘转存 / Adult 等关键配置
-          </p>
+        <div className="min-w-0">
+          <h1 className="page-heading">系统设置</h1>
+          <p className="page-subtitle">按分组编辑转码 / 网盘转存 / Adult 等关键配置</p>
         </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto border-b border-gray-200">
-        {GROUPS.map((g) => (
-          <button
-            key={g.key}
-            onClick={() => setActiveGroup(g.key)}
-            className={
-              'border-b-2 px-4 py-2 text-sm whitespace-nowrap transition ' +
-              (activeGroup === g.key
-                ? 'border-primary-400 text-brand-500'
-                : 'border-transparent text-ink-50 hover:text-white')
-            }
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={GROUPS.map((g) => ({ id: g.key, label: g.label }))}
+        value={activeGroup}
+        onChange={setActiveGroup}
+        ariaLabel="设置分组"
+      />
 
       {loading && (
-        <div className="flex justify-center py-12 text-ink-50">
-          <Loader2 className="animate-spin" />
+        <div className="space-y-4" aria-busy="true">
+          <Skeleton className="h-24 w-full rounded-glass-xl" />
+          <Skeleton className="h-40 w-full rounded-glass-xl" />
         </div>
       )}
 
@@ -188,8 +180,8 @@ export function SettingsPage() {
           {group.key === 'about' && <AboutSettingsPanel />}
           {group.key === 'device-notify' && <TelegramNotifyPanel />}
           {group.key !== 'adult' && group.key !== 'library' && group.items.length > 0 && (
-            <form onSubmit={onSave} className="glass-panel space-y-4">
-              {group.description && <p className="text-xs text-sand-500">{group.description}</p>}
+            <form onSubmit={onSave} className="glass-2 space-y-4 rounded-glass-xl p-4 sm:p-6">
+              {group.description && <p className="text-xs text-[var(--app-muted)]">{group.description}</p>}
               {group.items.map((it) => (
                 <SettingRow
                   key={it.key}
@@ -199,18 +191,13 @@ export function SettingsPage() {
                   libraries={libraries}
                 />
               ))}
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-sand-500">
+              <div className="flex items-center justify-between border-t border-[var(--app-border)] pt-4">
+                <span className="text-xs text-[var(--app-muted)]">
                   {dirty.size > 0 ? `有 ${dirty.size} 项未保存` : '所有更改已保存'}
                 </span>
-                <button
-                  type="submit"
-                  disabled={saving || dirty.size === 0}
-                  className="neon-button disabled:opacity-50"
-                >
-                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                <Button type="submit" variant="primary" loading={saving} disabled={dirty.size === 0} icon={<Save size={16} />}>
                   保存
-                </button>
+                </Button>
               </div>
             </form>
           )}

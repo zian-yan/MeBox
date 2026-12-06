@@ -125,8 +125,8 @@ export function ProfileManagementPage() {
             <UserCog size={20} />
           </div>
           <div>
-            <h1 className="font-display text-3xl font-bold text-ink-600">观影 Profile</h1>
-            <p className="text-sm text-ink-50">
+            <h1 className="font-display text-3xl font-bold text-[var(--app-text)]">观影 Profile</h1>
+            <p className="text-sm text-[var(--app-muted)]">
               为不同场景(儿童 / 影院 / 成人)定义独立的内容分级和媒体库访问规则
             </p>
           </div>
@@ -134,18 +134,18 @@ export function ProfileManagementPage() {
         <button
           onClick={openCreate}
           disabled={profiles.length >= MAX_PLAY_PROFILES}
-          className="neon-button disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
           title={`每个用户最多 ${MAX_PLAY_PROFILES} 个 Profile`}
         >
           <Plus size={16} /> 创建 Profile
         </button>
       </div>
-      <div className="rounded-2xl border border-primary-400/15 bg-primary-400/5 px-4 py-3 text-sm text-ink-100">
+      <div className="rounded-2xl border border-primary-400/15 bg-primary-400/5 px-4 py-3 text-sm text-[var(--app-subtle)]">
         当前账号已创建 {profiles.length}/{MAX_PLAY_PROFILES} 个 Profile。Profile 仅当前用户可见，不会与其他用户共享。
       </div>
 
       {loading && (
-        <div className="flex justify-center py-12 text-ink-50">
+        <div className="flex justify-center py-12 text-[var(--app-muted)]">
           <Loader2 className="animate-spin" />
         </div>
       )}
@@ -153,8 +153,8 @@ export function ProfileManagementPage() {
       {!loading && profiles.length === 0 && (
         <div className="glass-panel py-12 text-center">
           <div className="mb-2 text-4xl">👤</div>
-          <p className="font-medium text-ink-600">暂无 Profile</p>
-          <p className="text-sm text-ink-50">点击右上角「创建 Profile」开始</p>
+          <p className="font-medium text-[var(--app-text)]">暂无 Profile</p>
+          <p className="text-sm text-[var(--app-muted)]">点击右上角「创建 Profile」开始</p>
         </div>
       )}
 

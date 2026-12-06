@@ -115,7 +115,7 @@ export function LibraryTagBar({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={submit}
                 disabled={busy || !draft.trim()}
-                className="rounded-lg p-1 text-brand-500 transition-colors hover:bg-[var(--app-hover)] disabled:opacity-40"
+                className="rounded-lg p-1 text-[var(--app-brand-text)] transition-colors hover:bg-[var(--app-hover)] disabled:opacity-40"
                 title="创建标签"
               >
                 <Plus size={13} />

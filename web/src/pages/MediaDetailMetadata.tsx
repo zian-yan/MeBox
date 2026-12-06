@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Star } from 'lucide-react'
 
-import type { Media, MediaInfoTrack } from '../types'
+import type { EmbyMediaStream, Media } from '../types'
 
 type MediaDetailMetadataProps = {
   media: Media
@@ -29,7 +29,7 @@ export function MediaDetailMetadata({ media }: MediaDetailMetadataProps) {
   return (
     <div className="space-y-3">
       {libraryName && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">
           {libraryName}
         </p>
       )}
@@ -39,10 +39,10 @@ export function MediaDetailMetadata({ media }: MediaDetailMetadataProps) {
       </h1>
 
       {showTitleContext && (
-        <p className="text-sm font-medium text-white/60">{media.title}</p>
+        <p className="text-sm font-medium text-white/80">{media.title}</p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] text-white/75">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] text-white/85">
         {media.rating > 0 && (
           <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
             <Star size={12} fill="currentColor" />
@@ -62,7 +62,7 @@ export function MediaDetailMetadata({ media }: MediaDetailMetadataProps) {
           {genres.slice(0, 6).map((genre) => (
             <span
               key={genre}
-              className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur-md"
+              className="inline-flex items-center rounded-full border border-white/25 bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white"
             >
               {genre}
             </span>
@@ -110,14 +110,14 @@ export function MediaDetailOverview({ media }: MediaDetailMetadataProps) {
 }
 
 /**
- * 媒体信息页签：按 Emby / Jellyfin「媒体信息」的顺序分段展示视频、音频、字幕，
- * 每个轨道一张卡片，最后补一份文件级信息。
+ * 媒体信息页签：按 Emby「媒体信息」的顺序分段展示视频、音频、字幕。
+ *
+ * 字段集合与 Emby 官方 MediaStream 完全一致，且只渲染本次探测到有值的字段：
+ * 没有探测到的属性不出现空行，也不做「—」占位。
  */
 export function MediaDetailMediaInfo({ media }: MediaDetailMetadataProps) {
   const info = media.media_info
-  const videoTracks = info?.video_tracks ?? []
-  const audioTracks = info?.audio_tracks ?? []
-  const subtitleTracks = info?.subtitle_tracks ?? []
+  const streams = info?.MediaStreams ?? []
 
   const fileRows: Array<{ label: string; value: string; mono?: boolean }> = [
     { label: '媒体库', value: media.display_library_name || media.library_name || '—' },
@@ -142,11 +142,38 @@ export function MediaDetailMediaInfo({ media }: MediaDetailMetadataProps) {
     { label: '文件路径', value: media.path || '—', mono: true },
   ]
 
+  const fileInfoSection = (
+    <section className="space-y-3">
+      <SectionLabel>文件信息</SectionLabel>
+      <div className="glass-flat overflow-hidden rounded-glass-lg">
+        {fileRows.map((row, index) => (
+          <div
+            key={row.label}
+            className={`flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-6 ${
+              index > 0 ? 'border-t border-[var(--app-border)]' : ''
+            }`}
+          >
+            <span className="w-24 shrink-0 text-[12px] font-medium text-[var(--app-muted)]">
+              {row.label}
+            </span>
+            <span
+              className={`min-w-0 flex-1 break-all text-[13px] text-[var(--app-text)] ${
+                row.mono ? 'font-mono text-[12px]' : ''
+              }`}
+            >
+              {row.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+
   if (!info) {
     return (
       <section className="space-y-3">
         <SectionLabel>媒体信息</SectionLabel>
-        <p className="rounded-2xl border border-dashed border-[var(--app-border)] px-4 py-10 text-center text-sm text-[var(--app-muted)]">
+        <p className="glass-flat rounded-glass-lg px-4 py-10 text-center text-sm text-[var(--app-muted)]">
           尚未探测技术信息。可在「高级操作」里探测媒体轨或播放一次后自动生成。
         </p>
       </section>
@@ -156,64 +183,46 @@ export function MediaDetailMediaInfo({ media }: MediaDetailMetadataProps) {
   return (
     <div className="space-y-8">
       {info.stale && (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-600">
+        <p className="rounded-glass-sm border border-[#ff9f0a]/30 bg-[var(--app-warning-soft)] px-3 py-2 text-[12px] text-[var(--app-warning-text)]">
           文件已变更，以下参数可能过期，建议重新探测。
         </p>
       )}
       {info.last_error && (
-        <p className="rounded-xl border border-red-500/25 bg-red-500/10 px-3 py-2 text-[12px] text-red-500">
+        <p className="rounded-glass-sm border border-[#ff3b30]/25 bg-[var(--app-danger-soft)] px-3 py-2 text-[12px] text-[var(--app-danger-text)]">
           上次探测失败：{info.last_error}
         </p>
       )}
 
-      <TrackSection
-        title="视频"
-        tracks={videoTracks}
-        gridClass="grid-cols-1"
-        fields={videoTrackFields}
-        emptyHint="未探测到视频轨"
-      />
-      <TrackSection
-        title="音频"
-        tracks={audioTracks}
-        gridClass="grid-cols-1 xl:grid-cols-2"
-        fields={audioTrackFields}
-        emptyHint="未探测到音频轨"
-      />
-      <TrackSection
-        title="字幕"
-        tracks={subtitleTracks}
-        gridClass="grid-cols-1 xl:grid-cols-2"
-        fields={subtitleTrackFields}
-        emptyHint="没有字幕轨（含外挂字幕）"
-      />
+      {streams.length === 0 ? (
+        <p className="glass-flat rounded-glass-lg px-4 py-8 text-center text-sm text-[var(--app-muted)]">
+          尚未探测到轨道信息。可在「高级操作」里探测媒体轨或播放一次后自动生成。
+        </p>
+      ) : (
+        TRACK_SECTIONS.map((section) => (
+          <TrackSection
+            key={section.type}
+            title={section.title}
+            tracks={streams.filter((stream) => sameStreamType(stream.Type, section.type))}
+            gridClass={section.gridClass}
+            fields={trackFieldsFor(section.type)}
+            emptyHint={section.emptyHint}
+          />
+        ))
+      )}
 
-      <section className="space-y-3">
-        <SectionLabel>文件信息</SectionLabel>
-        <div className="overflow-hidden rounded-2xl border border-[var(--app-border)]">
-          {fileRows.map((row, index) => (
-            <div
-              key={row.label}
-              className={`flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-6 ${
-                index > 0 ? 'border-t border-[var(--app-border)]' : ''
-              }`}
-            >
-              <span className="w-24 shrink-0 text-[12px] font-medium text-[var(--app-muted)]">
-                {row.label}
-              </span>
-              <span
-                className={`min-w-0 flex-1 break-all text-[13px] text-[var(--app-text)] ${
-                  row.mono ? 'font-mono text-[12px]' : ''
-                }`}
-              >
-                {row.value}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {fileInfoSection}
     </div>
   )
+}
+
+const TRACK_SECTIONS: Array<{ type: string; title: string; gridClass: string; emptyHint: string }> = [
+  { type: 'Video', title: '视频', gridClass: 'grid-cols-1', emptyHint: '未探测到视频轨' },
+  { type: 'Audio', title: '音频', gridClass: 'grid-cols-1 xl:grid-cols-2', emptyHint: '未探测到音频轨' },
+  { type: 'Subtitle', title: '字幕', gridClass: 'grid-cols-1 xl:grid-cols-2', emptyHint: '没有字幕轨（含外挂字幕）' },
+]
+
+function sameStreamType(a: string, b: string): boolean {
+  return (a || '').toLowerCase() === b.toLowerCase()
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
@@ -224,6 +233,11 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
+type FieldValue = string | undefined
+
+/** 一行字段：返回 undefined 表示本次探测没有该值，整行不渲染。 */
+type FieldDef = [label: string, value: FieldValue]
+
 function TrackSection({
   title,
   tracks,
@@ -232,8 +246,8 @@ function TrackSection({
   emptyHint,
 }: {
   title: string
-  tracks: MediaInfoTrack[]
-  fields: (track: MediaInfoTrack) => Array<[string, string]>
+  tracks: EmbyMediaStream[]
+  fields: (track: EmbyMediaStream) => FieldDef[]
   gridClass: string
   emptyHint: string
 }) {
@@ -246,16 +260,16 @@ function TrackSection({
         </span>
       </div>
       {tracks.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--app-border)] px-3 py-4 text-[12px] text-[var(--app-muted)]">
+        <p className="glass-flat rounded-glass-sm px-3 py-4 text-[12px] text-[var(--app-muted)]">
           {emptyHint}
         </p>
       ) : (
         <div className={`grid gap-3 ${gridClass}`}>
           {tracks.map((track) => (
             <TrackInfoCard
-              key={`${title}-${track.index}-${track.path || ''}`}
+              key={`${title}-${track.Index}-${track.Path || ''}`}
               title={trackTitle(track, title)}
-              fields={fields(track)}
+              fields={fields(track).filter((row): row is [string, string] => Boolean(row[1]))}
             />
           ))}
         </div>
@@ -264,205 +278,147 @@ function TrackSection({
   )
 }
 
-/** 卡片标题：沿用 Emby 的「编码 · 声道/分辨率 · 语言」组合，便于多轨区分。 */
-function trackTitle(track: MediaInfoTrack, fallback: string): string {
+/** 卡片标题优先用探测到的 DisplayTitle（Emby 客户端同样如此）。 */
+function trackTitle(track: EmbyMediaStream, fallback: string): string {
+  if (track.DisplayTitle) return track.DisplayTitle
   const parts: string[] = []
-  if (track.codec) parts.push(track.codec.toUpperCase())
-  if (track.type === 'audio') {
-    if (track.channel_layout) parts.push(track.channel_layout)
-    else if (track.channels) parts.push(`${track.channels} ch`)
-  } else if (track.type === 'video') {
-    if (track.width && track.height) parts.push(`${track.width}×${track.height}`)
+  if (track.Codec) parts.push(track.Codec.toUpperCase())
+  if (sameStreamType(track.Type, 'Audio')) {
+    if (track.ChannelLayout) parts.push(track.ChannelLayout)
+    else if (track.Channels) parts.push(`${track.Channels} ch`)
+  } else if (sameStreamType(track.Type, 'Video') && track.Width && track.Height) {
+    parts.push(`${track.Width}×${track.Height}`)
   }
-  if (track.language && track.language !== 'und') parts.push(track.language)
-  if (track.external) parts.push('外挂')
+  if (track.Language && track.Language !== 'und') parts.push(track.Language)
+  if (track.IsExternal) parts.push('外挂')
   return parts.length > 0 ? parts.join(' · ') : fallback
 }
 
-function videoTrackFields(track: MediaInfoTrack): Array<[string, string]> {
-  const isDovi =
-    Boolean(track.dv_profile) ||
-    track.hdr_format === 'dolby_vision' ||
-    (track.video_range_type || '').startsWith('DOVI')
-
-  const fields: Array<[string, string]> = [
-    ['标题', track.title || '—'],
-    ['语言', track.language || '—'],
-    ['编码', track.codec?.toUpperCase() || '—'],
-    ['配置', track.profile || '—'],
-    ['等级', track.level ? String(track.level) : '—'],
-    ['分辨率', track.width && track.height ? `${track.width}x${track.height}` : '—'],
-    ['长宽比', track.aspect_ratio || '—'],
-    ['变形', track.sample_aspect_ratio ? (track.sample_aspect_ratio === '1:1' ? '否' : '是') : '—'],
-    ['隔行扫描', formatInterlaced(track)],
-    ['帧率', track.frame_rate || '—'],
-    ['比特率', formatTrackBitRate(track.bit_rate || 0)],
-    ['位深度', track.bit_depth ? `${track.bit_depth} bit` : '—'],
-    ['动态范围', track.video_range || (track.hdr_format ? 'HDR' : 'SDR')],
-    ['动态范围类型', track.video_range_type || fallbackRangeType(track)],
-  ]
-
-  if (isDovi) {
-    fields.push(
-      ['杜比视界标题', dolbyVisionTitle(track)],
-      ['杜比视界主要版本', formatOptional(track.dv_version_major)],
-      ['杜比视界次要版本', formatOptional(track.dv_version_minor)],
-      ['杜比视界配置', formatOptional(track.dv_profile)],
-      ['杜比视界等级', formatOptional(track.dv_level)],
-      ['杜比视界 RPU 存在标记', formatPresence(track.rpu_present)],
-      ['杜比视界 EL 存在标记', formatPresence(track.el_present)],
-      ['杜比视界 BL 存在标记', formatPresence(track.bl_present)],
-      ['杜比视界 BL 兼容性序号', formatOptional(track.dv_bl_compat_id)],
-    )
+function trackFieldsFor(type: string): (track: EmbyMediaStream) => FieldDef[] {
+  switch (type) {
+    case 'Video':
+      return videoTrackFields
+    case 'Audio':
+      return audioTrackFields
+    default:
+      return subtitleTrackFields
   }
-
-  fields.push(
-    ['色彩空间', track.color_space || '—'],
-    ['色彩转换', track.color_transfer || '—'],
-    ['色彩原色', track.color_primaries || '—'],
-    ['色彩范围', colorRangeLabel(track.color_range)],
-    ['像素格式', track.pix_fmt || '—'],
-    ['参考帧', track.ref_frames ? String(track.ref_frames) : '—'],
-  )
-
-  if (track.max_cll || track.max_fall) {
-    fields.push([
-      '内容亮度',
-      [track.max_cll ? `MaxCLL ${track.max_cll} nit` : '', track.max_fall ? `MaxFALL ${track.max_fall} nit` : '']
-        .filter(Boolean)
-        .join(' · '),
-    ])
-  }
-  if (track.codec_tag) fields.push(['编码标签', track.codec_tag])
-  return fields
 }
 
-function audioTrackFields(track: MediaInfoTrack): Array<[string, string]> {
+function videoTrackFields(track: EmbyMediaStream): FieldDef[] {
   return [
-    ['标题', track.title || '—'],
-    ['语言', track.language || '—'],
-    ['编码', track.codec?.toUpperCase() || '—'],
-    ['配置', track.profile || '—'],
-    ['布局', track.channel_layout || '—'],
-    ['声道', track.channels ? `${track.channels} ch` : '—'],
-    ['比特率', formatTrackBitRate(track.bit_rate || 0)],
-    ['采样率', track.sample_rate ? `${track.sample_rate} Hz` : '—'],
-    ['位深度', track.bits_per_sample ? `${track.bits_per_sample} bit` : '—'],
-    ['默认', formatYesNo(track.default)],
-    ['强制', formatYesNo(track.forced)],
-    ['外部', formatYesNo(track.external)],
+    ['标题', text(track.Title)],
+    ['语言', languageLabel(track)],
+    ['编码', upper(track.Codec)],
+    ['编码标签', text(track.CodecTag)],
+    ['配置', text(track.Profile)],
+    ['等级', numeric(track.Level)],
+    ['分辨率', resolution(track)],
+    ['长宽比', text(track.AspectRatio)],
+    ['变形', yesNo(track.IsAnamorphic)],
+    ['隔行扫描', yesNo(track.IsInterlaced)],
+    ['平均帧率', fps(track.AverageFrameRate)],
+    ['实际帧率', fps(track.RealFrameRate)],
+    ['比特率', bitRate(track.BitRate)],
+    ['位深度', bitDepth(track.BitDepth)],
+    ['参考帧', numeric(track.RefFrames)],
+    ['动态范围', text(track.VideoRange)],
+    ['色彩空间', text(track.ColorSpace)],
+    ['色彩转换', text(track.ColorTransfer)],
+    ['色彩原色', text(track.ColorPrimaries)],
+    ['像素格式', text(track.PixelFormat)],
+    ['是否 AVC', yesNo(track.IsAVC)],
+    ['时间基准', text(track.TimeBase)],
+    ['编码时间基准', text(track.CodecTimeBase)],
+    ['NAL 长度', text(track.NalLengthSize)],
   ]
 }
 
-function subtitleTrackFields(track: MediaInfoTrack): Array<[string, string]> {
+function audioTrackFields(track: EmbyMediaStream): FieldDef[] {
   return [
-    ['标题', track.title || '—'],
-    ['语言', track.language || 'und'],
-    ['编码', track.codec?.toUpperCase() || '—'],
-    ['类型', track.external ? '外挂' : '内嵌'],
-    ['分辨率', track.width && track.height ? `${track.width}x${track.height}` : '—'],
-    ['默认', formatYesNo(track.default)],
-    ['强制', formatYesNo(track.forced)],
-    ['外部', formatYesNo(track.external)],
+    ['标题', text(track.Title)],
+    ['语言', languageLabel(track)],
+    ['编码', upper(track.Codec)],
+    ['配置', text(track.Profile)],
+    ['声道布局', text(track.ChannelLayout)],
+    ['声道', numeric(track.Channels) ? `${track.Channels} ch` : undefined],
+    ['比特率', bitRate(track.BitRate)],
+    ['采样率', track.SampleRate ? `${track.SampleRate} Hz` : undefined],
+    ['位深度', bitDepth(track.BitDepth)],
+    ['编码标签', text(track.CodecTag)],
+    ['默认', yesNo(track.IsDefault)],
+    ['强制', yesNo(track.IsForced)],
+    ['外部', yesNo(track.IsExternal)],
+    ['备注', text(track.Comment)],
   ]
 }
 
-/** 隔行扫描：只有明确 progressive 才算否，其余按字段值展示。 */
-function formatInterlaced(track: MediaInfoTrack): string {
-  switch (track.field_order) {
-    case 'progressive':
-      return '否'
-    case 'tt':
-    case 'tb':
-      return '是（上下）'
-    case 'bb':
-    case 'bt':
-      return '是（下上）'
-    case '':
-    case undefined:
-      return '—'
-    default:
-      return `是（${track.field_order}）`
-  }
+function subtitleTrackFields(track: EmbyMediaStream): FieldDef[] {
+  return [
+    ['标题', text(track.Title)],
+    ['语言', languageLabel(track)],
+    ['编码', upper(track.Codec)],
+    ['类型', yesNo(track.IsExternal) ? (track.IsExternal ? '外挂' : '内嵌') : undefined],
+    ['文本字幕', yesNo(track.IsTextSubtitleStream)],
+    ['支持外部流', yesNo(track.SupportsExternalStream)],
+    ['交付方式', text(track.DeliveryMethod)],
+    ['默认', yesNo(track.IsDefault)],
+    ['强制', yesNo(track.IsForced)],
+    ['分辨率', resolution(track)],
+    ['路径', text(track.Path)],
+  ]
 }
 
-function colorRangeLabel(raw?: string): string {
-  switch ((raw || '').toLowerCase()) {
-    case 'tv':
-    case 'limited':
-      return '有限（Limited）'
-    case 'pc':
-    case 'full':
-      return '完整（Full）'
-    case '':
-      return '—'
-    default:
-      return raw ?? '—'
-  }
+/** 空串与 und 都视为「未探测到」，不占一行。 */
+function text(value?: string): string | undefined {
+  const trimmed = (value || '').trim()
+  return trimmed === '' ? undefined : trimmed
 }
 
-/** 老 payload 没有 video_range_type 时，按动态范围兜底成同样的枚举值。 */
-function fallbackRangeType(track: MediaInfoTrack): string {
-  switch ((track.hdr_format || '').toLowerCase()) {
-    case 'dolby_vision':
-      return 'DOVI'
-    case 'hdr10+':
-      return 'HDR10Plus'
-    case 'hdr10':
-      return 'HDR10'
-    case 'hlg':
-      return 'HLG'
-    default:
-      return track.hdr_format ? 'HDR' : 'SDR'
-  }
+function languageLabel(track: EmbyMediaStream): string | undefined {
+  const raw = (track.Language || '').trim()
+  if (raw === '' || raw.toLowerCase() === 'und') return undefined
+  return track.DisplayLanguage ? `${track.DisplayLanguage}（${raw}）` : raw
 }
 
-/** 杜比视界标题：Dolby Vision Profile {profile}.{level} ({兼容基座}) */
-function dolbyVisionTitle(track: MediaInfoTrack): string {
-  const profile = track.dv_profile ?? 0
-  const level = track.dv_level ?? 0
-  if (!profile) return track.hdr_format === 'dolby_vision' ? 'Dolby Vision' : '—'
-  const base = dvBaseLayerLabel(track)
-  return `Dolby Vision Profile ${profile}.${level}${base ? ` (${base})` : ''}`
+function upper(value?: string): string | undefined {
+  const raw = text(value)
+  return raw ? raw.toUpperCase() : undefined
 }
 
-function dvBaseLayerLabel(track: MediaInfoTrack): string {
-  switch (track.dv_bl_compat_id) {
-    case 1:
-      return 'HDR10'
-    case 2:
-      return 'SDR'
-    case 4:
-      return 'HLG'
-    case 6:
-      return 'HDR10+'
-    default:
-      return track.el_present ? 'DOVI' : ''
-  }
+function numeric(value?: number): string | undefined {
+  if (value === undefined || value === null || value <= 0) return undefined
+  return String(value)
 }
 
-function formatOptional(value?: number): string {
-  return value === undefined || value === null ? '—' : String(value)
-}
-
-/** 杜比视界的 RPU/EL/BL 标记：缺省（未探测）与 0 区分开。 */
-function formatPresence(value?: boolean): string {
-  if (value === undefined || value === null) return '—'
-  return value ? '1' : '0'
-}
-
-function formatYesNo(value: boolean): string {
+function yesNo(value?: boolean): string | undefined {
+  if (value === undefined || value === null) return undefined
   return value ? '是' : '否'
 }
 
-function formatTrackBitRate(value: number): string {
-  if (!value || value <= 0) return '—'
+function resolution(track: EmbyMediaStream): string | undefined {
+  if (!track.Width || !track.Height) return undefined
+  return `${track.Width}×${track.Height}`
+}
+
+function fps(value?: number): string | undefined {
+  if (!value || value <= 0) return undefined
+  return `${value.toFixed(3)} fps`
+}
+
+function bitRate(value?: number): string | undefined {
+  if (!value || value <= 0) return undefined
   return `${Math.round(value / 1000)} kbps`
+}
+
+function bitDepth(value?: number): string | undefined {
+  if (!value || value <= 0) return undefined
+  return `${value} bit`
 }
 
 function TrackInfoCard({ title, fields }: { title: string; fields: Array<[string, string]> }) {
   return (
-    <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]">
+    <div className="glass-flat rounded-glass-lg">
       <h3 className="border-b border-[var(--app-border)] px-4 py-2.5 text-[13px] font-semibold text-[var(--app-text)]">
         {title}
       </h3>

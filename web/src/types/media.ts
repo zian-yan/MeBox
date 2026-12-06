@@ -1,59 +1,58 @@
-/** ffprobe 全量探测 + 外挂字幕发现的技术信息（详情接口 media_info）。 */
-export interface MediaInfoTrack {
-  index: number
-  type: 'video' | 'audio' | 'subtitle' | string
-  codec?: string
-  profile?: string
-  pix_fmt?: string
-  frame_rate?: string
-  hdr_format?: string
-  video_range?: string
-  bit_depth?: number
-  level?: number
-  ref_frames?: number
-  aspect_ratio?: string
-  sample_aspect_ratio?: string
-  color_space?: string
-  color_primaries?: string
-  color_transfer?: string
-  /** ffprobe 原值：tv（有限）/ pc（完整）。 */
-  color_range?: string
-  /** ffprobe 原值：progressive / tt / bb / tb / bt。 */
-  field_order?: string
-  /** Emby VideoRangeType 枚举：SDR / HDR10 / HDR10Plus / HLG / DOVI / DOVIWithEL ... */
-  video_range_type?: string
-  /** 流内是否存在 SMPTE 2094-40（HDR10+）动态元数据。 */
-  hdr10_plus?: boolean
-  /** 杜比视界配置（DOVI configuration record）。 */
-  dv_profile?: number
-  dv_level?: number
-  dv_version_major?: number
-  dv_version_minor?: number
-  dv_bl_compat_id?: number
-  rpu_present?: boolean
-  el_present?: boolean
-  bl_present?: boolean
-  /** HDR 内容亮度元数据（nit）。 */
-  max_cll?: number
-  max_fall?: number
-  /** 无损音频位深（FLAC / ALAC / TrueHD）。 */
-  bits_per_sample?: number
-  codec_tag?: string
-  hearing_impaired?: boolean
-  comment?: string
-  width?: number
-  height?: number
-  bit_rate?: number
-  channels?: number
-  channel_layout?: string
-  sample_rate?: number
-  language?: string
-  title?: string
-  default: boolean
-  forced: boolean
-  external: boolean
-  delivery?: string
-  path?: string
+/**
+ * Emby 官方 MediaStream（emby_openapi.json#/components/schemas/MediaStream）。
+ *
+ * 媒体探测、原生详情接口与 Emby 兼容层共用同一份字段集合：这里不多也不少，
+ * 未探测到的字段后端直接省略，前端按「有值才展示」渲染。
+ * 布尔字段缺省表示「未探测」，false 是探测结论。
+ */
+export interface EmbyMediaStream {
+  Codec: string
+  CodecTag?: string
+  Language?: string
+  ColorTransfer?: string
+  ColorPrimaries?: string
+  ColorSpace?: string
+  Comment?: string
+  TimeBase?: string
+  CodecTimeBase?: string
+  Title?: string
+  Extradata?: string
+  /** 只有 HDR / SDR 两态。 */
+  VideoRange?: string
+  DisplayTitle?: string
+  DisplayLanguage?: string
+  NalLengthSize?: string
+  IsInterlaced?: boolean
+  IsAVC?: boolean
+  ChannelLayout?: string
+  BitRate?: number
+  BitDepth?: number
+  RefFrames?: number
+  PacketLength?: number
+  Channels?: number
+  SampleRate?: number
+  IsDefault?: boolean
+  IsForced?: boolean
+  Height?: number
+  Width?: number
+  AverageFrameRate?: number
+  RealFrameRate?: number
+  Profile?: string
+  /** Video / Audio / Subtitle */
+  Type: string
+  AspectRatio?: string
+  Index: number
+  Score?: number
+  IsExternal?: boolean
+  DeliveryMethod?: string
+  DeliveryUrl?: string
+  IsExternalUrl?: boolean
+  IsTextSubtitleStream?: boolean
+  SupportsExternalStream?: boolean
+  Path?: string
+  PixelFormat?: string
+  Level?: number
+  IsAnamorphic?: boolean
 }
 
 export interface MediaInfoChapter {
@@ -70,9 +69,8 @@ export interface MediaInfo {
   bit_rate_known: boolean
   size_bytes?: number
   size_source?: string
-  video_tracks: MediaInfoTrack[]
-  audio_tracks: MediaInfoTrack[]
-  subtitle_tracks: MediaInfoTrack[]
+  /** 只包含探测到的轨道（外加文件系统发现的外挂字幕）。 */
+  MediaStreams: EmbyMediaStream[]
   chapters?: MediaInfoChapter[]
   source?: string
   probed: boolean

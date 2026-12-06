@@ -39,14 +39,15 @@ export function MediaVersionSwitcher({ media, className = '' }: MediaVersionSwit
               key={version.id}
               to={`/play/${version.id}`}
               state={{ from: `/media/${media.id}` }}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${btnClass}`}
+              aria-current={active ? 'true' : undefined}
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 ease-apple active:scale-[0.98] ${btnClass}`}
               title={version.path || version.strm_url}
             >
               <span className="inline-flex items-center gap-1.5">
                 {isStrm && (
                   <Cloud
                     size={12}
-                    className={active ? 'text-brand-500' : 'text-[var(--app-muted)]'}
+                    className={active ? 'text-[var(--app-brand-text)]' : 'text-[var(--app-muted)]'}
                     aria-label="云端 / STRM"
                   />
                 )}

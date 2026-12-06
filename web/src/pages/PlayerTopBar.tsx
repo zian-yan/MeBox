@@ -62,22 +62,24 @@ export function PlayerTopBar({
   const status = modeLabel ? { ...derived, label: modeLabel } : derived
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b from-black/60 via-black/20 to-transparent px-2.5 pb-10 pt-2.5 sm:px-3.5 sm:pt-3.5">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b from-black/70 via-black/25 to-transparent px-2.5 pb-10 pt-2.5 sm:px-3.5 sm:pt-3.5">
       <div className="flex min-w-0 items-center gap-2">
         <button
+          type="button"
           onClick={onBack}
-          className={`${PLAYER_ICON_BUTTON} pointer-events-auto h-8 w-8 bg-black/35 backdrop-blur hover:bg-black/60 sm:h-9 sm:w-9`}
+          aria-label="返回"
+          className={`${PLAYER_ICON_BUTTON} pointer-events-auto h-9 w-9 border border-white/15 bg-black/45 backdrop-blur-2 backdrop-saturate-glass hover:bg-black/65 sm:h-10 sm:w-10`}
           title="返回 (Esc)"
         >
           <ArrowLeft size={18} />
         </button>
         {title ? (
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+            <p className="truncate text-sm font-medium text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
               {title}
             </p>
             {subtitle ? (
-              <p className="truncate text-[11px] text-white/65 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+              <p className="truncate text-[11px] text-white/80 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
                 {subtitle}
               </p>
             ) : null}
@@ -86,7 +88,7 @@ export function PlayerTopBar({
       </div>
 
       <span
-        className="pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[11px] font-medium text-white/80 backdrop-blur"
+        className="pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur-2 backdrop-saturate-glass"
         title={status.title}
       >
         {status.icon}

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, Fragment, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { Filter } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import type { Media } from '../types'
@@ -8,6 +8,7 @@ import { useAuthStore } from '../stores/auth'
 import { libraryAPI, type LibraryFacets } from '../api/library'
 import {
   EMPTY_LIBRARY_FILTERS,
+  hasActiveFilters,
   parseLibraryFilters,
   withFilterParams,
   type LibraryFilterParams,
@@ -22,7 +23,13 @@ import {
 import { LibraryPageDialogs } from './LibraryPageDialogs'
 import { PageBackButton } from '../components/PageBackButton'
 import { MediaFavouriteButton } from '../components/MediaFavouriteButton'
-import { LibraryPageHeader } from './LibraryPageHeader'
+import { MediaSortDropdown } from '../components/MediaSortDropdown'
+import { Button } from '../components/ui/Button'
+import { Popover } from '../components/ui/Popover'
+import { Segmented } from '../components/ui/Segmented'
+import { Toolbar, ToolbarDivider } from '../components/ui/Toolbar'
+import { Skeleton } from '../components/ui/Skeleton'
+import { LibraryAdminActions, LibraryPageHeader } from './LibraryPageHeader'
 import { LibraryFilterBar } from './LibraryFilterBar'
 import { LibraryMediaSections } from './LibraryMediaSections'
 import { LibrarySeriesDetailSection } from './LibrarySeriesDetailSection'
@@ -31,6 +38,7 @@ import { useLibraryScanStatus } from './useLibraryScanStatus'
 import { useLibrarySeriesSelection } from './useLibrarySeriesSelection'
 import { useSeriesEpisodeResume } from './useSeriesEpisodeResume'
 import { useLibraryAdminActions } from './useLibraryAdminActions'
+import { useLibraryViewMode } from '../hooks/useLibraryViewMode'
 import { usePermission } from '../hooks/usePermission'
 import { useFavourites } from '../hooks/useFavourites'
 import { mediaSearchReturnPath } from '../utils/mediaNavigation'
@@ -49,6 +57,11 @@ export function LibraryPage() {
   const [manualSeriesScrapeOpen, setManualSeriesScrapeOpen] = useState(false)
   const [seriesMetadataEditOpen, setSeriesMetadataEditOpen] = useState(false)
   const [manualMovie, setManualMovie] = useState<Media | null>(null)
+
+  // Emby 版式：筛选浮层开合 + 视图密度（纯前端状态，不写 URL）
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterTriggerRef = useRef<HTMLButtonElement>(null)
+  const [viewMode, setViewMode] = useLibraryViewMode(id)
 
   // 排序状态（支持按库记忆）
   const [sortField, setSortField] = useState<SortField>(() => {
@@ -300,13 +313,33 @@ export function LibraryPage() {
   // 单独解析。此时先显示加载态，避免先渲染整个媒体库列表再跳走。
   if (loading || resolvingSeries) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 2 }} className="flex items-center gap-3">
-          <div className="h-2 w-2 rounded-full bg-brand-500" />
-          <span className="text-sm text-sand-500">加载中…</span>
-        </motion.div>
+      <div className="space-y-6" aria-busy="true">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-72" />
+        </div>
+        <Skeleton className="h-11 w-full max-w-md rounded-full" />
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
+          {Array.from({ length: 18 }, (_, index) => (
+            <Skeleton key={index} className="aspect-[2/3] w-full rounded-glass-md" />
+          ))}
+        </div>
       </div>
     )
+  }
+
+  const filtersActive = hasActiveFilters(libraryFilters)
+  const adminActionProps = {
+    isAdmin: role === 'admin',
+    library,
+    scrapeEpisodeArtwork,
+    scanning,
+    scraping,
+    repairing,
+    onScrapeEpisodeArtworkChange: setScrapeEpisodeArtwork,
+    onScan: handleScan,
+    onScrape: handleScrape,
+    onRepairRescrape: handleRepairRescrape,
   }
 
   return (
@@ -339,15 +372,62 @@ export function LibraryPage() {
         />
       )}
 
-      <LibraryFilterBar
-        facets={facets}
-        loadingFacets={loadingFacets}
-        filters={libraryFilters}
-        onApply={applyFilters}
-        onReset={resetFilters}
-        onRandom={(f) => void handleRandom(f)}
-        randomBusy={randomBusy}
-      />
+      {/* Emby 版式工具条：筛选 / 排序 / 视图切换 / 随便看看一行，管理操作在右侧 */}
+      {!selectedSeries && (
+        <Toolbar ariaLabel="媒体库工具条" actions={<LibraryAdminActions {...adminActionProps} />}>
+          <Button
+            ref={filterTriggerRef}
+            variant={filtersActive ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={() => setFilterOpen((open) => !open)}
+            aria-expanded={filterOpen}
+            aria-haspopup="dialog"
+            icon={<Filter size={14} />}
+          >
+            筛选
+            {filtersActive ? <span className="text-[10px] opacity-80">· 已启用</span> : null}
+          </Button>
+          <span className="hidden sm:block">
+            <MediaSortDropdown
+              value={sortField}
+              order={sortOrder}
+              onChange={handleSortChange}
+              onReshuffle={handleReshuffle}
+            />
+          </span>
+          <ToolbarDivider />
+          <Segmented
+            ariaLabel="视图切换"
+            size="sm"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'poster', label: '海报', ariaLabel: '海报视图' },
+              { value: 'compact', label: '紧凑', ariaLabel: '紧凑视图' },
+              { value: 'list', label: '列表', ariaLabel: '列表视图' },
+            ]}
+          />
+        </Toolbar>
+      )}
+
+      <Popover
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        anchorRef={filterTriggerRef}
+        ariaLabel="筛选条件"
+        widthClassName="w-auto"
+      >
+        <LibraryFilterBar
+          facets={facets}
+          loadingFacets={loadingFacets}
+          filters={libraryFilters}
+          onApply={applyFilters}
+          onReset={resetFilters}
+          onRandom={(f) => void handleRandom(f)}
+          randomBusy={randomBusy}
+          onClose={() => setFilterOpen(false)}
+        />
+      </Popover>
 
       <LibraryMediaSections
         isSeries={isSeries}
@@ -361,6 +441,7 @@ export function LibraryPage() {
         onLoadMore={handleLoadMore}
         cardActions={cardActions}
         onSeriesClick={handleSeriesClick}
+        viewMode={viewMode}
       />
 
       <LibrarySeriesDetailSection

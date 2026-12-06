@@ -906,7 +906,7 @@ export function PlayerControls({
     ? createPortal(
         <div className="pointer-events-none absolute inset-0 z-30">
           <div
-            className={`absolute top-1/2 flex w-32 -translate-y-1/2 flex-col items-center justify-center rounded-2xl bg-black/55 px-3 py-4 text-white shadow-lg backdrop-blur-sm ${
+            className={`absolute top-1/2 flex w-32 -translate-y-1/2 flex-col items-center justify-center rounded-glass-lg border border-white/15 bg-black/60 px-3 py-4 text-white shadow-[0_24px_64px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2 backdrop-saturate-glass ${
               seekHint.dir === 'back' ? 'left-[8%] sm:left-[12%]' : 'right-[8%] sm:right-[12%]'
             }`}
           >
@@ -935,7 +935,7 @@ export function PlayerControls({
   const playbackRateOverlay = playbackRateHint && stageEl
     ? createPortal(
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-          <div className="flex items-center gap-2 rounded-xl bg-black/65 px-4 py-2.5 text-white shadow-lg backdrop-blur-sm">
+          <div className="flex items-center gap-2 rounded-glass-md border border-white/15 bg-black/65 px-4 py-2.5 text-white shadow-[0_24px_64px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2 backdrop-saturate-glass">
             <Timer size={20} />
             <span className="text-xs font-semibold tabular-nums">
               {formatPlaybackRate(playbackRateHint)} 倍速
@@ -1054,9 +1054,9 @@ export function PlayerControls({
             <Rotate3d size={14} className={vr360 ? 'shrink-0 text-rose-400' : 'shrink-0 text-white/50'} />
             <span className="min-w-0 flex-1 truncate">VR 全景播放</span>
             {vr360 ? (
-              <Check size={13} className="shrink-0 text-rose-400" />
+              <Check size={13} className="shrink-0 text-white" />
             ) : vr360Detected ? (
-              <span className="shrink-0 text-[10px] text-amber-300">已识别</span>
+              <span className="shrink-0 text-[10px] text-white/80">已识别</span>
             ) : null}
           </button>
         </div>
@@ -1091,7 +1091,7 @@ export function PlayerControls({
       </div>
     ) : null}
     <div
-      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 pb-1.5 pt-12 transition-opacity duration-300 sm:px-3.5 sm:pb-2.5 ${
+      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pb-1.5 pt-12 transition-opacity duration-300 sm:px-3.5 sm:pb-2.5 ${
         uiVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       onMouseEnter={() => {
@@ -1114,7 +1114,7 @@ export function PlayerControls({
             style={{ width: `${bufferedRatio * 100}%` }}
           />
           <div
-            className={`${PLAYER_TRACK_FILL} bg-rose-500`}
+            className={`${PLAYER_TRACK_FILL} bg-white`}
             style={{ width: `${playedRatio * 100}%` }}
           />
         </div>
@@ -1124,7 +1124,7 @@ export function PlayerControls({
         />
         {tooltipVisible && durationSafe > 0 ? (
           <div
-            className="pointer-events-none absolute bottom-4 -translate-x-1/2 rounded-md bg-black/85 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white shadow-lg"
+            className="pointer-events-none absolute bottom-4 -translate-x-1/2 rounded-glass-xs bg-black/85 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white shadow-lg"
             style={{ left: `${tooltipRatio * 100}%` }}
           >
             {formatTime(tooltipTime)}
@@ -1261,7 +1261,7 @@ export function PlayerControls({
             onClick={onTogglePlaylist}
             disabled={!hasPlaylist}
             className={`${PLAYER_TEXT_BUTTON} hidden sm:flex ${
-              playlistOpen ? 'bg-rose-500/90 text-white hover:bg-rose-500' : ''
+              playlistOpen ? 'bg-white/20 text-white hover:bg-white/25' : ''
             }`}
             title={
               !hasPlaylist ? '当前无更多剧集' : hasVersions ? '选集与版本切换' : '选集列表'
@@ -1291,7 +1291,7 @@ export function PlayerControls({
           <span
             className={`flex h-[18px] w-[18px] items-center justify-center rounded-[4px] text-[10px] font-bold leading-none transition ${
               danmakuEnabled
-                ? 'bg-rose-500 text-white'
+                ? 'bg-white text-black'
                 : 'border border-white/40 text-white/45'
             }`}
           >
@@ -1458,14 +1458,14 @@ function QualityItems({
               >
                 <span className="min-w-0 flex-1 truncate">{quality.label}</span>
                 {quality.requires_transcode && (
-                  <span className="flex shrink-0 items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-amber-300">
+                  <span className="flex shrink-0 items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-white/85">
                     <Loader2 size={10} />
                     转码
                   </span>
                 )}
-                {quality.requires_vip && <Lock size={11} className="shrink-0 text-amber-300" />}
+                {quality.requires_vip && <Lock size={11} className="shrink-0 text-white/80" />}
                 {current && !quality.requires_transcode && (
-                  <Check size={13} className="shrink-0 text-rose-400" />
+                  <Check size={13} className="shrink-0 text-white" />
                 )}
               </button>
             )
@@ -1591,8 +1591,8 @@ function SubtitleItems({
                 onClick={() => onSubtitleStyleChange(value)}
                 className={`rounded-md px-2 py-1 text-[10px] transition ${
                   subtitleStyle === value
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : 'bg-white/5 text-white/70 hover:bg-white/10'
+                    ? 'bg-white text-black'
+                    : 'bg-white/5 text-white/80 hover:bg-white/10'
                 }`}
               >
                 {label}

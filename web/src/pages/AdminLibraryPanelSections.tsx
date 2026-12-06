@@ -57,12 +57,12 @@ export function AdminLibraryCreateForm({
       <form onSubmit={onSubmit} className="glass-panel grid gap-3 md:grid-cols-4">
         <input
           required={!createPerSubfolder}
-          className="input-base"
+          className="glass-input"
           placeholder={createPerSubfolder ? '父级媒体库名（批量模式忽略）' : '名称'}
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
         />
-        <select className="input-base" value={type} onChange={(e) => onTypeChange(e.target.value)}>
+        <select className="glass-input" value={type} onChange={(e) => onTypeChange(e.target.value)}>
           <option value="movie">电影</option>
           <option value="tv">电视剧</option>
           <option value="variety">综艺</option>
@@ -70,7 +70,7 @@ export function AdminLibraryCreateForm({
           <option value="music">音乐</option>
         </select>
         <input
-          className="input-base md:col-span-2"
+          className="glass-input md:col-span-2"
           placeholder="自定义封面 URL（可选）"
           value={coverURL}
           onChange={(e) => onCoverURLChange(e.target.value)}
@@ -93,10 +93,10 @@ export function AdminLibraryCreateForm({
             </button>
           )}
         </div>
-        <p className="md:col-span-4 -mt-2 text-xs text-sand-500">
+        <p className="md:col-span-4 -mt-2 text-xs text-[var(--app-muted)]">
           支持直接点选或手动输入；名称和类型与现有媒体库一致时，会自动把这里填写的路径追加到该媒体库。
         </p>
-        <label className="md:col-span-4 flex items-center gap-2 text-sm text-ink-100">
+        <label className="md:col-span-4 flex items-center gap-2 text-sm text-[var(--app-subtle)]">
           <input
             type="checkbox"
             className="h-4 w-4 accent-brand-400"
@@ -106,11 +106,11 @@ export function AdminLibraryCreateForm({
           <span>按目录下每个子文件夹各建一个媒体库（媒体库名取子文件夹名）</span>
         </label>
         {createPerSubfolder && (
-          <p className="md:col-span-4 -mt-2 text-xs text-sand-500">
+          <p className="md:col-span-4 -mt-2 text-xs text-[var(--app-muted)]">
             批处理模式：仅取上方第一个路径作为父级目录，会为其中每个子文件夹分别创建媒体库，可自选类型用于整体推断。
           </p>
         )}
-        <button type="submit" className="neon-button md:col-span-4 disabled:opacity-50" disabled={creating}>
+        <button type="submit" className="btn-primary md:col-span-4 disabled:opacity-50" disabled={creating}>
           {creating && <Loader2 size={16} className="animate-spin" />}
           {creating ? '创建中…' : createPerSubfolder ? '按目录批量创建' : '新建 / 追加路径'}
         </button>
@@ -139,16 +139,16 @@ type CreateRootRowProps = {
 
 function CreateRootRow({ root, index, canRemove, onChange, onBrowse, onRemove }: CreateRootRowProps) {
   return (
-    <div className="grid gap-2 rounded-xl border border-gray-200/80 bg-white/60 p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto_auto]">
+    <div className="grid gap-2 rounded-xl border border-[var(--app-border)]/80 bg-white/60 p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto_auto]">
       <input
-        className="input-base"
+        className="glass-input"
         placeholder="路径名称（如 国产剧）"
         value={root.name ?? ''}
         onChange={(e) => onChange(index, { name: e.target.value })}
       />
       <input
         required={index === 0}
-        className="input-base"
+        className="glass-input"
         placeholder="本地或容器目录，如 /media/电视剧/国产剧"
         value={root.path}
         onChange={(e) => onChange(index, { path: e.target.value })}
@@ -156,7 +156,7 @@ function CreateRootRow({ root, index, canRemove, onChange, onBrowse, onRemove }:
       <button
         type="button"
         onClick={onBrowse}
-        className="inline-flex items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-ink-100 transition hover:bg-gray-50"
+        className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--app-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--app-subtle)] transition hover:bg-[var(--app-panel-soft)]"
         title="点选浏览本地目录"
       >
         <Folder size={14} className="text-brand-400" />

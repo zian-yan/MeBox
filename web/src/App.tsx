@@ -1,14 +1,28 @@
 import { Component, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AlertTriangle } from 'lucide-react'
 
 import { appRoutes, type AppRoute } from './appRoutes'
 import { Layout } from './components/Layout'
 import { RequireAdmin, RequireAuth } from './components/RequireAuth'
+import { Button } from './components/ui/Button'
+import { EmptyState } from './components/ui/EmptyState'
+import { Skeleton } from './components/ui/Skeleton'
 import { ReaderMiniPlayer } from './pages/reader/ReaderMiniPlayer'
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
 const ReaderRoutes = lazy(() => import('./pages/reader/ReaderRoutes').then((m) => ({ default: m.default })))
 
-const Loading = () => <p className="px-6 py-8 text-sand-500">加载中…</p>
+const Loading = () => (
+  <div className="mx-auto w-full max-w-[1680px] space-y-4 px-4 py-8 sm:px-6 md:px-8" aria-busy="true">
+    <Skeleton className="h-8 w-56" />
+    <Skeleton className="h-4 w-80" />
+    <div className="grid grid-cols-2 gap-4 pt-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {Array.from({ length: 12 }, (_, index) => (
+        <Skeleton key={index} className="aspect-[2/3] w-full rounded-glass-lg" />
+      ))}
+    </div>
+  </div>
+)
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false }
@@ -24,28 +38,23 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gray-50 px-6 py-16 text-gray-900">
-          <div className="mx-auto max-w-xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-            <p className="text-lg font-bold">页面加载失败</p>
-            <p className="mt-2 text-sm text-gray-500">
-              当前页面遇到异常，刷新后会重新加载资源和登录状态。
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <a
-                href="/"
-                className="rounded-xl bg-gray-950 px-4 py-2 text-sm font-bold text-white hover:bg-gray-800"
-              >
-                返回首页
-              </a>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-100"
-              >
-                刷新页面
-              </button>
-            </div>
-          </div>
+        <div className="flex min-h-screen items-center justify-center bg-[var(--app-bg)] px-6 py-16">
+          <EmptyState
+            className="w-full max-w-xl"
+            icon={<AlertTriangle size={22} />}
+            title="页面加载失败"
+            description="当前页面遇到异常，刷新后会重新加载资源和登录状态。"
+            action={
+              <>
+                <Button variant="primary" onClick={() => window.location.assign('/')}>
+                  返回首页
+                </Button>
+                <Button variant="outline" onClick={() => window.location.reload()}>
+                  刷新页面
+                </Button>
+              </>
+            }
+          />
         </div>
       )
     }

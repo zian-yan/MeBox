@@ -12,7 +12,6 @@ import {
   QrCode,
   Trash2,
   Tv,
-  X,
 } from 'lucide-react'
 
 import { strmAPI, type StrmRemoteEntry } from '../api/strm'
@@ -23,6 +22,8 @@ import { STRM_PROVIDER_LABELS } from '../types/strm'
 import { apiErrorMessage } from './StrmManagePage'
 import { Strm115AuthPanel } from './strm-dialogs/Strm115AuthPanel'
 import { LocalDirBrowserDialog } from '../components/LocalDirBrowserDialog'
+import { Button } from '../components/ui/Button'
+import { Modal } from '../components/ui/Modal'
 import {
   defaultEmbyRemoteLines,
   encodeEmbyRemoteConfigLines,
@@ -47,50 +48,35 @@ function DialogShell({
   wide?: boolean
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      size={wide ? 'lg' : 'md'}
+      title={
+        <span className="block min-w-0">
+          <span className="block truncate">{title}</span>
+          {subtitle ? (
+            <span className="mt-0.5 block truncate text-xs font-normal text-[var(--app-muted)]">{subtitle}</span>
+          ) : null}
+        </span>
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className={
-          'flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl ' +
-          (wide ? 'max-w-3xl' : 'max-w-lg')
-        }
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <div>
-            <h3 className="font-display text-lg font-bold text-ink-600">{title}</h3>
-            {subtitle && <p className="text-xs text-sand-500">{subtitle}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-1.5 text-ink-50 transition hover:bg-gray-100 hover:text-ink-600"
-            title="关闭"
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">{children}</div>
-      </div>
-    </div>
+      {children}
+    </Modal>
   )
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-medium text-ink-100">{label}</span>
+      <span className="text-sm font-medium text-[var(--app-subtle)]">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-sand-500">{hint}</span>}
+      {hint && <span className="block text-xs text-[var(--app-muted)]">{hint}</span>}
     </label>
   )
 }
 
-const inputCls = 'input-base w-full'
+const inputCls = 'glass-input w-full'
 
 const SECRET_PLACEHOLDER = '已配置，留空则不修改'
 
@@ -243,12 +229,12 @@ export function StrmAccountDialog({
                   onClick={() => setProvider(option.provider)}
                   className={
                     'rounded-2xl border-2 p-3 text-left transition ' +
-                    (active ? 'border-brand-400 bg-brand-50' : 'border-gray-100 bg-white hover:border-gray-200')
+                    (active ? 'border-brand-400 bg-brand-50' : 'border-[var(--app-border)] bg-white hover:border-[var(--app-border)]')
                   }
                 >
-                  <Icon size={20} className={active ? 'text-brand-500' : 'text-sand-500'} />
-                  <p className="mt-1.5 text-sm font-bold text-ink-600">{option.label}</p>
-                  <p className="text-[11px] text-sand-500">{option.desc}</p>
+                  <Icon size={20} className={active ? 'text-[var(--app-brand-text)]' : 'text-[var(--app-muted)]'} />
+                  <p className="mt-1.5 text-sm font-bold text-[var(--app-text)]">{option.label}</p>
+                  <p className="text-[11px] text-[var(--app-muted)]">{option.desc}</p>
                 </button>
               )
             })}
@@ -291,22 +277,22 @@ export function StrmAccountDialog({
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-sm font-medium text-ink-100">接入线路</p>
-                <p className="text-xs text-sand-500">可配置内网、外网等多条线路，连接失败时按顺序自动切换</p>
+                <p className="text-sm font-medium text-[var(--app-subtle)]">接入线路</p>
+                <p className="text-xs text-[var(--app-muted)]">可配置内网、外网等多条线路，连接失败时按顺序自动切换</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEmbyLines((prev) => [...prev, { name: `线路 ${prev.length + 1}`, url: '' }])}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-ink-100 hover:bg-gray-50"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--app-border)] px-2.5 py-1 text-xs font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
               >
                 <Plus size={12} />
                 添加线路
               </button>
             </div>
             {embyLines.map((line, index) => (
-              <div key={`emby-line-${index}`} className="space-y-2 rounded-2xl border border-sand-200 bg-gray-50/70 p-3">
+              <div key={`emby-line-${index}`} className="space-y-2 rounded-2xl border border-sand-200 bg-[var(--app-panel-soft)]/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wide text-sand-500">
+                  <span className="text-xs font-bold uppercase tracking-wide text-[var(--app-muted)]">
                     线路 {index + 1}
                     {existing?.emby_active_line === index ? ' · 当前优先' : index === 0 ? ' · 默认优先' : ''}
                   </span>
@@ -324,7 +310,7 @@ export function StrmAccountDialog({
                         })
                       }}
                       disabled={index === 0}
-                      className="rounded-lg border border-gray-200 p-1 text-ink-100 hover:bg-white disabled:opacity-30"
+                      className="rounded-lg border border-[var(--app-border)] p-1 text-[var(--app-subtle)] hover:bg-white disabled:opacity-30"
                     >
                       <ArrowUp size={12} />
                     </button>
@@ -341,7 +327,7 @@ export function StrmAccountDialog({
                         })
                       }}
                       disabled={index === embyLines.length - 1}
-                      className="rounded-lg border border-gray-200 p-1 text-ink-100 hover:bg-white disabled:opacity-30"
+                      className="rounded-lg border border-[var(--app-border)] p-1 text-[var(--app-subtle)] hover:bg-white disabled:opacity-30"
                     >
                       <ArrowDown size={12} />
                     </button>
@@ -349,7 +335,7 @@ export function StrmAccountDialog({
                       type="button"
                       onClick={() => setEmbyLines((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== index)))}
                       disabled={embyLines.length <= 1}
-                      className="rounded-lg border border-gray-200 p-1 text-red-500 hover:bg-red-50 disabled:opacity-30"
+                      className="rounded-lg border border-[var(--app-border)] p-1 text-red-500 hover:bg-red-50 disabled:opacity-30"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -445,7 +431,7 @@ export function StrmAccountDialog({
         )}
 
         {provider === 'emby_remote' && (
-          <label className="flex cursor-pointer items-start gap-2 text-sm text-ink-100">
+          <label className="flex cursor-pointer items-start gap-2 text-sm text-[var(--app-subtle)]">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 accent-primary-400"
@@ -453,8 +439,8 @@ export function StrmAccountDialog({
               onChange={(e) => setProxyPlay(e.target.checked)}
             />
             <span>
-              <span className="font-semibold text-ink-600">播放流量经过本服务器代理</span>
-              <span className="block text-xs text-sand-500">
+              <span className="font-semibold text-[var(--app-text)]">播放流量经过本服务器代理</span>
+              <span className="block text-xs text-[var(--app-muted)]">
                 关闭（推荐）：播放时客户端直连远程 Emby，本服务器不参与流量中转
               </span>
             </span>
@@ -462,7 +448,7 @@ export function StrmAccountDialog({
         )}
 
         {existing && provider !== 'cloud115' && (
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-100">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--app-subtle)]">
             <input
               type="checkbox"
               className="h-4 w-4 accent-primary-400"
@@ -475,10 +461,10 @@ export function StrmAccountDialog({
 
         {provider !== 'cloud115' && (
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-ink-100 hover:bg-gray-50">
+            <button type="button" onClick={onClose} className="rounded-xl border border-[var(--app-border)] px-4 py-2 text-sm font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]">
               取消
             </button>
-            <button type="submit" disabled={saving} className="neon-button disabled:opacity-50">
+            <button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
               保存
             </button>
@@ -549,7 +535,7 @@ export function StrmSettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <DialogShell title="STRM 设置" subtitle="全局默认配置；同步目录可单独覆盖" onClose={onClose} wide>
       {!values ? (
-        <div className="flex justify-center py-10 text-ink-50">
+        <div className="flex justify-center py-10 text-[var(--app-muted)]">
           <Loader2 className="animate-spin" />
         </div>
       ) : (
@@ -563,10 +549,10 @@ export function StrmSettingsDialog({ onClose }: { onClose: () => void }) {
             />
           ))}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-ink-100 hover:bg-gray-50">
+            <button type="button" onClick={onClose} className="rounded-xl border border-[var(--app-border)] px-4 py-2 text-sm font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]">
               取消
             </button>
-            <button type="submit" disabled={saving} className="neon-button disabled:opacity-50">
+            <button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">
               {saving ? <Loader2 size={16} className="animate-spin" /> : null}
               保存设置
             </button>
@@ -847,13 +833,13 @@ export function StrmSyncPathDialog({
               <button
                 type="button"
                 onClick={() => setBrowsingLocal('remote_path')}
-                className="mb-1 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-ink-100 hover:bg-gray-50"
+                className="mb-1 rounded-xl border border-[var(--app-border)] px-3 py-2 text-sm font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
               >
                 浏览
               </button>
             )}
             {!isLocal && form.account_id && (
-              <button type="button" onClick={() => setBrowsing(true)} className="mb-1 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-ink-100 hover:bg-gray-50">
+              <button type="button" onClick={() => setBrowsing(true)} className="mb-1 rounded-xl border border-[var(--app-border)] px-3 py-2 text-sm font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]">
                 浏览
               </button>
             )}
@@ -885,15 +871,15 @@ export function StrmSyncPathDialog({
             <button
               type="button"
               onClick={() => setBrowsingLocal('local_path')}
-              className="mb-1 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-ink-100 hover:bg-gray-50"
+              className="mb-1 rounded-xl border border-[var(--app-border)] px-3 py-2 text-sm font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
             >
               浏览
             </button>
           </div>
         </div>
 
-        <details className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-ink-600">高级选项</summary>
+        <details className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel-soft)]/50 p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-[var(--app-text)]">高级选项</summary>
           <div className="mt-3 space-y-3">
             <div className="grid gap-3 md:grid-cols-3">
               <Field label="视频扩展名（覆盖全局）">
@@ -949,10 +935,10 @@ export function StrmSyncPathDialog({
         </details>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-ink-100 hover:bg-gray-50">
+          <button type="button" onClick={onClose} className="rounded-xl border border-[var(--app-border)] px-4 py-2 text-sm font-semibold text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]">
             取消
           </button>
-          <button type="submit" disabled={saving} className="neon-button disabled:opacity-50">
+          <button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">
             {saving ? <Loader2 size={16} className="animate-spin" /> : <FolderPlus size={16} />}
             保存
           </button>
@@ -991,7 +977,7 @@ export function StrmSyncPathDialog({
 
 function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-100">
+    <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--app-subtle)]">
       <input
         type="checkbox"
         className="h-4 w-4 accent-primary-400"
@@ -1063,88 +1049,84 @@ function StrmDirBrowserDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <h3 className="font-display text-lg font-bold text-ink-600">选择远端目录</h3>
-          <button type="button" onClick={onClose} className="rounded-xl p-1.5 text-ink-50 transition hover:bg-gray-100 hover:text-ink-600">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="flex items-center gap-1 border-b border-gray-100 px-6 py-2.5 text-xs text-sand-500">
-          <button type="button" className="hover:text-brand-500" onClick={() => load('', [])}>
-            根目录
-          </button>
-          {(dirChain.length > 0 ? dirChain.map((item) => item.name) : dir.split('/').filter(Boolean)).map((label, index) => (
-            <span key={label + index} className="flex items-center gap-1">
-              <ChevronRight size={12} />
-              <span>{label}</span>
-            </span>
-          ))}
-          <span className="ml-2 text-ink-50">{dir || '（根目录 / 0）'}</span>
-        </div>
-        <div className="min-h-[260px] flex-1 overflow-y-auto p-3">
-          {loading ? (
-            <div className="flex justify-center py-10 text-ink-50">
-              <Loader2 className="animate-spin" />
-            </div>
-          ) : entries.length === 0 ? (
-            <p className="py-10 text-center text-sm text-sand-500">该目录为空</p>
-          ) : (
-            <div className="space-y-1">
-              {entries.map((entry) => {
-                const Icon = entry.is_dir ? FolderPlus : HardDrive
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-gray-50"
-                    onClick={() => (entry.is_dir ? enterDir(entry) : undefined)}
-                    onDoubleClick={() => entry.is_dir && enterDir(entry)}
-                  >
-                    <Icon size={16} className={entry.is_dir ? 'text-brand-400' : 'text-sand-400'} />
-                    <span className="flex-1 truncate text-ink-600">{entry.name}</span>
-                    {entry.is_dir ? (
-                      <button
-                        type="button"
-                        className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-500 hover:bg-brand-100"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          onSelect(entry.id, entry.name, chainFullPath([...dirChainRef.current, { id: entry.id, name: entry.name }]))
-                        }}
-                      >
-                        选择此目录
-                      </button>
-                    ) : (
-                      <span className="text-xs text-sand-400">{formatEntrySize(entry.size)}</span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-        <div className="flex items-center justify-between border-t border-gray-100 px-6 py-3">
-          <span className="text-xs text-sand-500">双击进入目录，点击「选择此目录」使用该目录 ID / 路径</span>
-          <button
-            type="button"
-            className="neon-button"
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title="选择远端目录"
+      footer={
+        <div className="flex items-center justify-between gap-3">
+          <span className="hidden text-xs text-[var(--app-muted)] sm:inline">
+            双击进入目录，点击「选择此目录」使用该目录 ID / 路径
+          </span>
+          <Button
+            variant="primary"
+            className="ml-auto"
             onClick={() => onSelect(dir, dirChain[dirChain.length - 1]?.name, chainFullPath(dirChain))}
             disabled={loading}
           >
             选择当前目录
-          </button>
+          </Button>
         </div>
+      }
+    >
+      <div className="-mx-5 mb-3 flex items-center gap-1 border-b border-[var(--app-border)] px-5 pb-3 text-xs text-[var(--app-muted)] sm:-mx-6 sm:px-6">
+        <button
+          type="button"
+          className="transition-colors hover:text-[var(--app-brand-text)]"
+          onClick={() => load('', [])}
+        >
+          根目录
+        </button>
+        {(dirChain.length > 0 ? dirChain.map((item) => item.name) : dir.split('/').filter(Boolean)).map((label, index) => (
+          <span key={label + index} className="flex items-center gap-1">
+            <ChevronRight size={12} />
+            <span>{label}</span>
+          </span>
+        ))}
+        <span className="ml-2">{dir || '（根目录 / 0）'}</span>
       </div>
-    </div>
+      <div className="min-h-[260px]">
+        {loading ? (
+          <div className="flex justify-center py-10 text-[var(--app-muted)]">
+            <Loader2 className="animate-spin" />
+          </div>
+        ) : entries.length === 0 ? (
+          <p className="py-10 text-center text-sm text-[var(--app-muted)]">该目录为空</p>
+        ) : (
+          <div className="space-y-1">
+            {entries.map((entry) => {
+              const Icon = entry.is_dir ? FolderPlus : HardDrive
+              return (
+                <div
+                  key={entry.id}
+                  className="flex w-full items-center gap-3 rounded-glass-sm px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--app-hover)]"
+                  onClick={() => (entry.is_dir ? enterDir(entry) : undefined)}
+                  onDoubleClick={() => entry.is_dir && enterDir(entry)}
+                >
+                  <Icon size={16} className={entry.is_dir ? 'text-[var(--app-brand-text)]' : 'text-[var(--app-muted)]'} />
+                  <span className="flex-1 truncate text-[var(--app-text)]">{entry.name}</span>
+                  {entry.is_dir ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSelect(entry.id, entry.name, chainFullPath([...dirChainRef.current, { id: entry.id, name: entry.name }]))
+                      }}
+                    >
+                      选择此目录
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-[var(--app-muted)]">{formatEntrySize(entry.size)}</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </Modal>
   )
 }
 

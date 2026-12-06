@@ -183,7 +183,7 @@ export function PlayerDanmakuPanel({
         )
       case 'manual':
         return (
-          <span className="inline-flex items-center gap-0.5 rounded border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+          <span className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-white/12 px-1.5 py-0.5 text-[10px] font-medium text-white">
             手动指定
           </span>
         )
@@ -327,7 +327,7 @@ export function PlayerDanmakuPanel({
           <button
             onClick={() => onSearch(draft.trim())}
             disabled={searching}
-            className="flex items-center gap-1 rounded-lg bg-rose-500 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-rose-600 disabled:opacity-50"
+            className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs font-medium text-black transition-all duration-200 ease-apple hover:bg-white/90 active:scale-[0.97] disabled:opacity-50"
           >
             {searching ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
             搜索
@@ -507,7 +507,7 @@ export function PlayerDanmakuPanel({
         </button>
 
         {advancedOpen && (
-          <div className="mt-2 space-y-2.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
+          <div className="mt-2 space-y-2.5 rounded-glass-md border border-white/12 bg-black/30 p-2.5">
             <label className="block">
               <span className="mb-1 flex items-center gap-1 text-[11px] text-white/55">
                 <Server size={11} /> 弹幕服务地址
@@ -644,7 +644,7 @@ function EpisodeRow({
   return (
     <button
       onClick={onSelect}
-      className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs text-white/70 transition hover:bg-rose-500/20 hover:text-white"
+      className="flex w-full items-center gap-1.5 rounded-glass-xs px-1.5 py-1 text-left text-xs text-white/80 transition-colors hover:bg-white/12 hover:text-white"
       title={`选择《${episode.episodeTitle}》的弹幕`}
     >
       <Check size={12} className="shrink-0 text-rose-400" />

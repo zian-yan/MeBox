@@ -552,7 +552,7 @@ export function Vr360Stage({
         }`}
       >
         <div
-          className={`flex flex-wrap items-center justify-center gap-0.5 rounded-xl border border-white/10 bg-[#0d0e12]/90 p-1 text-white shadow-[0_10px_38px_rgba(0,0,0,0.6)] backdrop-blur-xl ${
+          className={`flex flex-wrap items-center justify-center gap-0.5 rounded-glass-lg border border-white/15 bg-black/60 p-1 text-white shadow-[0_24px_64px_-20px_rgba(0,0,0,0.85)] backdrop-blur-3 backdrop-saturate-glass ${
             // 浮层隐藏时必须彻底不接收指针事件：否则看不见的按钮既会在画面顶部
             // 抢走拖动转视角的手势，也可能被误点（例如误开陀螺仪、误开设置面板）。
             uiVisible ? 'pointer-events-auto' : 'pointer-events-none'
@@ -621,7 +621,7 @@ export function Vr360Stage({
               <button
                 type="button"
                 onClick={onExitVr}
-                className={`${PLAYER_TEXT_BUTTON} hover:bg-rose-500/20 hover:text-rose-200`}
+                className={`${PLAYER_TEXT_BUTTON} hover:bg-white/15`}
                 title="退出 VR 全景，回到普通播放"
               >
                 <LogOut size={14} />
@@ -635,7 +635,7 @@ export function Vr360Stage({
         </p>
         {settingsOpen ? (
           <div
-            className={`w-[min(92vw,420px)] rounded-xl border border-white/10 bg-[#0d0e12]/95 px-3 py-3 text-white shadow-[0_10px_38px_rgba(0,0,0,0.6)] backdrop-blur-xl ${
+            className={`w-[min(92vw,420px)] rounded-glass-lg border border-white/15 bg-black/65 px-3 py-3 text-white shadow-[0_24px_64px_-20px_rgba(0,0,0,0.85)] backdrop-blur-3 backdrop-saturate-glass ${
               uiVisible ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
             onMouseEnter={() => {

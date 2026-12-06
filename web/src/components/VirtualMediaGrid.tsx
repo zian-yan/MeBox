@@ -2,19 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Virtuoso } from 'react-virtuoso'
 import clsx from 'clsx'
 
-// 与 LibraryMediaSections 等处的海报网格保持同一套响应式列配置。
-// 手机上单卡只有约 100px 宽，间距收到 gap-3 给标题和徽标多留一点宽度。
-export const MEDIA_GRID_CLASS =
-  'grid grid-cols-3 gap-3 sm:gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8'
+import {
+  MEDIA_GRID_CLASS,
+  fallbackColumns,
+  type MediaDensity,
+} from '../utils/mediaDensity'
 
-function getFallbackColumns(width: number): number {
-  if (width >= 1536) return 8
-  if (width >= 1280) return 7
-  if (width >= 1024) return 6
-  if (width >= 768) return 5
-  if (width >= 640) return 4
-  return 3
-}
+export { MEDIA_GRID_CLASS, MEDIA_GRID_CLASS_COMPACT, MEDIA_GRID_CLASS_LIST } from '../utils/mediaDensity'
 
 // VirtualMediaGrid 大库性能优化：
 // 采用按行虚拟滚动（Row-based Virtualization）。相比 VirtuosoGrid 强制要求所有网格项
@@ -23,15 +17,21 @@ function getFallbackColumns(width: number): number {
 export function VirtualMediaGrid({
   totalCount,
   renderItem,
+  gridClassName = MEDIA_GRID_CLASS,
+  density = 'poster',
 }: {
   totalCount: number
   renderItem: (index: number) => ReactNode
+  /** 网格类名：探针与行渲染共用同一个，列表密度传单列类名即自动得到 columns=1 */
+  gridClassName?: string
+  /** 探针不可用时的兜底列数依据 */
+  density?: MediaDensity
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const probeRef = useRef<HTMLDivElement>(null)
   const [columns, setColumns] = useState(() => {
     if (typeof window !== 'undefined') {
-      return getFallbackColumns(window.innerWidth)
+      return fallbackColumns(window.innerWidth, density)
     }
     return 4
   })
@@ -49,14 +49,14 @@ export function VirtualMediaGrid({
     }
     const width = containerRef.current?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 0)
     if (width > 0) {
-      const fallback = getFallbackColumns(width)
+      const fallback = fallbackColumns(width, density)
       setColumns((prev) => (prev !== fallback ? fallback : prev))
     }
-  }, [])
+  }, [density])
 
   useLayoutEffect(() => {
     updateColumns()
-  }, [updateColumns])
+  }, [updateColumns, gridClassName])
 
   useEffect(() => {
     const el = containerRef.current
@@ -85,15 +85,15 @@ export function VirtualMediaGrid({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      {/* 隐藏探针节点：跟随 Tailwind MEDIA_GRID_CLASS 响应式断点自动计算当前列数 */}
+      {/* 隐藏探针节点：跟随 gridClassName 的响应式断点自动计算当前列数 */}
       <div
         ref={probeRef}
-        className={clsx(MEDIA_GRID_CLASS, 'pointer-events-none invisible absolute h-0 w-full overflow-hidden')}
+        className={clsx(gridClassName, 'pointer-events-none invisible absolute h-0 w-full overflow-hidden')}
         aria-hidden="true"
       />
 
       {!scrollParent ? (
-        <div className={MEDIA_GRID_CLASS}>
+        <div className={gridClassName}>
           {Array.from({ length: Math.min(totalCount, columns * 4) }, (_, index) => (
             <div key={index}>{renderItem(index)}</div>
           ))}
@@ -106,7 +106,7 @@ export function VirtualMediaGrid({
           itemContent={(rowIndex) => {
             const start = rowIndex * columns
             return (
-              <div className={clsx(MEDIA_GRID_CLASS, rowIndex < rowCount - 1 && 'pb-3 sm:pb-4')}>
+              <div className={clsx(gridClassName, rowIndex < rowCount - 1 && 'pb-3 sm:pb-4')}>
                 {Array.from({ length: columns }, (_, colIndex) => {
                   const itemIndex = start + colIndex
                   if (itemIndex >= totalCount) {

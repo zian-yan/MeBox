@@ -107,10 +107,10 @@ export function BackupSettingsPanel() {
     <section className="glass-panel space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Archive className="text-brand-500" size={20} />
+          <Archive className="text-[var(--app-brand-text)]" size={20} />
           <div>
-            <h2 className="font-display text-xl font-bold text-ink-600">数据库备份</h2>
-            <p className="text-xs text-ink-50">备份保存在服务器数据目录的 backups 文件夹中；请另行复制到其他设备。</p>
+            <h2 className="font-display text-xl font-bold text-[var(--app-text)]">数据库备份</h2>
+            <p className="text-xs text-[var(--app-muted)]">备份保存在服务器数据目录的 backups 文件夹中；请另行复制到其他设备。</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -121,27 +121,27 @@ export function BackupSettingsPanel() {
         </div>
       </div>
       <div className="grid gap-3 rounded-xl border border-sand-200 p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
-        <label className="flex items-center gap-2 text-sm font-semibold text-ink-600">
+        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--app-text)]">
           <input type="checkbox" checked={autoEnabled} onChange={(event) => setAutoEnabled(event.target.checked)} />
           每日自动备份
         </label>
-        <label className="space-y-1 text-xs text-ink-50">执行时间
-          <input type="time" value={autoTime} onChange={(event) => setAutoTime(event.target.value)} className="block rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm text-ink-600" />
+        <label className="space-y-1 text-xs text-[var(--app-muted)]">执行时间
+          <input type="time" value={autoTime} onChange={(event) => setAutoTime(event.target.value)} className="block rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm text-[var(--app-text)]" />
         </label>
-        <label className="space-y-1 text-xs text-ink-50">自动备份保留份数
-          <input type="number" min={1} max={365} value={retention} onChange={(event) => setRetention(event.target.value)} className="block w-28 rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm text-ink-600" />
+        <label className="space-y-1 text-xs text-[var(--app-muted)]">自动备份保留份数
+          <input type="number" min={1} max={365} value={retention} onChange={(event) => setRetention(event.target.value)} className="block w-28 rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm text-[var(--app-text)]" />
         </label>
         <button type="button" className="btn-outline" onClick={() => void savePolicy()} disabled={savingPolicy}>{savingPolicy ? '保存中…' : '保存策略'}</button>
       </div>
-      {loading ? <div className="py-8 text-center text-sm text-ink-50">正在读取备份…</div> : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-sand-300 px-4 py-8 text-center text-sm text-ink-50">还没有数据库备份</div>
+      {loading ? <div className="py-8 text-center text-sm text-[var(--app-muted)]">正在读取备份…</div> : items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-sand-300 px-4 py-8 text-center text-sm text-[var(--app-muted)]">还没有数据库备份</div>
       ) : (
         <div className="divide-y divide-sand-200">
           {items.map((item) => (
             <div key={item.filename} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
-                <div className="break-all text-sm font-semibold text-ink-600">{item.filename}</div>
-                <div className="mt-1 text-xs text-ink-50">{item.automatic ? '自动备份' : '手动备份'} · {new Date(item.created_at).toLocaleString()} · {formatBytes(item.size)}</div>
+                <div className="break-all text-sm font-semibold text-[var(--app-text)]">{item.filename}</div>
+                <div className="mt-1 text-xs text-[var(--app-muted)]">{item.automatic ? '自动备份' : '手动备份'} · {new Date(item.created_at).toLocaleString()} · {formatBytes(item.size)}</div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn-outline" onClick={() => void backupAPI.download(item.filename).catch(() => toast.error('下载备份失败'))}><Download size={14} />下载</button>

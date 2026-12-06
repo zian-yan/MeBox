@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Clock, Film, Loader2, Star, Tv } from 'lucide-react'
+import { Clock, Film, Star, Tv } from 'lucide-react'
 import { ARTWORK, imageURL } from '../api/client'
 import { historyAPI } from '../api/history'
 import type { HistoryStats } from '../types/history'
 import { PageHeader } from '../components/PageHeader'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
 import { usePermission } from '../hooks/usePermission'
 
 // WatchStatsPage 展示个人观看统计。
@@ -43,8 +45,13 @@ export function WatchStatsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-32 text-[var(--app-muted)]">
-        <Loader2 className="animate-spin" />
+      <div className="space-y-6" aria-busy="true">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-24 w-full rounded-glass-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-48 w-full rounded-glass-xl" />
       </div>
     )
   }
@@ -53,9 +60,7 @@ export function WatchStatsPage() {
     return (
       <div className="space-y-6">
         <PageHeader title="观看统计" description="你的观看时长、类型分布与最近记录" />
-        <p className="glass-panel p-6 text-center text-sm text-[var(--app-muted)]">
-          统计加载失败，请稍后重试。
-        </p>
+        <EmptyState compact title="统计加载失败" description="请稍后重试。" />
       </div>
     )
   }
@@ -70,9 +75,11 @@ export function WatchStatsPage() {
       <PageHeader title="观看统计" description="你的观看时长、类型分布与最近记录" />
 
       {!hasAnyHistory ? (
-        <p className="glass-panel p-8 text-center text-sm text-[var(--app-muted)]">
-          还没有观看记录。播放任意内容后，这里会展示观看时长与类型分布。
-        </p>
+        <EmptyState
+          compact
+          title="还没有观看记录"
+          description="播放任意内容后，这里会展示观看时长与类型分布。"
+        />
       ) : (
         <>
           <section className="grid gap-4 sm:grid-cols-3">
@@ -100,7 +107,7 @@ export function WatchStatsPage() {
             />
           </section>
 
-          <section className="glass-panel space-y-4">
+          <section className="glass-2 space-y-4 rounded-glass-xl p-4 sm:p-6">
             <div className="flex items-baseline justify-between">
               <h2 className="font-display text-lg font-semibold text-[var(--app-text)]">
                 近 30 天观看时长
@@ -118,7 +125,7 @@ export function WatchStatsPage() {
             )}
           </section>
 
-          <section className="glass-panel space-y-3">
+          <section className="glass-2 space-y-3 rounded-glass-xl p-4 sm:p-6">
             <h2 className="font-display text-lg font-semibold text-[var(--app-text)]">
               类型分布
             </h2>
@@ -137,7 +144,7 @@ export function WatchStatsPage() {
                       </span>
                       <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--app-hover)]">
                         <span
-                          className="block h-full rounded-full bg-brand-500"
+                          className="block h-full rounded-full bg-[var(--app-accent)]"
                           style={{ width: `${ratio}%` }}
                         />
                       </span>
@@ -152,7 +159,7 @@ export function WatchStatsPage() {
           </section>
 
           {recent.length > 0 && (
-            <section className="glass-panel space-y-3">
+            <section className="glass-2 space-y-3 rounded-glass-xl p-4 sm:p-6">
               <h2 className="font-display text-lg font-semibold text-[var(--app-text)]">
                 最近看过
               </h2>
@@ -161,9 +168,9 @@ export function WatchStatsPage() {
                   <li key={row.history.id}>
                     <Link
                       to={`/media/${row.history.media_id}`}
-                      className="flex items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-2.5 transition-colors hover:bg-[var(--app-hover)]"
+                      className="glass-flat flex items-center gap-3 rounded-glass-md p-2.5 transition-all duration-200 ease-apple hover:-translate-y-0.5 hover:shadow-card-hover"
                     >
-                      <span className="h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-[var(--app-panel-soft)]">
+                      <span className="h-14 w-10 shrink-0 overflow-hidden rounded-glass-sm bg-[var(--app-panel-soft)]">
                         {row.media?.poster_url && (
                           <img
                             src={imageURL(
@@ -210,7 +217,7 @@ function StatCard({
   hint: string
 }) {
   return (
-    <div className="glass-panel space-y-1">
+    <div className="glass-2 space-y-1 rounded-glass-xl p-4 sm:p-5">
       <div className="flex items-center gap-2 text-xs font-semibold text-[var(--app-muted)]">
         {icon}
         {label}
@@ -236,7 +243,7 @@ function DailyBars({
         return (
           <div
             key={item.day}
-            className="group relative flex-1 rounded-t bg-brand-500/70 transition-colors hover:bg-brand-500"
+            className="group relative flex-1 rounded-t bg-[var(--app-accent)]/70 transition-colors hover:bg-[var(--app-accent)]"
             style={{ height: `${ratio}%` }}
             title={`${item.day} · ${formatHours(item.watch_ms / 1000 / 3600)} · ${item.plays} 条`}
           />

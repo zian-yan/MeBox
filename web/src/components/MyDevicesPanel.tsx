@@ -64,11 +64,11 @@ export function MyDevicesPanel() {
     <section className="glass-panel space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-600">
-            <MonitorSmartphone size={20} className="text-brand-500" />
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--app-text)]">
+            <MonitorSmartphone size={20} className="text-[var(--app-brand-text)]" />
             我的设备
           </h2>
-          <p className="mt-1 text-sm text-ink-50">
+          <p className="mt-1 text-sm text-[var(--app-muted)]">
             网页、手机与电视端登录过的终端都会出现在这里。发现陌生设备时请踢下线并修改密码。
           </p>
         </div>
@@ -94,7 +94,7 @@ export function MyDevicesPanel() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-8 text-ink-50">
+        <div className="flex justify-center py-8 text-[var(--app-muted)]">
           <Loader2 className="animate-spin" />
         </div>
       ) : devices.length === 0 ? (
@@ -152,9 +152,9 @@ export function MyDevicesPanel() {
 function deviceIcon(device: DeviceInfo) {
   const client = (device.client || '').toLowerCase()
   if (client.includes('tv') || client.includes('infuse') || client.includes('emby')) {
-    return <Tv size={16} className="shrink-0 text-brand-500" />
+    return <Tv size={16} className="shrink-0 text-[var(--app-brand-text)]" />
   }
-  return <Smartphone size={16} className="shrink-0 text-brand-500" />
+  return <Smartphone size={16} className="shrink-0 text-[var(--app-brand-text)]" />
 }
 
 function formatTime(value: string): string {

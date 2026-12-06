@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { ExternalLink, KeyRound, Loader2, LogOut, RefreshCw, Save, X } from 'lucide-react'
+import { ExternalLink, KeyRound, Loader2, LogOut, RefreshCw, Save } from 'lucide-react'
 
 import { readerAPI, type ReaderBrowserPage, type ReaderLoginField, type ReaderSourceLogin } from '../../api/reader'
+import { Button } from '../../components/ui/Button'
+import { Modal } from '../../components/ui/Modal'
 import BrowserPanel from './BrowserPanel'
 
 // 书源登录面板（仿 legado SourceLoginDialog）。
@@ -178,36 +180,59 @@ export default function SourceLoginDialog({ sourceId, sourceName, onClose, onLog
   const cookieEntries = Object.entries(info?.cookies ?? {})
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      // 页面承载面板打开时不允许点遮罩关闭：书源正阻塞等待用户在这块面板里
-      // 操作，把对话框一起关掉会让回传链路断在半路。
-      onClick={() => {
-        if (!browserPage) onClose()
-      }}
-    >
-      <div
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3 border-b border-[var(--app-border)] px-4 py-3">
-          <KeyRound size={16} className="shrink-0 text-brand-600" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-[var(--app-text)]">{sourceName}</p>
-            <p className="text-2xs text-[var(--app-muted)]">
-              {info?.logged_in ? '已登录' : '未登录'}
-              {info?.has_login_js ? ' · 含登录逻辑' : ' · 未配置登录逻辑'}
-            </p>
+    <>
+      <Modal
+        open
+        // 页面承载面板打开时不允许关闭（遮罩点击与 Esc 都拦住）：书源正阻塞等待
+        // 用户在这块面板里操作，把对话框一起关掉会让回传链路断在半路。
+        onClose={() => {
+          if (!browserPage) onClose()
+        }}
+        closeOnOverlay={!browserPage}
+        size="lg"
+        title={
+          <span className="flex min-w-0 items-center gap-3">
+            <KeyRound size={16} className="shrink-0 text-[var(--app-brand-text)]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold">{sourceName}</span>
+              <span className="block truncate text-2xs font-normal text-[var(--app-muted)]">
+                {info?.logged_in ? '已登录' : '未登录'}
+                {info?.has_login_js ? ' · 含登录逻辑' : ' · 未配置登录逻辑'}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              title="刷新"
+              aria-label="刷新"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
+            >
+              <RefreshCw size={15} />
+            </button>
+          </span>
+        }
+        footer={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => void saveLoginInfo()} disabled={loading} icon={<Save size={13} />}>
+              仅保存信息
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void doLogout()}
+              disabled={loading}
+              icon={<LogOut size={13} />}
+              className="!text-[var(--app-danger-text)]"
+            >
+              退出登录
+            </Button>
+            <Button variant="primary" size="sm" onClick={onClose}>
+              关闭
+            </Button>
           </div>
-          <button type="button" onClick={() => void load()} title="刷新" className="rounded-xl p-2 text-[var(--app-muted)] hover:bg-[var(--app-hover)]">
-            <RefreshCw size={15} />
-          </button>
-          <button type="button" onClick={onClose} className="rounded-xl p-2 text-[var(--app-muted)] hover:bg-[var(--app-hover)]">
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        }
+      >
+        <div>
           {loading && (
             <div className="flex items-center justify-center py-16 text-[var(--app-muted)]">
               <Loader2 className="animate-spin" size={20} />
@@ -301,7 +326,7 @@ export default function SourceLoginDialog({ sourceId, sourceName, onClose, onLog
                 <button
                   type="button"
                   onClick={() => setShowVariable((v) => !v)}
-                  className="text-2xs font-bold text-[var(--app-muted)] hover:text-brand-600"
+                  className="text-2xs font-bold text-[var(--app-muted)] hover:text-[var(--app-brand-text)]"
                 >
                   {showVariable ? '▾' : '▸'} 源变量（bookSourceUrl 变量的 JSON）
                 </button>
@@ -346,13 +371,13 @@ export default function SourceLoginDialog({ sourceId, sourceName, onClose, onLog
                   <button
                     type="button"
                     onClick={() => setShowLoginJS((v) => !v)}
-                    className="text-2xs font-bold text-[var(--app-muted)] hover:text-brand-600"
+                    className="text-2xs font-bold text-[var(--app-muted)] hover:text-[var(--app-brand-text)]"
                   >
                     {showLoginJS ? '▾' : '▸'} 登录脚本（loginUrl）
                   </button>
                   {showLoginJS && (
                     <>
-                      <button type="button" onClick={() => openExternal(info.login_js ?? '')} className="mt-2 mr-2 text-2xs text-brand-600">
+                      <button type="button" onClick={() => openExternal(info.login_js ?? '')} className="mt-2 mr-2 text-2xs text-[var(--app-brand-text)]">
                         <ExternalLink size={11} className="mr-1 inline" />
                         若为登录页地址可打开
                       </button>
@@ -366,23 +391,11 @@ export default function SourceLoginDialog({ sourceId, sourceName, onClose, onLog
             </>
           )}
         </div>
-
-        <div className="flex items-center justify-end gap-2 border-t border-[var(--app-border)] px-4 py-3">
-          <button type="button" onClick={() => void saveLoginInfo()} className="btn-outline text-xs" disabled={loading}>
-            <Save size={13} className="mr-1 inline" /> 仅保存信息
-          </button>
-          <button type="button" onClick={() => void doLogout()} className="btn-outline text-xs text-red-500" disabled={loading}>
-            <LogOut size={13} className="mr-1 inline" /> 退出登录
-          </button>
-          <button type="button" onClick={onClose} className="btn-primary text-xs">
-            关闭
-          </button>
-        </div>
-      </div>
+      </Modal>
 
       {/* 书源页面承载面板：startBrowserAwait 会等这里的「完成」把 DOM 回传 */}
       {browserPage && <BrowserPanel page={browserPage} onClose={closeBrowserPage} />}
-    </div>
+    </>
   )
 }
 

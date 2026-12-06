@@ -27,7 +27,7 @@ function QrCanvas({ content }: { content: string }) {
   }, [content])
 
   return (
-    <div className="relative h-44 w-44 shrink-0 rounded-xl border border-gray-200 bg-white">
+    <div className="relative h-44 w-44 shrink-0 rounded-xl border border-[var(--app-border)] bg-white">
       <canvas
         ref={canvasRef}
         width={QR_SIZE}
@@ -37,7 +37,7 @@ function QrCanvas({ content }: { content: string }) {
         style={{ width: QR_SIZE, height: QR_SIZE }}
       />
       {error && (
-        <div className="absolute inset-0 grid place-items-center rounded-xl bg-gray-50 p-3 text-center text-xs text-rose-500">
+        <div className="absolute inset-0 grid place-items-center rounded-xl bg-[var(--app-panel-soft)] p-3 text-center text-xs text-rose-500">
           {error}
         </div>
       )}
@@ -54,14 +54,14 @@ const AUTH_SOURCE_OPTIONS: { key: AuthSourceKey; label: string; desc: string; ne
   { key: 'third_party_service', label: '第三方服务', desc: 'MoviePilot / CloudDrive' },
 ]
 
-const inputCls = 'input-base w-full'
+const inputCls = 'glass-input w-full'
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-medium text-ink-100">{label}</span>
+      <span className="text-sm font-medium text-[var(--app-subtle)]">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-sand-500">{hint}</span>}
+      {hint && <span className="block text-xs text-[var(--app-muted)]">{hint}</span>}
     </label>
   )
 }
@@ -210,7 +210,7 @@ export function Strm115AuthPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-2xl bg-gray-50 p-4">
+    <div className="space-y-4 rounded-2xl bg-[var(--app-panel-soft)] p-4">
       {existing?.has_credential && (
         <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-600">
           ✓ 该账号已授权；重新授权会替换现有令牌
@@ -231,11 +231,11 @@ export function Strm115AuthPanel({
                   onClick={() => setAuthSource(option.key)}
                   className={
                     'rounded-xl border-2 p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ' +
-                    (active ? 'border-brand-400 bg-brand-50' : 'border-gray-100 bg-white hover:border-gray-200')
+                    (active ? 'border-brand-400 bg-brand-50' : 'border-[var(--app-border)] bg-white hover:border-[var(--app-border)]')
                   }
                 >
-                  <p className="text-sm font-bold text-ink-600">{option.label}</p>
-                  <p className="text-[11px] text-sand-500">{option.desc}</p>
+                  <p className="text-sm font-bold text-[var(--app-text)]">{option.label}</p>
+                  <p className="text-[11px] text-[var(--app-muted)]">{option.desc}</p>
                   {disabled && <p className="text-[10px] text-rose-400">需在 STRM 设置配置共享密钥</p>}
                 </button>
               )
@@ -246,7 +246,7 @@ export function Strm115AuthPanel({
             <div className="space-y-2">
               <Field label="选择官方应用" hint="应用目录来自 QMediaSync 内置；媒体播放器 / 飞牛 / 恒星等">
                 <div className="flex items-center gap-2">
-                  <Search size={14} className="shrink-0 text-sand-400" />
+                  <Search size={14} className="shrink-0 text-[var(--app-muted)]" />
                   <input className={inputCls} placeholder="搜索应用名称或 ID…" value={appKeyword} onChange={(e) => setAppKeyword(e.target.value)} />
                 </div>
                 <select className={inputCls} value={appID} onChange={(e) => setAppID(e.target.value)} size={5}>
@@ -256,7 +256,7 @@ export function Strm115AuthPanel({
                     </option>
                   ))}
                 </select>
-                {filteredApps.length === 0 && <p className="text-xs text-sand-500">未找到匹配的官方应用</p>}
+                {filteredApps.length === 0 && <p className="text-xs text-[var(--app-muted)]">未找到匹配的官方应用</p>}
               </Field>
             </div>
           )}
@@ -286,7 +286,7 @@ export function Strm115AuthPanel({
             type="button"
             onClick={startAuth}
             disabled={starting || (authSource === 'built_in_appid' && filteredApps.length === 0)}
-            className="neon-button disabled:opacity-50"
+            className="btn-primary disabled:opacity-50"
           >
             {starting ? <Loader2 size={16} className="animate-spin" /> : <QrCode size={16} />}
             {authSource === 'built_in_appid' || authSource === 'custom_appid' ? '获取登录二维码' : '获取授权链接'}
@@ -300,28 +300,28 @@ export function Strm115AuthPanel({
             <div className="flex items-center gap-4">
               <QrCanvas content={authUI.qrcodeUrl} />
               <div className="space-y-1.5 text-sm">
-                <p className="font-medium text-ink-600">{authStatus || '等待扫码…'}</p>
-                <p className="text-xs text-sand-500">请使用 115 手机客户端扫码并确认授权，5 分钟内有效</p>
+                <p className="font-medium text-[var(--app-text)]">{authStatus || '等待扫码…'}</p>
+                <p className="text-xs text-[var(--app-muted)]">请使用 115 手机客户端扫码并确认授权，5 分钟内有效</p>
               </div>
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="text-sm text-ink-100">请点击下方按钮在新窗口完成授权：</p>
-              <button type="button" onClick={openAuthWindow} className="neon-button">
+              <p className="text-sm text-[var(--app-subtle)]">请点击下方按钮在新窗口完成授权：</p>
+              <button type="button" onClick={openAuthWindow} className="btn-primary">
                 <ExternalLink size={16} />
                 打开授权页面
               </button>
-              <p className="text-xs text-sand-500">完成后回到此页面等待自动确认（授权成功后可关闭弹窗）</p>
+              <p className="text-xs text-[var(--app-muted)]">完成后回到此页面等待自动确认（授权成功后可关闭弹窗）</p>
             </div>
           )}
           <div className="flex items-center gap-2 text-sm">
-            <Loader2 size={14} className="animate-spin text-brand-500" />
-            <span className="text-ink-50">{authStatus}</span>
+            <Loader2 size={14} className="animate-spin text-[var(--app-brand-text)]" />
+            <span className="text-[var(--app-muted)]">{authStatus}</span>
           </div>
           <button
             type="button"
             onClick={resetAuth}
-            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-ink-100 transition hover:bg-gray-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--app-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--app-subtle)] transition hover:bg-[var(--app-panel-soft)]"
           >
             <RefreshCw size={14} />
             重新发起授权

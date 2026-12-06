@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Check, Minus, Search, X } from 'lucide-react'
+import { Check, Minus, Search } from 'lucide-react'
 
 import type { ReaderSource } from '../../api/reader'
+import { Button } from '../../components/ui/Button'
+import { Modal } from '../../components/ui/Modal'
 
 /**
  * SearchScopeDialog 搜索范围弹窗（对应 legado 搜索页的 SearchScopeDialog）。
@@ -91,52 +93,54 @@ export function SearchScopeDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-panel)] shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--app-border)] px-5 py-4">
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-[var(--app-text)]">搜索范围</h3>
-            <p className="mt-0.5 text-2xs text-[var(--app-muted)]">
-              默认搜索全部启用书源 · 已启用 {enabledIds.length} 个
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
-            title="关闭"
-          >
-            <X size={18} />
-          </button>
+    <Modal
+      open
+      onClose={onClose}
+      size="md"
+      scrollBody={false}
+      title={
+        <span className="block min-w-0">
+          <span className="block text-sm font-bold">搜索范围</span>
+          <span className="mt-0.5 block truncate text-2xs font-normal text-[var(--app-muted)]">
+            默认搜索全部启用书源 · 已启用 {enabledIds.length} 个
+          </span>
+        </span>
+      }
+      footer={
+        <div className="flex items-center gap-3">
+          <span className="flex-1 text-2xs text-[var(--app-muted)]">
+            {allSelected ? '全部书源' : `已选 ${pickedCount} / ${enabledIds.length} 个书源`}
+          </span>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            取消
+          </Button>
+          <Button variant="primary" size="sm" onClick={confirm} disabled={pickedCount === 0}>
+            确定
+          </Button>
         </div>
-
-        <div className="flex items-center gap-2 border-b border-[var(--app-border)] px-4 py-3">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-1.5">
+      }
+    >
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="mb-3 flex items-center gap-2">
+          <div className="glass-input flex flex-1 items-center gap-2 !py-1.5">
             <Search size={13} className="shrink-0 text-[var(--app-muted)]" />
             <input
+              data-autofocus
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="过滤书源名 / 分组"
               className="w-full bg-transparent text-xs text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)]"
             />
           </div>
-          <button type="button" onClick={selectVisible} className="btn-outline text-2xs">
+          <Button variant="outline" size="sm" onClick={selectVisible}>
             全选
-          </button>
-          <button type="button" onClick={clearVisible} className="btn-outline text-2xs">
+          </Button>
+          <Button variant="outline" size="sm" onClick={clearVisible}>
             清空
-          </button>
+          </Button>
         </div>
 
-        <div className="min-h-[160px] flex-1 overflow-y-auto p-2">
+        <div className="-mx-2 min-h-[160px] flex-1 overflow-y-auto">
           {sources.length === 0 ? (
             <p className="py-12 text-center text-xs text-[var(--app-muted)]">还没有书源，先去书源管理导入</p>
           ) : groups.length === 0 ? (
@@ -153,7 +157,7 @@ export function SearchScopeDialog({
                       type="button"
                       disabled={groupEnabledIds.length === 0}
                       onClick={() => toggleGroup(groupEnabledIds)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left hover:bg-[var(--app-hover)] disabled:cursor-default"
+                      className="flex w-full items-center gap-2 rounded-glass-xs px-3 py-1.5 text-left transition-colors hover:bg-[var(--app-hover)] disabled:cursor-default"
                     >
                       <CheckMark checked={groupChecked} partial={groupPartial} disabled={groupEnabledIds.length === 0} />
                       <span className="min-w-0 flex-1 truncate text-2xs font-bold uppercase tracking-wide text-[var(--app-muted)]">
@@ -168,7 +172,7 @@ export function SearchScopeDialog({
                           type="button"
                           disabled={!src.enabled}
                           onClick={() => toggle(src.id)}
-                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[var(--app-hover)] disabled:cursor-default disabled:opacity-50"
+                          className="flex w-full items-center gap-3 rounded-glass-sm px-3 py-2 text-left transition-colors hover:bg-[var(--app-hover)] disabled:cursor-default disabled:opacity-50"
                         >
                           <CheckMark checked={src.enabled && selected.has(src.id)} disabled={!src.enabled} />
                           <span className="min-w-0 flex-1 truncate text-xs text-[var(--app-text)]">{src.name}</span>
@@ -186,20 +190,8 @@ export function SearchScopeDialog({
             </div>
           )}
         </div>
-
-        <div className="flex items-center gap-3 border-t border-[var(--app-border)] px-5 py-3">
-          <span className="flex-1 text-2xs text-[var(--app-muted)]">
-            {allSelected ? '全部书源' : `已选 ${pickedCount} / ${enabledIds.length} 个书源`}
-          </span>
-          <button type="button" onClick={onClose} className="btn-outline text-xs">
-            取消
-          </button>
-          <button type="button" onClick={confirm} disabled={pickedCount === 0} className="btn-primary text-xs disabled:opacity-50">
-            确定
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -209,7 +201,9 @@ function CheckMark({ checked, partial = false, disabled = false }: { checked: bo
     <span
       aria-hidden
       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
-        checked || partial ? 'border-brand-500 bg-brand-500 text-white' : 'border-[var(--app-border)] bg-[var(--app-panel-soft)]'
+        checked || partial
+          ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-on-accent)]'
+          : 'border-[var(--app-border)] bg-[var(--app-panel-soft)]'
       } ${disabled ? 'opacity-40' : ''}`}
     >
       {checked && <Check size={11} strokeWidth={3} />}

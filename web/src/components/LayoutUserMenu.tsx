@@ -113,7 +113,7 @@ export function LayoutUserMenu({
             key="layout-user-menu-panel"
             role="menu"
             style={{ top: menuPosition.top, right: menuPosition.right }}
-            className="fixed z-[121] w-56 origin-top-right rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-2 shadow-xl animate-menu-in"
+            className="glass-3 animate-popover-in fixed z-[121] w-56 origin-top-right rounded-glass-lg p-2"
             onPointerDown={(event) => event.stopPropagation()}
           >
 	            <UserMenuLink to="/profile" icon={<Settings size={16} />} label="设置" onNavigate={onClose} />
@@ -147,6 +147,7 @@ export function LayoutUserMenu({
               </p>
               <div className="space-y-1">
                 <button
+                  type="button"
                   onClick={onUseDefaultProfile}
                   className={profileButtonClass(!activeProfileId)}
                 >
@@ -156,6 +157,7 @@ export function LayoutUserMenu({
                 {profiles.map((profile) => (
                   <button
                     key={profile.id}
+                    type="button"
                     onClick={() => onSwitchProfile(profile)}
                     className={profileButtonClass(activeProfileId === profile.id)}
                   >
@@ -173,11 +175,12 @@ export function LayoutUserMenu({
             />
             <div className="my-1.5 border-t border-[var(--app-border)]" />
             <button
+              type="button"
               onClick={() => {
                 onClose()
                 onLogout()
               }}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-red-500 transition-colors hover:bg-[var(--app-danger-soft)]"
+              className="flex w-full items-center gap-3 rounded-glass-sm px-3 py-2 text-sm text-[var(--app-danger-text)] transition-colors hover:bg-[var(--app-danger-soft)]"
             >
               <LogOut size={16} />
               <span>安全登出系统</span>
@@ -192,10 +195,11 @@ export function LayoutUserMenu({
     <div className="relative z-[122]" data-testid="layout-user-menu">
       <button
         ref={triggerRef}
+        type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        className="relative z-[122] flex items-center gap-2.5 rounded-full border border-[var(--app-border)] p-1 pr-3 transition-all hover:bg-[var(--app-hover)]"
+        className="relative z-[122] flex items-center gap-2.5 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] p-1 pr-3 transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] active:scale-[0.97]"
       >
         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#111827] to-[#1f2937] font-display text-xs font-bold text-white shadow-sm">
           {user?.username?.slice(0, 2).toUpperCase() || 'US'}

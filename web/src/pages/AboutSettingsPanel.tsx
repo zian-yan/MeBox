@@ -145,10 +145,10 @@ export function AboutSettingsPanel() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-600">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--app-text)]">
                 MeBox 影音管理系统
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-600 border border-brand-500/20">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/10 px-3 py-1 text-xs font-semibold text-[var(--app-brand-text)] border border-brand-500/20">
                 <Tag size={13} />
                 {loading ? '加载中...' : `v${info?.version || '0.1.0'}`}
               </span>
@@ -174,7 +174,7 @@ export function AboutSettingsPanel() {
             <button
               type="button"
               onClick={handleCopyGitURL}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white/80 px-4 py-2.5 text-sm font-medium text-ink-600 shadow-sm transition hover:bg-white hover:text-brand-600"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-4 py-2.5 text-sm font-medium text-[var(--app-text)] shadow-sm transition hover:bg-white hover:text-[var(--app-brand-text)]"
             >
               {copied ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
               <span>{copied ? '已复制' : '复制地址'}</span>
@@ -183,40 +183,40 @@ export function AboutSettingsPanel() {
         </div>
 
         {/* 运行环境规格栏 */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 border-t border-gray-200/60 pt-6">
-          <div className="rounded-xl bg-sand-100/50 p-3.5">
-            <div className="flex items-center gap-1.5 text-xs text-sand-500">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 border-t border-[var(--app-border)]/60 pt-6">
+          <div className="rounded-xl bg-[var(--app-hover)] p-3.5">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--app-muted)]">
               <Tag size={13} />
               <span>系统版本</span>
             </div>
-            <p className="mt-1 font-mono text-sm font-semibold text-ink-600">
+            <p className="mt-1 font-mono text-sm font-semibold text-[var(--app-text)]">
               {loading ? '...' : info?.version || '0.1.0'}
             </p>
           </div>
-          <div className="rounded-xl bg-sand-100/50 p-3.5">
-            <div className="flex items-center gap-1.5 text-xs text-sand-500">
+          <div className="rounded-xl bg-[var(--app-hover)] p-3.5">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--app-muted)]">
               <Server size={13} />
               <span>运行环境</span>
             </div>
-            <p className="mt-1 font-mono text-sm font-semibold text-ink-600">
+            <p className="mt-1 font-mono text-sm font-semibold text-[var(--app-text)]">
               {loading ? '...' : `${info?.os || 'linux'} / ${info?.arch || 'amd64'}`}
             </p>
           </div>
-          <div className="rounded-xl bg-sand-100/50 p-3.5">
-            <div className="flex items-center gap-1.5 text-xs text-sand-500">
+          <div className="rounded-xl bg-[var(--app-hover)] p-3.5">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--app-muted)]">
               <Cpu size={13} />
               <span>Go 运行时</span>
             </div>
-            <p className="mt-1 font-mono text-sm font-semibold text-ink-600">
+            <p className="mt-1 font-mono text-sm font-semibold text-[var(--app-text)]">
               {loading ? '...' : info?.go || 'go1.x'}
             </p>
           </div>
-          <div className="rounded-xl bg-sand-100/50 p-3.5">
-            <div className="flex items-center gap-1.5 text-xs text-sand-500">
+          <div className="rounded-xl bg-[var(--app-hover)] p-3.5">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--app-muted)]">
               <HardDrive size={13} />
               <span>数据目录</span>
             </div>
-            <p className="mt-1 truncate font-mono text-xs font-semibold text-ink-600" title={info?.data_dir}>
+            <p className="mt-1 truncate font-mono text-xs font-semibold text-[var(--app-text)]" title={info?.data_dir}>
               {loading ? '...' : info?.data_dir || './data'}
             </p>
           </div>
@@ -226,42 +226,42 @@ export function AboutSettingsPanel() {
       {/* 快速入门与使用流程 */}
       <div className="glass-panel p-6 sm:p-8 space-y-4">
         <div className="flex items-center gap-2">
-          <BookOpen className="text-brand-500" size={20} />
-          <h3 className="font-display text-lg font-bold text-ink-600">使用说明与快速上手</h3>
+          <BookOpen className="text-[var(--app-brand-text)]" size={20} />
+          <h3 className="font-display text-lg font-bold text-[var(--app-text)]">使用说明与快速上手</h3>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-2 rounded-2xl border border-gray-200/80 bg-white/60 p-4 shadow-sm">
+          <div className="flex flex-col gap-2 rounded-2xl border border-[var(--app-border)]/80 bg-white/60 p-4 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
                 1
               </span>
-              <span className="font-semibold text-ink-600 text-sm">创建与关联媒体库</span>
+              <span className="font-semibold text-[var(--app-text)] text-sm">创建与关联媒体库</span>
             </div>
-            <p className="text-xs leading-relaxed text-sand-500">
+            <p className="text-xs leading-relaxed text-[var(--app-muted)]">
               在侧边栏进入「媒体库」，点击添加媒体库。选择媒体类型（电影/电视剧），指定服务器上的实际媒体路径或挂载目录，保存后系统将自动创建索引并监控变动。
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-2xl border border-gray-200/80 bg-white/60 p-4 shadow-sm">
+          <div className="flex flex-col gap-2 rounded-2xl border border-[var(--app-border)]/80 bg-white/60 p-4 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
                 2
               </span>
-              <span className="font-semibold text-ink-600 text-sm">智能识别与刮削</span>
+              <span className="font-semibold text-[var(--app-text)] text-sm">智能识别与刮削</span>
             </div>
-            <p className="text-xs leading-relaxed text-sand-500">
+            <p className="text-xs leading-relaxed text-[var(--app-muted)]">
               扫描入库后，后台服务会自动提取文件名并通过 TMDb / 豆瓣 / Bangumi 等抓取高清海报、演职员与分集信息；如遇特殊命名，可在详情页中一键进行「手动搜刮」。
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-2xl border border-gray-200/80 bg-white/60 p-4 shadow-sm">
+          <div className="flex flex-col gap-2 rounded-2xl border border-[var(--app-border)]/80 bg-white/60 p-4 shadow-sm">
             <div className="flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
                 3
               </span>
-              <span className="font-semibold text-ink-600 text-sm">多端随心畅享观影</span>
+              <span className="font-semibold text-[var(--app-text)] text-sm">多端随心畅享观影</span>
             </div>
-            <p className="text-xs leading-relaxed text-sand-500">
+            <p className="text-xs leading-relaxed text-[var(--app-muted)]">
               直接在浏览器中享受原画秒开与实时弹幕互动；对于高码率或特殊封装格式，支持开启 HLS 转码播放或直接一键唤醒本地 PotPlayer、Infuse 等外部播放器。
             </p>
           </div>
@@ -272,10 +272,10 @@ export function AboutSettingsPanel() {
       <div className="space-y-4">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <Info className="text-brand-500" size={20} />
-            <h3 className="font-display text-lg font-bold text-ink-600">各功能模块详细说明</h3>
+            <Info className="text-[var(--app-brand-text)]" size={20} />
+            <h3 className="font-display text-lg font-bold text-[var(--app-text)]">各功能模块详细说明</h3>
           </div>
-          <span className="text-xs text-sand-500">涵盖系统十大核心子系统</span>
+          <span className="text-xs text-[var(--app-muted)]">涵盖系统十大核心子系统</span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -284,15 +284,15 @@ export function AboutSettingsPanel() {
             return (
               <div
                 key={mod.title}
-                className="group flex flex-col justify-between rounded-2xl border border-gray-200/90 bg-white/70 p-5 shadow-sm transition hover:border-brand-500/40 hover:bg-white hover:shadow-md"
+                className="group flex flex-col justify-between rounded-2xl border border-[var(--app-border)]/90 bg-[var(--app-panel)] p-5 shadow-sm transition hover:border-brand-500/40 hover:bg-white hover:shadow-md"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500 transition group-hover:bg-brand-500 group-hover:text-white">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/10 text-[var(--app-brand-text)] transition group-hover:bg-brand-500 group-hover:text-white">
                         <Icon size={18} />
                       </div>
-                      <h4 className="font-semibold text-ink-600 text-sm sm:text-base">
+                      <h4 className="font-semibold text-[var(--app-text)] text-sm sm:text-base">
                         {mod.title}
                       </h4>
                     </div>

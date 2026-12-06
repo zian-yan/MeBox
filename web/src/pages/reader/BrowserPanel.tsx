@@ -142,7 +142,7 @@ export default function BrowserPanel({ page, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex flex-col bg-black/60 p-0 sm:p-6"
+      className="fixed inset-0 z-[60] flex flex-col bg-black/65 p-0 backdrop-blur-2 sm:p-6"
       // 面板叠在登录对话框之上，而登录对话框的遮罩是「点一下关闭」。
       // 不拦住冒泡的话，点「完成」会把整个登录对话框一起关掉。
       onClick={(e) => e.stopPropagation()}

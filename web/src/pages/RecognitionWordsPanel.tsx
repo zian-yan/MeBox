@@ -13,7 +13,7 @@ export function RecognitionWordsPanel() {
 
   if (state.loading) {
     return (
-      <div className="flex justify-center py-12 text-ink-50">
+      <div className="flex justify-center py-12 text-[var(--app-muted)]">
         <Loader2 className="animate-spin" />
       </div>
     )

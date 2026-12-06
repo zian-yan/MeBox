@@ -9,6 +9,7 @@ import { fetchLibraries, peekLibraries } from '../utils/libraryCache'
 import { buildLibraryTagTabs, filterLibrariesByTag } from '../utils/libraryTags'
 import { LibraryTagBar } from '../components/LibraryTagBar'
 import { ManageLibraryTagsDialogView } from '../components/ManageLibraryTagsDialogView'
+import { EmptyState } from '../components/ui/EmptyState'
 import { useLibraryTags } from '../hooks/useLibraryTags'
 import { usePinnedLibraries } from '../hooks/usePinnedLibraries'
 import { useLibraryListSort } from '../hooks/useLibraryListSort'
@@ -382,9 +383,11 @@ export function HomePage() {
             />
           )}
           {taggedLibraries.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-[var(--app-border)] bg-[var(--app-panel)] px-4 py-12 text-center text-sm text-[var(--app-muted)]">
-              「{effectiveTagId}」标签下还没有媒体库，可在「管理标签」里把媒体库归入该标签。
-            </p>
+            <EmptyState
+              compact
+              title={`「${effectiveTagId}」标签下还没有媒体库`}
+              description="可在「管理标签」里把媒体库归入该标签。"
+            />
           ) : (
             <HomeLibrariesSection
               libraries={taggedLibraries}
@@ -417,7 +420,7 @@ export function HomePage() {
               className="flex h-10 w-full items-center justify-center py-2 opacity-60 transition-opacity hover:opacity-100"
             >
               <div className="flex items-center gap-2 text-xs text-[var(--app-muted)]">
-                <div className="h-1.5 w-1.5 animate-ping rounded-full bg-brand-500" />
+                <div className="h-1.5 w-1.5 animate-ping rounded-full bg-[var(--app-accent)]" />
                 <span>加载更多媒体库…</span>
               </div>
             </button>

@@ -1,10 +1,11 @@
-import { Check, X } from 'lucide-react'
+import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import {
   SHELF_GRID_COLUMNS,
   useReaderSettingsStore,
 } from '../../stores/readerSettings'
+import { Modal } from '../../components/ui/Modal'
 import { SHELF_LAYOUT_OPTIONS, SHELF_SORT_OPTIONS, gridColumnsLabel } from './bookshelfModel'
 
 // 书架设置弹窗（对应 legado 的 dialog_bookshelf_config）：
@@ -45,12 +46,12 @@ function RadioOption({
       }`}
     >
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-xs font-bold ${active ? 'text-brand-600' : 'text-[var(--app-text)]'}`}>
+        <span className={`block truncate text-xs font-bold ${active ? 'text-[var(--app-brand-text)]' : 'text-[var(--app-text)]'}`}>
           {label}
         </span>
         {hint && <span className="block truncate text-2xs text-[var(--app-muted)]">{hint}</span>}
       </span>
-      {active && <Check size={14} className="shrink-0 text-brand-600" />}
+      {active && <Check size={14} className="shrink-0 text-[var(--app-brand-text)]" />}
     </button>
   )
 }
@@ -104,33 +105,19 @@ export function BookshelfSettingsDialog({ onClose }: { onClose: () => void }) {
   const setShowUpdateTime = useReaderSettingsStore((s) => s.setShelfShowUpdateTime)
 
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      size="sm"
+      scrollBody={false}
+      title={
+        <span className="block min-w-0">
+          <span className="block text-sm font-bold">书架设置</span>
+          <span className="mt-0.5 block text-2xs font-normal text-[var(--app-muted)]">布局、排序与显示项</span>
+        </span>
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="书架设置"
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-panel)] shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--app-border)] px-5 py-4">
-          <div>
-            <h3 className="text-sm font-bold text-[var(--app-text)]">书架设置</h3>
-            <p className="mt-0.5 text-2xs text-[var(--app-muted)]">布局、排序与显示项</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"
-            title="关闭"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
+      <div className="-mx-5 min-h-0 flex-1 overflow-y-auto sm:-mx-6">
           <Section title="布局" hint="网格可再选列数，自适应会随屏幕宽度变化">
             <div role="radiogroup" className="grid gap-2">
               {SHELF_LAYOUT_OPTIONS.map((option) => (
@@ -153,7 +140,7 @@ export function BookshelfSettingsDialog({ onClose }: { onClose: () => void }) {
                     onClick={() => setColumns(value)}
                     className={`rounded-lg border px-2.5 py-1 text-2xs font-bold transition ${
                       columns === value
-                        ? 'border-brand-500 bg-brand-500/10 text-brand-600'
+                        ? 'border-brand-500 bg-brand-500/10 text-[var(--app-brand-text)]'
                         : 'border-[var(--app-border)] text-[var(--app-muted)] hover:bg-[var(--app-hover)]'
                     }`}
                   >
@@ -193,8 +180,7 @@ export function BookshelfSettingsDialog({ onClose }: { onClose: () => void }) {
               />
             </div>
           </Section>
-        </div>
       </div>
-    </div>
+    </Modal>
   )
 }

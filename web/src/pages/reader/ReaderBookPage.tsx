@@ -282,12 +282,12 @@ export default function ReaderBookPage() {
           <ReaderBookCover url={cover} alt={name} iconSize={24} />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl text-ink-600">{name || '未知书名'}</h1>
+          <h1 className="font-display text-xl font-bold text-[var(--app-text)]">{name || '未知书名'}</h1>
           <p className="mt-1 text-xs text-[var(--app-muted)]">{author || '佚名'}</p>
           {info?.kind && (
             <p className="mt-1 flex flex-wrap gap-1.5">
               {info.kind.split(/[,,]/).filter(Boolean).slice(0, 5).map((k) => (
-                <span key={k} className="rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-brand-600">
+                <span key={k} className="rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-[var(--app-brand-text)]">
                   {k}
                 </span>
               ))}
@@ -306,7 +306,7 @@ export default function ReaderBookPage() {
                 <button
                   type="button"
                   onClick={loadInfo}
-                  className="mt-1 inline-flex items-center text-2xs font-bold text-brand-600"
+                  className="mt-1 inline-flex items-center text-2xs font-bold text-[var(--app-brand-text)]"
                 >
                   重试
                 </button>
@@ -314,7 +314,7 @@ export default function ReaderBookPage() {
                 <button
                   type="button"
                   onClick={() => setIntroExpanded((v) => !v)}
-                  className="mt-1 inline-flex items-center text-2xs text-brand-600"
+                  className="mt-1 inline-flex items-center text-2xs text-[var(--app-brand-text)]"
                 >
                   {introExpanded ? <>收起 <ChevronUp size={11} /></> : <>展开 <ChevronDown size={11} /></>}
                 </button>
@@ -363,7 +363,7 @@ export default function ReaderBookPage() {
             <button
               type="button"
               onClick={() => setTocExpanded((v) => !v)}
-              className="text-xs text-brand-600"
+              className="text-xs text-[var(--app-brand-text)]"
             >
               {tocExpanded ? '收起' : '展开全部'}
             </button>
@@ -376,7 +376,7 @@ export default function ReaderBookPage() {
               type="button"
               onClick={refreshToc}
               disabled={busy}
-              className="shrink-0 font-bold text-brand-600 disabled:opacity-50"
+              className="shrink-0 font-bold text-[var(--app-brand-text)] disabled:opacity-50"
             >
               重试
             </button>
@@ -398,7 +398,7 @@ export default function ReaderBookPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => startReading(c)}
-                    className="block w-full truncate text-left transition-colors hover:text-brand-600 disabled:opacity-50"
+                    className="block w-full truncate text-left transition-colors hover:text-[var(--app-brand-text)] disabled:opacity-50"
                   >
                     {c.title}
                   </button>

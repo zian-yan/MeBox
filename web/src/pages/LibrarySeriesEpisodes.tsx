@@ -49,7 +49,7 @@ export function LibrarySeriesEpisodes({
 }: LibrarySeriesEpisodesProps) {
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-6 text-center text-sm text-[var(--app-muted)]">
+      <div className="glass-2 rounded-glass-xl p-6 text-center text-sm text-[var(--app-muted)]">
         正在加载剧集…
       </div>
     )
@@ -59,21 +59,27 @@ export function LibrarySeriesEpisodes({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        {selectedEpisodes.map(({ season, episodes }) => (
-          <button
-            key={season}
-            onClick={() => onSeasonChange(season)}
-            className={
-              'rounded-full border px-4 py-1.5 text-[13px] font-medium transition-all duration-200 ' +
-              (selectedSeason === season
-                ? 'border-[var(--app-border-strong)] bg-[var(--app-panel)] text-[var(--app-text)] shadow-sm'
-                : 'border-[var(--app-border)] bg-[var(--app-control-bg)] text-[var(--app-muted)] hover:text-[var(--app-text)]')
-            }
-          >
-            {seasonLabel(season)} · {episodes.length} {season === THEATRICAL_SEASON ? '部' : '集'}
-          </button>
-        ))}
+      {/* 季选择：玻璃 pill，横向可滚（移动端多季不撑破布局） */}
+      <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1">
+        {selectedEpisodes.map(({ season, episodes }) => {
+          const active = selectedSeason === season
+          return (
+            <button
+              key={season}
+              type="button"
+              onClick={() => onSeasonChange(season)}
+              aria-pressed={active}
+              className={
+                'shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-[13px] font-medium transition-all duration-200 ease-apple active:scale-[0.98] ' +
+                (active
+                  ? 'border-[var(--app-border-strong)] bg-[var(--app-panel)] text-[var(--app-text)] shadow-sm'
+                  : 'border-[var(--app-border)] bg-[var(--app-control-bg)] text-[var(--app-muted)] hover:text-[var(--app-text)]')
+              }
+            >
+              {seasonLabel(season)} · {episodes.length} {season === THEATRICAL_SEASON ? '部' : '集'}
+            </button>
+          )
+        })}
       </div>
 
       <div>
@@ -86,7 +92,7 @@ export function LibrarySeriesEpisodes({
           </span>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]">
+        <div className="glass-2 overflow-hidden rounded-glass-xl">
           {visibleEpisodes.map((ep) => {
             const mainTitle = episodeMainTitle(ep, visibleEpisodes)
             const episodeLabel = formatEpisodeLabel(ep)
@@ -112,7 +118,7 @@ export function LibrarySeriesEpisodes({
               >
                 <div className="flex flex-col gap-3 p-3 sm:flex-row sm:gap-4 sm:p-4">
                   <div
-                    className="group/thumb relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] sm:w-[220px] lg:w-[260px]"
+                    className="group/thumb relative aspect-video w-full shrink-0 overflow-hidden rounded-glass-sm border border-[var(--app-border)] bg-[var(--app-panel-soft)] sm:w-[220px] lg:w-[260px]"
                     title={mainTitle}
                   >
                     {/* 点击缩略图/标题进入单集详情；播放用悬浮按钮，避免误触直接起播。 */}
@@ -139,13 +145,13 @@ export function LibrarySeriesEpisodes({
                     </Link>
 
                     <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/20 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white">
                         <Play size={18} className="fill-white" />
                       </span>
                     </span>
 
                     {ep.duration_sec > 0 && (
-                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 z-20 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white backdrop-blur-[2px]">
+                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 z-20 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white">
                         {Math.floor(ep.duration_sec / 60)} 分钟
                       </span>
                     )}

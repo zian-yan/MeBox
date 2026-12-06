@@ -3,7 +3,9 @@ import { Film } from 'lucide-react'
 
 import { LoadMoreSentinel } from '../components/LoadMoreSentinel'
 import { MediaCard } from '../components/MediaCard'
-import { MEDIA_GRID_CLASS, VirtualMediaGrid } from '../components/VirtualMediaGrid'
+import { VirtualMediaGrid } from '../components/VirtualMediaGrid'
+import { EmptyState } from '../components/ui/EmptyState'
+import { mediaGridClass, type MediaDensity } from '../utils/mediaDensity'
 import type { Media } from '../types'
 import type { SeriesCard } from '../utils/groupSeries'
 
@@ -26,6 +28,8 @@ type LibraryMediaSectionsProps = {
   onLoadMore: () => void
   cardActions: (media: Media) => ReactNode
   onSeriesClick: (series: SeriesCard) => void
+  /** Emby 视图密度：决定卡片形态与网格列数（列表为单列）。 */
+  viewMode?: MediaDensity
 }
 
 export function LibraryMediaSections({
@@ -40,6 +44,7 @@ export function LibraryMediaSections({
   onLoadMore,
   cardActions,
   onSeriesClick,
+  viewMode = 'poster',
 }: LibraryMediaSectionsProps) {
   // 渲染方式在整次浏览里保持不变：总量超过阈值就一开始就用虚拟列表。
   const virtualizeByTotal = total > VIRTUALIZE_THRESHOLD
@@ -50,11 +55,12 @@ export function LibraryMediaSections({
         <MediaGrid
           count={items.length}
           virtualize={virtualizeByTotal}
+          density={viewMode}
           renderItem={(index) => {
             const media = items[index]
             // renderActions 传函数引用：MediaCard 重渲染时才构建操作按钮，
             // 配合 memo，父级无关状态变化不再级联重渲染全部卡片。
-            return <MediaCard key={media.id} media={media} renderActions={cardActions} />
+            return <MediaCard key={media.id} media={media} density={viewMode} renderActions={cardActions} />
           }}
         />
       )}
@@ -67,6 +73,7 @@ export function LibraryMediaSections({
         <MediaGrid
           count={seriesCards.length}
           virtualize={virtualizeByTotal}
+          density={viewMode}
           renderItem={(index) => {
             const series = seriesCards[index]
             return (
@@ -75,6 +82,7 @@ export function LibraryMediaSections({
                 series={series}
                 cardActions={cardActions}
                 onSeriesClick={onSeriesClick}
+                density={viewMode}
               />
             )
           }}
@@ -96,15 +104,18 @@ const SeriesCardItem = memo(function SeriesCardItem({
   series,
   cardActions,
   onSeriesClick,
+  density,
 }: {
   series: SeriesCard
   cardActions: (media: Media) => ReactNode
   onSeriesClick: (series: SeriesCard) => void
+  density: MediaDensity
 }) {
   return (
     <MediaCard
       media={series.rep}
       count={series.count}
+      density={density}
       renderActions={cardActions}
       onClick={() => onSeriesClick(series)}
     />
@@ -114,23 +125,28 @@ const SeriesCardItem = memo(function SeriesCardItem({
 function MediaGrid({
   count,
   virtualize,
+  density,
   renderItem,
 }: {
   count: number
   virtualize: boolean
+  density: MediaDensity
   renderItem: (index: number) => ReactNode
 }) {
+  const gridClassName = mediaGridClass(density)
   if (!virtualize) {
-    return <div className={MEDIA_GRID_CLASS}>{Array.from({ length: count }, (_, index) => renderItem(index))}</div>
+    return <div className={gridClassName}>{Array.from({ length: count }, (_, index) => renderItem(index))}</div>
   }
-  return <VirtualMediaGrid totalCount={count} renderItem={renderItem} />
+  return (
+    <VirtualMediaGrid
+      totalCount={count}
+      renderItem={renderItem}
+      gridClassName={gridClassName}
+      density={density}
+    />
+  )
 }
 
 function LibraryEmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <Film className="mb-4 h-12 w-12 text-gray-500" />
-      <p className="text-ink-50">{message}</p>
-    </div>
-  )
+  return <EmptyState icon={<Film size={22} />} title="这里还没有内容" description={message} />
 }

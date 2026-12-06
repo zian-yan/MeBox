@@ -234,10 +234,10 @@ export function PlayerPlaylistPanel({
                   setSelectedSeason(season)
                   setFilterText('')
                 }}
-                className={`relative flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                className={`relative flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-200 ease-apple ${
                   isSelected
-                    ? 'bg-rose-500 text-white'
-                    : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                    ? 'bg-white text-black shadow-sm'
+                    : 'bg-white/8 text-white/80 hover:bg-white/15 hover:text-white'
                 }`}
               >
                 <span>{seasonLabel(season)}</span>
@@ -377,9 +377,9 @@ function VersionOption({
   const sourceLabel = mediaVersionSourceLabel(version)
   // 没有探测数据时（网盘 STRM 常见）主行本身就是文件名，次行再重复一遍没有意义。
   const showFileName = fileName !== '' && !labelKey(label).includes(labelKey(fileName))
-  const activeClass = 'border-rose-500/50 bg-rose-500/15 text-white'
+  const activeClass = 'border-white/25 bg-white/15 text-white'
   const idleClass =
-    'border-white/5 bg-white/5 text-white/85 hover:border-white/15 hover:bg-white/10'
+    'border-white/8 bg-white/5 text-white/85 hover:border-white/15 hover:bg-white/10'
 
   return (
     <button

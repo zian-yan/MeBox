@@ -28,9 +28,9 @@ import { PROVIDER_LABELS } from './scraper-queue/scrapeLabels'
 import { copyToClipboard, useTaskSelection } from './queue-shared'
 
 const FILTERS: { key: 'all' | ScrapeTaskStatus; label: string; icon: typeof Clock; color: string }[] = [
-  { key: 'all', label: '全部', icon: Sparkles, color: 'text-ink-600' },
-  { key: 'pending', label: '排队中', icon: Clock, color: 'text-gray-500' },
-  { key: 'running', label: '刮削中', icon: PlayCircle, color: 'text-brand-500' },
+  { key: 'all', label: '全部', icon: Sparkles, color: 'text-[var(--app-text)]' },
+  { key: 'pending', label: '排队中', icon: Clock, color: 'text-[var(--app-muted)]' },
+  { key: 'running', label: '刮削中', icon: PlayCircle, color: 'text-[var(--app-brand-text)]' },
   { key: 'done', label: '已匹配', icon: CheckCircle2, color: 'text-emerald-500' },
   { key: 'failed', label: '未匹配/失败', icon: AlertCircle, color: 'text-rose-500' },
   { key: 'canceled', label: '已取消', icon: Ban, color: 'text-amber-500' },
@@ -234,12 +234,12 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
       {!embedded && (
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary-400/30 bg-primary-400/10 text-brand-500 shadow-sm">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary-400/30 bg-primary-400/10 text-[var(--app-brand-text)] shadow-sm">
             <Sparkles size={22} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-2xl font-bold text-ink-600 sm:text-3xl">刮削队列</h1>
+              <h1 className="font-display text-2xl font-bold text-[var(--app-text)] sm:text-3xl">刮削队列</h1>
               {autoRefresh &&
                 (pollFailures >= 3 ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-rose-300/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-600">
@@ -253,7 +253,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                   </span>
                 ))}
             </div>
-            <p className="text-xs text-sand-500 mt-0.5">
+            <p className="text-xs text-[var(--app-muted)] mt-0.5">
               媒体元数据在线识别与海报/剧照下载进度（TMDb / 豆瓣 / Bangumi / TheTVDB）
             </p>
           </div>
@@ -264,7 +264,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
             type="button"
             disabled={batchBusy}
             onClick={handleEnqueueAll}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-xs font-semibold text-brand-500 shadow-sm transition hover:bg-brand-500/20 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-xs font-semibold text-[var(--app-brand-text)] shadow-sm transition hover:bg-brand-500/20 disabled:opacity-50"
             title="将所有媒体库未刮削媒体加入队列"
           >
             <Sparkles size={13} />
@@ -277,7 +277,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
               autoRefresh
                 ? 'border-emerald-300/50 bg-emerald-50 text-emerald-700 hover:bg-emerald-100/70'
-                : 'border-gray-200 bg-white text-ink-50 hover:bg-gray-50'
+                : 'border-[var(--app-border)] bg-white text-[var(--app-muted)] hover:bg-[var(--app-panel-soft)]'
             }`}
             title={autoRefresh ? '点击暂停自动刷新' : '点击开启 3 秒自动轮询'}
           >
@@ -289,19 +289,19 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
             type="button"
             disabled={isRefreshing}
             onClick={() => refresh(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-ink-100 shadow-sm transition hover:border-gray-300 hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--app-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--app-subtle)] shadow-sm transition hover:border-[var(--app-border)] hover:bg-[var(--app-panel-soft)]"
             title="手动刷新"
           >
-            <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-brand-500' : ''} />
+            <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-[var(--app-brand-text)]' : ''} />
             <span>刷新</span>
           </button>
 
           <details className="relative inline-block">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-ink-100 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
-              <Trash2 size={13} className="text-sand-500" />
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-[var(--app-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--app-subtle)] shadow-sm transition hover:border-[var(--app-border)] hover:bg-[var(--app-panel-soft)] [&::-webkit-details-marker]:hidden">
+              <Trash2 size={13} className="text-[var(--app-muted)]" />
               <span>批量操作</span>
             </summary>
-            <div className="absolute right-0 top-10 z-30 min-w-44 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl backdrop-blur">
+            <div className="absolute right-0 top-10 z-30 min-w-44 rounded-xl border border-[var(--app-border)] bg-white p-1.5 shadow-xl backdrop-blur">
               {failedCount > 0 && (
                 <button
                   type="button"
@@ -310,7 +310,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                     e.currentTarget.closest('details')?.removeAttribute('open')
                     runGlobalBatch(() => scraperAPI.retryFailed(), '确定重新入队所有失败任务？')
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-brand-500 hover:bg-brand-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--app-brand-text)] hover:bg-brand-50"
                 >
                   <RefreshCw size={13} />
                   <span>重试所有失败 ({failedCount})</span>
@@ -330,7 +330,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                   <span>取消所有进行中 ({activeTaskCount})</span>
                 </button>
               )}
-              <div className="my-1 border-t border-gray-100" />
+              <div className="my-1 border-t border-[var(--app-border)]" />
               <button
                 type="button"
                 disabled={batchBusy}
@@ -338,7 +338,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                   e.currentTarget.closest('details')?.removeAttribute('open')
                   runGlobalBatch(() => scraperAPI.clearDone(), '确定清空所有已匹配完成的记录？')
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink-100 hover:bg-gray-50"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
               >
                 <CheckCircle2 size={13} className="text-emerald-500" />
                 <span>清空已完成记录</span>
@@ -350,7 +350,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                   e.currentTarget.closest('details')?.removeAttribute('open')
                   runGlobalBatch(() => scraperAPI.clearCanceled(), '确定清空所有已取消的任务记录？')
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink-100 hover:bg-gray-50"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
               >
                 <Ban size={13} className="text-amber-500" />
                 <span>清空已取消记录</span>
@@ -398,16 +398,16 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
               className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-200 select-none ${
                 isActive
                   ? 'border-brand-500 bg-primary-400/10 shadow-sm ring-2 ring-brand-500/20'
-                  : 'border-gray-200 bg-white/80 hover:border-gray-300 hover:bg-white'
+                  : 'border-[var(--app-border)] bg-[var(--app-panel)] hover:border-[var(--app-border)] hover:bg-white'
               }`}
             >
-              <div className="flex items-center justify-between text-xs text-sand-500">
+              <div className="flex items-center justify-between text-xs text-[var(--app-muted)]">
                 <span className="font-semibold">{item.label}</span>
                 <ItemIcon size={14} className={item.color} />
               </div>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className={`font-display text-2xl font-black ${item.color}`}>{count}</span>
-                <span className="text-[10px] text-sand-400 font-medium">项</span>
+                <span className="text-[10px] text-[var(--app-muted)] font-medium">项</span>
               </div>
             </button>
           )
@@ -417,19 +417,19 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
       {/* 3. Search & Batch Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--app-muted)]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="搜索媒体标题、匹配结果、媒体库或错误信息…"
-            className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-8 text-xs text-ink-600 placeholder:text-gray-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100/60"
+            className="h-9 w-full rounded-xl border border-[var(--app-border)] bg-white pl-9 pr-8 text-xs text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100/60"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-ink-600"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--app-muted)] hover:text-[var(--app-text)]"
             >
               <X size={13} />
             </button>
@@ -438,13 +438,13 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
 
         {selectedIds.size > 0 ? (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-500/30 bg-primary-400/10 px-3 py-2 text-xs animate-in fade-in zoom-in-95">
-            <span className="font-bold text-brand-500">已选中 {selectedIds.size} 项</span>
+            <span className="font-bold text-[var(--app-brand-text)]">已选中 {selectedIds.size} 项</span>
             <div className="h-3.5 w-px bg-brand-300/40 mx-1" />
             <button
               type="button"
               disabled={batchBusy}
               onClick={() => runSelectedBatch('retry')}
-              className="inline-flex items-center gap-1 rounded-lg border border-brand-500/40 bg-white px-2 py-1 font-semibold text-brand-500 hover:bg-brand-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-brand-500/40 bg-white px-2 py-1 font-semibold text-[var(--app-brand-text)] hover:bg-brand-50 disabled:opacity-50"
             >
               <RefreshCw size={12} />
               重试选中
@@ -470,7 +470,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
-              className="p-1 text-gray-400 hover:text-ink-600"
+              className="p-1 text-[var(--app-muted)] hover:text-[var(--app-text)]"
               title="清空选择"
             >
               <X size={13} />
@@ -486,7 +486,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                     type="button"
                     disabled={batchBusy}
                     onClick={() => runGlobalBatch(() => scraperAPI.retryFailed(), '确定重新入队所有失败任务？')}
-                    className="inline-flex items-center gap-1 rounded-xl border border-brand-500/40 bg-white px-3 py-1.5 text-xs font-semibold text-brand-500 hover:bg-brand-50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-xl border border-brand-500/40 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--app-brand-text)] hover:bg-brand-50 disabled:opacity-50"
                   >
                     <RefreshCw size={12} />
                     全部重试 ({failedCount})
@@ -547,7 +547,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                   type="button"
                   disabled={batchBusy || failedCount === 0}
                   onClick={() => runGlobalBatch(() => scraperAPI.retryFailed(), '确定重新入队所有失败任务？')}
-                  className="inline-flex items-center gap-1 rounded-xl border border-brand-500/40 bg-white px-3 py-1.5 text-xs font-semibold text-brand-500 hover:bg-brand-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-xl border border-brand-500/40 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--app-brand-text)] hover:bg-brand-50 disabled:opacity-50"
                 >
                   <RefreshCw size={12} />
                   全部重试{failedCount > 0 ? ` (${failedCount})` : ''}
@@ -578,11 +578,11 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
 
             {/* 下拉批量操作菜单：随时可做任意全局操作 */}
             <details className="relative inline-block">
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-100 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
-                <Trash2 size={12} className="text-sand-500" />
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-[var(--app-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--app-subtle)] shadow-sm transition hover:border-[var(--app-border)] hover:bg-[var(--app-panel-soft)] [&::-webkit-details-marker]:hidden">
+                <Trash2 size={12} className="text-[var(--app-muted)]" />
                 <span>批量清理</span>
               </summary>
-              <div className="absolute right-0 top-9 z-30 min-w-44 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl backdrop-blur">
+              <div className="absolute right-0 top-9 z-30 min-w-44 rounded-xl border border-[var(--app-border)] bg-white p-1.5 shadow-xl backdrop-blur">
                 {failedCount > 0 && (
                   <button
                     type="button"
@@ -591,7 +591,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                       e.currentTarget.closest('details')?.removeAttribute('open')
                       runGlobalBatch(() => scraperAPI.retryFailed(), '确定重新入队所有失败任务？')
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-brand-500 hover:bg-brand-50"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--app-brand-text)] hover:bg-brand-50"
                   >
                     <RefreshCw size={13} />
                     <span>重试所有失败 ({failedCount})</span>
@@ -611,7 +611,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                     <span>取消所有进行中 ({activeTaskCount})</span>
                   </button>
                 )}
-                <div className="my-1 border-t border-gray-100" />
+                <div className="my-1 border-t border-[var(--app-border)]" />
                 <button
                   type="button"
                   disabled={batchBusy}
@@ -619,7 +619,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                     e.currentTarget.closest('details')?.removeAttribute('open')
                     runGlobalBatch(() => scraperAPI.clearDone(), '确定清空所有已匹配完成的记录？')
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink-100 hover:bg-gray-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
                 >
                   <CheckCircle2 size={13} className="text-emerald-500" />
                   <span>清空已完成记录 ({doneCount})</span>
@@ -643,7 +643,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                     e.currentTarget.closest('details')?.removeAttribute('open')
                     runGlobalBatch(() => scraperAPI.clearCanceled(), '确定清空所有已取消的任务记录？')
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink-100 hover:bg-gray-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
                 >
                   <Ban size={13} className="text-amber-500" />
                   <span>清空已取消记录 ({canceledCount})</span>
@@ -669,11 +669,11 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
       {/* 4. Table */}
       <div className="glass-panel overflow-hidden !p-0 shadow-sm">
         {loading ? (
-          <div className="flex justify-center py-16 text-ink-50">
-            <Loader2 className="animate-spin text-brand-500" size={28} />
+          <div className="flex justify-center py-16 text-[var(--app-muted)]">
+            <Loader2 className="animate-spin text-[var(--app-brand-text)]" size={28} />
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className="py-16 text-center text-xs text-sand-500">
+          <div className="py-16 text-center text-xs text-[var(--app-muted)]">
             {search
               ? '没有找到符合搜索条件的刮削任务'
               : filter === 'all'
@@ -683,14 +683,14 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
         ) : (
           <div className="table-scroll">
             <table className="min-w-[960px] w-full text-left text-sm">
-              <thead className="border-b border-gray-200/80 bg-gray-50/50 text-[11px] font-bold uppercase tracking-wider text-sand-500">
+              <thead className="border-b border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/50 text-[11px] font-bold uppercase tracking-wider text-[var(--app-muted)]">
                 <tr>
                   <th className="w-10 px-3 py-3 text-center">
                     <input
                       type="checkbox"
                       checked={allCurrentChecked}
                       onChange={toggleSelectAll}
-                      className="h-3.5 w-3.5 rounded border-gray-300 text-brand-500 focus:ring-brand-400 cursor-pointer"
+                      className="h-3.5 w-3.5 rounded border-[var(--app-border)] text-[var(--app-brand-text)] focus:ring-brand-400 cursor-pointer"
                       title="全选 / 反选本页"
                     />
                   </th>
@@ -720,23 +720,23 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectRow(task.id)}
-                          className="h-3.5 w-3.5 rounded border-gray-300 text-brand-500 focus:ring-brand-400 cursor-pointer"
+                          className="h-3.5 w-3.5 rounded border-[var(--app-border)] text-[var(--app-brand-text)] focus:ring-brand-400 cursor-pointer"
                         />
                       </td>
 
                       {/* Media title & path */}
                       <td className="max-w-[240px] px-3 py-2.5">
                         <div className="flex items-center gap-2">
-                          {TYPE_ICONS[task.media_type] || <Film size={14} className="text-gray-400" />}
+                          {TYPE_ICONS[task.media_type] || <Film size={14} className="text-[var(--app-muted)]" />}
                           <div className="min-w-0">
                             <span
                               onClick={() => setDetailTask(task)}
-                              className="cursor-pointer truncate font-medium text-ink-600 hover:text-brand-500 hover:underline block"
+                              className="cursor-pointer truncate font-medium text-[var(--app-text)] hover:text-[var(--app-brand-text)] hover:underline block"
                               title={task.media_title}
                             >
                               {task.media_title}
                             </span>
-                            <span className="truncate font-mono text-[10px] text-gray-400 block" title={task.media_path}>
+                            <span className="truncate font-mono text-[10px] text-[var(--app-muted)] block" title={task.media_path}>
                               {task.media_path}
                             </span>
                           </div>
@@ -744,8 +744,8 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                       </td>
 
                       {/* Library */}
-                      <td className="px-3 py-2.5 text-xs text-ink-100 whitespace-nowrap">
-                        <span className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] font-semibold text-ink-100">
+                      <td className="px-3 py-2.5 text-xs text-[var(--app-subtle)] whitespace-nowrap">
+                        <span className="rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--app-subtle)]">
                           {task.library_name || '媒体库'}
                         </span>
                       </td>
@@ -758,29 +758,29 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                               <img
                                 src={imageURL(task.poster_url, undefined, ARTWORK.posterTiny)}
                                 alt=""
-                                className="h-10 w-7 rounded object-cover border border-gray-200 shrink-0"
+                                className="h-10 w-7 rounded object-cover border border-[var(--app-border)] shrink-0"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none'
                                 }}
                               />
                             ) : (
-                              <div className="h-10 w-7 rounded bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
+                              <div className="h-10 w-7 rounded bg-[var(--app-control-bg)] flex items-center justify-center text-[var(--app-muted)] shrink-0">
                                 <ImageIcon size={12} />
                               </div>
                             )}
                             <div className="min-w-0">
-                              <span className="font-bold text-ink-600 truncate block text-xs">
+                              <span className="font-bold text-[var(--app-text)] truncate block text-xs">
                                 {task.matched_title}
                               </span>
                               {task.matched_year > 0 && (
-                                <span className="text-[10px] text-gray-400">
+                                <span className="text-[10px] text-[var(--app-muted)]">
                                   {task.matched_year} 年
                                 </span>
                               )}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xs text-sand-400 font-mono">
+                          <span className="text-xs text-[var(--app-muted)] font-mono">
                             {task.status === 'pending' || task.status === 'running'
                               ? '等待识别…'
                               : '未匹配到结果'}
@@ -789,9 +789,9 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                       </td>
 
                       {/* Provider */}
-                      <td className="px-3 py-2.5 text-xs text-ink-100 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-xs text-[var(--app-subtle)] whitespace-nowrap">
                         {task.provider ? (
-                          <span className="rounded bg-brand-500/10 border border-brand-500/20 px-1.5 py-0.5 text-[10px] font-bold text-brand-500">
+                          <span className="rounded bg-brand-500/10 border border-brand-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[var(--app-brand-text)]">
                             {PROVIDER_LABELS[task.provider] ?? task.provider}
                           </span>
                         ) : (
@@ -827,7 +827,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                       </td>
 
                       {/* Time */}
-                      <td className="px-3 py-2.5 text-xs text-ink-50 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-xs text-[var(--app-muted)] whitespace-nowrap">
                         {formatTime(task.created_at)}
                       </td>
 
@@ -837,7 +837,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                           <button
                             type="button"
                             onClick={() => setDetailTask(task)}
-                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-ink-600"
+                            className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-[var(--app-control-bg)] hover:text-[var(--app-text)]"
                             title="查看详情"
                           >
                             <Eye size={13} />
@@ -860,7 +860,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                             <button
                               type="button"
                               onClick={() => retryTask(task)}
-                              className="rounded-lg border border-primary-400/50 bg-primary-400/5 px-2 py-1 text-xs font-semibold text-brand-500 transition hover:bg-primary-400/15"
+                              className="rounded-lg border border-primary-400/50 bg-primary-400/5 px-2 py-1 text-xs font-semibold text-[var(--app-brand-text)] transition hover:bg-primary-400/15"
                               title="重新刮削"
                             >
                               重刮
@@ -873,7 +873,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                             <button
                               type="button"
                               onClick={() => deleteTask(task)}
-                              className="rounded-lg p-1.5 text-gray-400 transition hover:bg-rose-50 hover:text-rose-500"
+                              className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-rose-50 hover:text-rose-500"
                               title="删除记录"
                             >
                               <Trash2 size={13} />
@@ -891,8 +891,8 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
 
         {/* 5. Pagination */}
         {(snapshot?.total ?? 0) > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-200/80 bg-gray-50/40 px-4 py-3">
-            <span className="text-xs text-sand-500">
+          <div className="flex items-center justify-between border-t border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/40 px-4 py-3">
+            <span className="text-xs text-[var(--app-muted)]">
               共 {snapshot?.total ?? 0} 条 · 第 {page} / {totalPages} 页
             </span>
             <div className="flex items-center gap-1.5">
@@ -900,7 +900,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-100 transition hover:bg-gray-50 disabled:opacity-40"
+                className="inline-flex items-center rounded-lg border border-[var(--app-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--app-subtle)] transition hover:bg-[var(--app-panel-soft)] disabled:opacity-40"
               >
                 上一页
               </button>
@@ -908,7 +908,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                 type="button"
                 disabled={page >= totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-100 transition hover:bg-gray-50 disabled:opacity-40"
+                className="inline-flex items-center rounded-lg border border-[var(--app-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--app-subtle)] transition hover:bg-[var(--app-panel-soft)] disabled:opacity-40"
               >
                 下一页
               </button>

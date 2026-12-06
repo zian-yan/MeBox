@@ -98,7 +98,7 @@ export default function ReaderReplacePage() {
         >
           <ArrowLeft size={18} />
         </button>
-        <h1 className="flex-1 font-display text-lg text-ink-600">替换净化</h1>
+        <h1 className="flex-1 font-display text-lg font-bold text-[var(--app-text)]">替换净化</h1>
         <button type="button" onClick={() => setShowForm((v) => !v)} className="btn-primary text-xs">
           <Plus size={13} className="mr-1 inline" /> 添加规则
         </button>
@@ -178,7 +178,7 @@ export default function ReaderReplacePage() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-[var(--app-text)]">
                 {r.name || '(未命名规则)'}
-                {r.is_regex && <span className="ml-2 rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-brand-600">正则</span>}
+                {r.is_regex && <span className="ml-2 rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-[var(--app-brand-text)]">正则</span>}
                 {r.group && <span className="ml-2 text-2xs font-normal text-[var(--app-muted)]">{r.group}</span>}
               </p>
               <p className="mt-0.5 truncate font-mono text-2xs text-[var(--app-muted)]">

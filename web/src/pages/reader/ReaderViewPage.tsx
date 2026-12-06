@@ -1720,38 +1720,40 @@ export default function ReaderViewPage() {
               if (x >= 0.3 && x <= 0.7) armCenterDoubleTap()
             }}
           />
-          {/* 顶栏 */}
+          {/* 顶栏：玻璃条。背景沿用阅读主题色并加 85% 透明度，
+              这样正文内容滚过时会透出模糊光晕，主题色调仍然保持。 */}
           <div
             ref={topBarRef}
-            className="fixed inset-x-0 top-0 z-50 flex items-center gap-3 border-b px-4 py-3 backdrop-blur"
-            style={{ backgroundColor: theme.bg, borderColor: theme.text + '22' }}
+            className="fixed inset-x-0 top-0 z-50 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-3 backdrop-saturate-glass"
+            style={{ backgroundColor: theme.bg + 'D9', borderColor: theme.text + '22' }}
           >
             <button
               type="button"
               onClick={() => window.history.back()}
-              className="rounded-xl p-1.5 opacity-70 hover:opacity-100"
+              aria-label="返回"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-75 transition-all duration-200 ease-apple hover:bg-white/10 hover:opacity-100 active:scale-[0.94]"
               style={{ color: theme.text }}
             >
               <ArrowLeft size={18} />
             </button>
             <div className="min-w-0 flex-1 text-center">
               <p className="truncate text-sm font-bold">{book?.name ?? '阅读'}</p>
-              <p className="truncate text-2xs opacity-60">{currentChapter?.title ?? ''}</p>
+              <p className="truncate text-2xs opacity-70">{currentChapter?.title ?? ''}</p>
             </div>
             <div className="w-9" />
           </div>
 
-          {/* 底部菜单 */}
+          {/* 底部菜单：玻璃底 + 顶部内高光 */}
           <div
-            className="fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-2xl border-t px-4 pb-6 pt-4 backdrop-blur"
-            style={{ backgroundColor: theme.bg, borderColor: theme.text + '22' }}
+            className="fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-glass-xl border-t px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-4 shadow-[0_-24px_64px_-24px_rgba(0,0,0,0.6)] backdrop-blur-3 backdrop-saturate-glass"
+            style={{ backgroundColor: theme.bg + 'D9', borderColor: theme.text + '22' }}
           >
             {/* 章节行 */}
             <div className="flex items-center gap-3" style={{ color: theme.text }}>
               <button
                 type="button"
                 onClick={() => goChapter(-1)}
-                className="rounded-xl px-2 py-1 text-xs font-bold opacity-80 hover:opacity-100"
+                className="rounded-full px-2.5 py-1.5 text-xs font-bold opacity-80 transition-all duration-200 ease-apple hover:bg-white/10 hover:opacity-100 active:scale-[0.97]"
               >
                 上一章
               </button>
@@ -1811,8 +1813,8 @@ export default function ReaderViewPage() {
             {/* 界面设置面板（主题 / 字号 / 行距 / 段距 / 漫画图片尺寸） */}
             {panel === 'style' && (
               <div
-                className="absolute bottom-full inset-x-0 border-t px-4 py-4"
-                style={{ backgroundColor: theme.bg, borderColor: theme.text + '22', color: theme.text }}
+                className="absolute inset-x-0 bottom-full border-t px-4 py-4 backdrop-blur-3 backdrop-saturate-glass"
+                style={{ backgroundColor: theme.bg + 'E6', borderColor: theme.text + '22', color: theme.text }}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   {READER_THEMES.map((t) => {

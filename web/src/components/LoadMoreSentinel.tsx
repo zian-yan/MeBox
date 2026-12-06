@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 
+import { Button } from './ui/Button'
+
 type LoadMoreSentinelProps = {
   /** 还有下一页；false 时整个哨兵不渲染（没有更多了）。 */
   hasMore: boolean
@@ -54,14 +56,14 @@ export function LoadMoreSentinel({
   return (
     <div ref={ref} className="flex flex-col items-center gap-1.5 py-8">
       {error && <p className="text-2xs text-[var(--app-muted)]">{error}</p>}
-      <button
-        type="button"
-        disabled={loadingMore}
+      <Button
+        variant="outline"
+        size="md"
+        loading={loadingMore}
         onClick={showRetry ? onRetry : onLoadMore}
-        className="rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-4 py-2 text-sm font-bold text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] disabled:cursor-wait disabled:opacity-60"
       >
         {loadingMore ? loadingLabel : label}
-      </button>
+      </Button>
     </div>
   )
 }

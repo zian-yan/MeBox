@@ -144,14 +144,14 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-bold text-ink-600">个人资料</h1>
+      <h1 className="font-display text-3xl font-bold text-[var(--app-text)]">个人资料</h1>
 
       <form onSubmit={onProfile} className="glass-panel space-y-4">
-        <h2 className="font-display text-lg font-semibold text-ink-600">基本信息</h2>
+        <h2 className="font-display text-lg font-semibold text-[var(--app-text)]">基本信息</h2>
         <Field label="用户名">
           <input
             required
-            className="input-base"
+            className="glass-input"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
@@ -159,35 +159,35 @@ export function ProfilePage() {
         </Field>
         <Field label="昵称">
           <input
-            className="input-base"
+            className="glass-input"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
           />
         </Field>
         <Field label="角色">
-          <input className="input-base" value={user?.role ?? ''} disabled />
+          <input className="glass-input" value={user?.role ?? ''} disabled />
         </Field>
         <Field label="电子邮箱">
           <input
             type="email"
-            className="input-base"
+            className="glass-input"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </Field>
         <Field label="头像 URL">
           <input
-            className="input-base"
+            className="glass-input"
             value={avatar}
             onChange={(e) => setAvatar(e.target.value)}
           />
         </Field>
-        <label className="flex items-start justify-between gap-4 rounded-2xl border border-gray-200 bg-white/70 p-4">
+        <label className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-4">
           <span>
-            <span className="flex items-center gap-2 font-medium text-ink-600">
+            <span className="flex items-center gap-2 font-medium text-[var(--app-text)]">
               <EyeOff size={16} /> 隐藏成人目录
             </span>
-            <span className="mt-1 block text-sm leading-6 text-ink-50">
+            <span className="mt-1 block text-sm leading-6 text-[var(--app-muted)]">
               开启后当前账号在网页、外部播放器链接以及 Emby/Jellyfin/Infuse 等第三方客户端中都不会显示成人媒体库和 NSFW 条目。
             </span>
           </span>
@@ -198,19 +198,19 @@ export function ProfilePage() {
             onChange={(e) => setHideAdult(e.target.checked)}
           />
         </label>
-        <button type="submit" disabled={savingProfile} className="neon-button">
+        <button type="submit" disabled={savingProfile} className="btn-primary">
           {savingProfile ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           保存
         </button>
       </form>
 
       <form onSubmit={onPwd} className="glass-panel space-y-4">
-        <h2 className="font-display text-lg font-semibold text-ink-600">修改密码</h2>
+        <h2 className="font-display text-lg font-semibold text-[var(--app-text)]">修改密码</h2>
         <Field label="当前密码">
           <input
             required
             type="password"
-            className="input-base"
+            className="glass-input"
             value={oldPwd}
             onChange={(e) => setOldPwd(e.target.value)}
             autoComplete="current-password"
@@ -220,14 +220,14 @@ export function ProfilePage() {
           <input
             required
             type="password"
-            className="input-base"
+            className="glass-input"
             minLength={6}
             value={newPwd}
             onChange={(e) => setNewPwd(e.target.value)}
             autoComplete="new-password"
           />
         </Field>
-        <button type="submit" disabled={savingPassword} className="neon-button">
+        <button type="submit" disabled={savingPassword} className="btn-primary">
           {savingPassword ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
           更新密码
         </button>
@@ -236,11 +236,11 @@ export function ProfilePage() {
       <section id="tv-otp" className="glass-panel space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink-600 flex items-center gap-2">
-              <Tv size={20} className="text-brand-500" />
+            <h2 className="font-display text-lg font-semibold text-[var(--app-text)] flex items-center gap-2">
+              <Tv size={20} className="text-[var(--app-brand-text)]" />
               Emby / 电视端临时登录码 (OTP)
             </h2>
-            <p className="mt-1 text-sm text-ink-50">
+            <p className="mt-1 text-sm text-[var(--app-muted)]">
               适用于电视盒子、Apple TV、车机或朋友设备上的 Emby / Infuse / Jellyfin 客户端快速登录。无需使用遥控器输入长密码。
             </p>
           </div>
@@ -248,7 +248,7 @@ export function ProfilePage() {
             type="button"
             onClick={onGenerateOTP}
             disabled={generatingOtp}
-            className="neon-button shrink-0"
+            className="btn-primary shrink-0"
           >
             {generatingOtp ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
             {otpCode && otpExpiresIn > 0 ? '重新生成' : '获取 6 位临时登录码'}
@@ -257,21 +257,21 @@ export function ProfilePage() {
 
         {otpCode && otpExpiresIn > 0 ? (
           <div className="rounded-2xl border border-brand-200 bg-brand-50/40 p-4 space-y-3">
-            <div className="flex items-center justify-between text-xs text-ink-50">
+            <div className="flex items-center justify-between text-xs text-[var(--app-muted)]">
               <div>
                 <span>登录账号：</span>
-                <span className="font-mono font-bold text-ink-600">{user?.username}</span>
+                <span className="font-mono font-bold text-[var(--app-text)]">{user?.username}</span>
               </div>
               <div>
                 <span>有效时间剩余：</span>
-                <span className={`font-mono font-bold ${otpExpiresIn < 60 ? 'text-red-500' : 'text-brand-600'}`}>
+                <span className={`font-mono font-bold ${otpExpiresIn < 60 ? 'text-red-500' : 'text-[var(--app-brand-text)]'}`}>
                   {Math.floor(otpExpiresIn / 60).toString().padStart(2, '0')}:{(otpExpiresIn % 60).toString().padStart(2, '0')}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center justify-between rounded-xl bg-white/90 p-4 border border-brand-100 shadow-sm">
-              <div className="font-mono text-3xl font-black tracking-widest text-brand-600 select-all">
+              <div className="font-mono text-3xl font-black tracking-widest text-[var(--app-brand-text)] select-all">
                 {otpCode}
               </div>
               <button
@@ -284,8 +284,8 @@ export function ProfilePage() {
               </button>
             </div>
 
-            <p className="text-xs text-ink-50 leading-relaxed">
-              在客户端的 Emby / Jellyfin 登录界面输入用户名 <code className="font-bold text-ink-600">{user?.username}</code> 和上方 6 位数字临时密码即可完成登录。登录成功后临时密码立即作废（一次性使用），客户端将自动换取长期持久令牌。
+            <p className="text-xs text-[var(--app-muted)] leading-relaxed">
+              在客户端的 Emby / Jellyfin 登录界面输入用户名 <code className="font-bold text-[var(--app-text)]">{user?.username}</code> 和上方 6 位数字临时密码即可完成登录。登录成功后临时密码立即作废（一次性使用），客户端将自动换取长期持久令牌。
             </p>
           </div>
         ) : null}
@@ -301,7 +301,7 @@ export function ProfilePage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-ink-100">{label}</span>
+      <span className="mb-1 block text-sm text-[var(--app-subtle)]">{label}</span>
       {children}
     </label>
   )

@@ -22,10 +22,11 @@ export function SidebarGroup({ id, icon, label, children, collapsed, open, activ
       <button
         type="button"
         onClick={() => onToggle(id)}
+        aria-expanded={collapsed ? undefined : open}
         className={clsx(
-          'group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-300 ease-apple',
+          'group relative flex w-full items-center gap-3 rounded-glass-sm px-3 py-2.5 text-[13px] font-medium transition-all duration-250 ease-apple active:scale-[0.98]',
           active
-            ? 'bg-[var(--app-active-bg)] text-[var(--app-active-text)]'
+            ? 'bg-[var(--app-active-bg)] text-[var(--app-active-text)] shadow-sm'
             : 'text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]',
           collapsed && 'justify-center px-0',
         )}
@@ -80,10 +81,10 @@ export function SidebarLink({ to, icon, label, end, collapsed, child }: SidebarL
       to={to}
       aria-current={isActive ? 'page' : undefined}
       className={clsx(
-        'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-300 ease-apple',
+        'group relative flex items-center gap-3 rounded-glass-sm px-3 py-2.5 text-[13px] font-medium transition-all duration-250 ease-apple active:scale-[0.98]',
         child && 'py-2 text-[12.5px]',
         isActive
-          ? 'bg-[var(--app-active-bg)] text-[var(--app-active-text)]'
+          ? 'bg-[var(--app-active-bg)] text-[var(--app-active-text)] shadow-sm'
           : 'text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]',
       )}
     >

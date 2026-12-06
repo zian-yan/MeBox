@@ -279,7 +279,7 @@ export function ReaderHomeContent({ embedded = false }: { embedded?: boolean }) 
       {!embedded && <ReaderModeSwitch />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="shrink-0 font-display text-2xl text-ink-600">
+        <h1 className="page-heading shrink-0">
           书架
           {visibleBooks !== null && visibleBooks.length > 0 && (
             <span className="ml-2 align-middle text-xs font-normal text-[var(--app-muted)]">
@@ -460,7 +460,7 @@ export function ReaderHomeContent({ embedded = false }: { embedded?: boolean }) 
       {books !== null && books.length === 0 && (
         <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-12 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]">
-            <BookOpen size={20} className="text-brand-500" />
+            <BookOpen size={20} className="text-[var(--app-brand-text)]" />
           </div>
           <p className="mt-4 text-sm font-bold text-[var(--app-text)]">书架空空如也</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">上传本地 TXT / EPUB，或导入书源后搜索加入书架</p>

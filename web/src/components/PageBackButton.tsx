@@ -10,6 +10,7 @@ type PageBackButtonProps = {
   compact?: boolean
 }
 
+/** 玻璃胶囊返回按钮。 */
 export function PageBackButton({
   to,
   label = '返回',
@@ -36,8 +37,8 @@ export function PageBackButton({
       type="button"
       onClick={handleClick}
       className={clsx(
-        'inline-flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-2 text-sm font-semibold text-[var(--app-subtle)] shadow-sm transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]',
-        compact && 'px-2.5 py-1.5 text-xs',
+        'inline-flex items-center gap-2 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] font-semibold text-[var(--app-subtle)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] active:scale-[0.97]',
+        compact ? 'h-9 px-3 text-xs' : 'h-10 px-4 text-sm',
         className,
       )}
     >

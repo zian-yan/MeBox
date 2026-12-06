@@ -30,7 +30,7 @@ export function BookGroupBar({
             aria-pressed={active}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
               active
-                ? 'border-brand-500/60 bg-brand-500/10 text-brand-600'
+                ? 'border-brand-500/60 bg-brand-500/10 text-[var(--app-brand-text)]'
                 : 'border-[var(--app-border)] bg-[var(--app-panel-soft)] text-[var(--app-subtle)] hover:border-brand-500/40 hover:text-[var(--app-text)]'
             }`}
             title={
@@ -44,7 +44,7 @@ export function BookGroupBar({
             {tab.kind === 'all' && <Library size={13} />}
             {tab.kind === 'ungrouped' && <ListFilter size={13} />}
             <span className="max-w-[8rem] truncate">{tab.name}</span>
-            <span className={`font-mono text-[10px] ${active ? 'text-brand-500' : 'text-[var(--app-muted)]'}`}>
+            <span className={`font-mono text-[10px] ${active ? 'text-[var(--app-brand-text)]' : 'text-[var(--app-muted)]'}`}>
               {tab.count}
             </span>
           </button>

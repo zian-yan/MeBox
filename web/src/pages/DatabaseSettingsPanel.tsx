@@ -165,10 +165,10 @@ export function DatabaseSettingsPanel() {
       {/* 头部标题 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Database className="h-6 w-6 text-brand-500" />
+          <Database className="h-6 w-6 text-[var(--app-brand-text)]" />
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink-600">数据库设置与迁移</h2>
-            <p className="text-xs text-ink-50">
+            <h2 className="font-display text-lg font-semibold text-[var(--app-text)]">数据库设置与迁移</h2>
+            <p className="text-xs text-[var(--app-muted)]">
               管理系统底层数据库，支持在 SQLite（本地嵌入式）与 PostgreSQL（高性能关系库）之间平滑切换与数据迁移
             </p>
           </div>
@@ -176,7 +176,7 @@ export function DatabaseSettingsPanel() {
         <button
           onClick={refreshStatus}
           disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-sand-200/50 px-3 py-1.5 text-xs text-ink-100 hover:bg-sand-200 disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/50 px-3 py-1.5 text-xs text-[var(--app-subtle)] hover:bg-[var(--app-control-bg)] disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           刷新状态
@@ -185,10 +185,10 @@ export function DatabaseSettingsPanel() {
 
       {/* 当前数据库状态卡片 */}
       <div className="glass-panel p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+        <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
           <div className="flex items-center gap-2">
-            <Server size={18} className="text-brand-500" />
-            <span className="font-medium text-sm text-ink-600">当前运行引擎</span>
+            <Server size={18} className="text-[var(--app-brand-text)]" />
+            <span className="font-medium text-sm text-[var(--app-text)]">当前运行引擎</span>
           </div>
           <div className="flex items-center gap-2">
             <span
@@ -206,24 +206,24 @@ export function DatabaseSettingsPanel() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="space-y-1 rounded-lg bg-sand-200/30 p-3">
-            <p className="text-sand-500">存储位置 / 连接</p>
-            <p className="font-mono text-ink-600 break-all">
+          <div className="space-y-1 rounded-lg bg-[var(--app-control-bg)]/30 p-3">
+            <p className="text-[var(--app-muted)]">存储位置 / 连接</p>
+            <p className="font-mono text-[var(--app-text)] break-all">
               {status?.type === 'postgres'
                 ? status.dsn || '配置的 PostgreSQL 实例'
                 : status?.db_path || './data/mebox.db'}
             </p>
           </div>
-          <div className="space-y-1 rounded-lg bg-sand-200/30 p-3">
-            <p className="text-sand-500">连接池活跃 / 最大</p>
-            <p className="font-mono text-ink-600">
+          <div className="space-y-1 rounded-lg bg-[var(--app-control-bg)]/30 p-3">
+            <p className="text-[var(--app-muted)]">连接池活跃 / 最大</p>
+            <p className="font-mono text-[var(--app-text)]">
               活跃: {status?.in_use ?? 0} · 空闲: {status?.idle ?? 0} · 上限:{' '}
               {status?.max_open_conns ?? 16}
             </p>
           </div>
-          <div className="space-y-1 rounded-lg bg-sand-200/30 p-3">
-            <p className="text-sand-500">核心表记录概览</p>
-            <p className="text-ink-600">
+          <div className="space-y-1 rounded-lg bg-[var(--app-control-bg)]/30 p-3">
+            <p className="text-[var(--app-muted)]">核心表记录概览</p>
+            <p className="text-[var(--app-text)]">
               媒体: {status?.table_counts?.media ?? 0} · 用户: {status?.table_counts?.users ?? 0} ·
               播放记录: {status?.table_counts?.playback_histories ?? 0}
             </p>
@@ -233,19 +233,19 @@ export function DatabaseSettingsPanel() {
 
       {/* 配置 PostgreSQL */}
       <div className="glass-panel p-5 space-y-5">
-        <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+        <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
           <div className="flex items-center gap-2">
-            <HardDrive size={18} className="text-brand-500" />
-            <span className="font-medium text-sm text-ink-600">配置目标 PostgreSQL</span>
+            <HardDrive size={18} className="text-[var(--app-brand-text)]" />
+            <span className="font-medium text-sm text-[var(--app-text)]">配置目标 PostgreSQL</span>
           </div>
-          <div className="flex rounded-lg bg-sand-200/40 p-0.5 text-xs">
+          <div className="flex rounded-lg bg-[var(--app-control-bg)]/40 p-0.5 text-xs">
             <button
               onClick={() => setMode('form')}
               className={
                 'rounded-md px-3 py-1 transition ' +
                 (mode === 'form'
                   ? 'bg-brand-500 text-white font-medium shadow-sm'
-                  : 'text-sand-500 hover:text-ink-600')
+                  : 'text-[var(--app-muted)] hover:text-[var(--app-text)]')
               }
             >
               分段表单
@@ -256,7 +256,7 @@ export function DatabaseSettingsPanel() {
                 'rounded-md px-3 py-1 transition ' +
                 (mode === 'dsn'
                   ? 'bg-brand-500 text-white font-medium shadow-sm'
-                  : 'text-sand-500 hover:text-ink-600')
+                  : 'text-[var(--app-muted)] hover:text-[var(--app-text)]')
               }
             >
               完整 DSN
@@ -267,61 +267,61 @@ export function DatabaseSettingsPanel() {
         {mode === 'form' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-sand-500">主机地址 (Host)</label>
+              <label className="text-xs font-medium text-[var(--app-muted)]">主机地址 (Host)</label>
               <input
                 type="text"
                 value={formData.host || ''}
                 onChange={(e) => setFormData({ ...formData, host: e.target.value })}
                 placeholder="例如 127.0.0.1 或 postgres"
-                className="w-full rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:border-brand-500 focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-sand-500">端口 (Port)</label>
+              <label className="text-xs font-medium text-[var(--app-muted)]">端口 (Port)</label>
               <input
                 type="number"
                 value={formData.port || 5432}
                 onChange={(e) => setFormData({ ...formData, port: Number(e.target.value) })}
                 placeholder="5432"
-                className="w-full rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:border-brand-500 focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-sand-500">数据库名 (Database)</label>
+              <label className="text-xs font-medium text-[var(--app-muted)]">数据库名 (Database)</label>
               <input
                 type="text"
                 value={formData.dbname || ''}
                 onChange={(e) => setFormData({ ...formData, dbname: e.target.value })}
                 placeholder="mebox"
-                className="w-full rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:border-brand-500 focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-sand-500">用户名 (User)</label>
+              <label className="text-xs font-medium text-[var(--app-muted)]">用户名 (User)</label>
               <input
                 type="text"
                 value={formData.user || ''}
                 onChange={(e) => setFormData({ ...formData, user: e.target.value })}
                 placeholder="postgres"
-                className="w-full rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:border-brand-500 focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-sand-500">密码 (Password)</label>
+              <label className="text-xs font-medium text-[var(--app-muted)]">密码 (Password)</label>
               <input
                 type="password"
                 value={formData.password || ''}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:border-brand-500 focus:outline-none"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-sand-500">SSL 模式 (SSL Mode)</label>
+              <label className="text-xs font-medium text-[var(--app-muted)]">SSL 模式 (SSL Mode)</label>
               <select
                 value={formData.sslmode || 'disable'}
                 onChange={(e) => setFormData({ ...formData, sslmode: e.target.value })}
-                className="w-full rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] focus:border-brand-500 focus:outline-none"
               >
                 <option value="disable">disable (关闭 SSL)</option>
                 <option value="require">require (强制 SSL)</option>
@@ -332,7 +332,7 @@ export function DatabaseSettingsPanel() {
           </div>
         ) : (
           <div className="space-y-1.5 text-sm">
-            <label className="text-xs font-medium text-sand-500">
+            <label className="text-xs font-medium text-[var(--app-muted)]">
               PostgreSQL DSN 字符串 (URL 格式)
             </label>
             <input
@@ -340,7 +340,7 @@ export function DatabaseSettingsPanel() {
               value={formData.dsn || ''}
               onChange={(e) => setFormData({ ...formData, dsn: e.target.value })}
               placeholder="postgres://user:password@127.0.0.1:5432/mebox?sslmode=disable"
-              className="w-full font-mono text-xs rounded-lg border border-gray-200 bg-sand-200/40 px-3 py-2 text-ink-600 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none"
+              className="w-full font-mono text-xs rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/40 px-3 py-2 text-[var(--app-text)] placeholder:text-[var(--app-muted)] focus:border-brand-500 focus:outline-none"
             />
           </div>
         )}
@@ -364,7 +364,7 @@ export function DatabaseSettingsPanel() {
               <p className="font-semibold">
                 {testResult.success ? `连接测试通过 (${testResult.latency_ms} ms)` : '连接测试未通过'}
               </p>
-              {testResult.version && <p className="text-ink-100">{testResult.version}</p>}
+              {testResult.version && <p className="text-[var(--app-subtle)]">{testResult.version}</p>}
               {testResult.error && <p className="text-rose-300 font-mono">{testResult.error}</p>}
             </div>
           </div>
@@ -384,15 +384,15 @@ export function DatabaseSettingsPanel() {
               <ShieldCheck size={16} />
               <span>{migrationResult.message || (migrationResult.success ? '迁移完成' : '迁移失败')}</span>
               {migrationResult.success && (
-                <span className="text-sand-500 text-[11px]">
+                <span className="text-[var(--app-muted)] text-[11px]">
                   (耗时: {migrationResult.duration_ms} ms)
                 </span>
               )}
             </div>
             {migrationResult.table_rows && Object.keys(migrationResult.table_rows).length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 font-mono text-[11px] text-ink-100">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 font-mono text-[11px] text-[var(--app-subtle)]">
                 {Object.entries(migrationResult.table_rows).map(([tbl, count]) => (
-                  <div key={tbl} className="rounded bg-sand-200/40 px-2 py-1 flex justify-between">
+                  <div key={tbl} className="rounded bg-[var(--app-control-bg)]/40 px-2 py-1 flex justify-between">
                     <span>{tbl}:</span>
                     <span className="font-bold text-brand-400">{count} 条</span>
                   </div>
@@ -406,12 +406,12 @@ export function DatabaseSettingsPanel() {
         )}
 
         {/* 操作按钮区 */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--app-border)]">
           <button
             type="button"
             onClick={handleTestConnection}
             disabled={testing || migrating || saving}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-sand-200/60 px-4 py-2 text-xs font-medium text-ink-600 hover:bg-sand-200 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)]/60 px-4 py-2 text-xs font-medium text-[var(--app-text)] hover:bg-[var(--app-control-bg)] disabled:opacity-50"
           >
             {testing ? <Loader2 size={14} className="animate-spin" /> : <Activity size={14} />}
             测试连接
@@ -436,7 +436,7 @@ export function DatabaseSettingsPanel() {
               type="button"
               onClick={handleSaveAndSwitch}
               disabled={testing || migrating || saving}
-              className="neon-button text-xs disabled:opacity-50"
+              className="btn-primary text-xs disabled:opacity-50"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               保存并切换

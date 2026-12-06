@@ -115,11 +115,11 @@ export function TelegramBindPanel() {
   return (
     <section className="glass-panel space-y-4">
       <div>
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-600">
-          <Send size={20} className="text-brand-500" />
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--app-text)]">
+          <Send size={20} className="text-[var(--app-brand-text)]" />
           Telegram 通知
         </h2>
-        <p className="mt-1 text-sm text-ink-50">
+        <p className="mt-1 text-sm text-[var(--app-muted)]">
           绑定后，新设备登录、设备被踢下线、账号即将到期等事件会推送到你的 Telegram。
           未绑定时这些事件只记录在服务端日志中。
         </p>
@@ -127,10 +127,10 @@ export function TelegramBindPanel() {
 
       {bound ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
-          <div className="text-sm text-ink-600">
+          <div className="text-sm text-[var(--app-text)]">
             <span className="font-semibold">已绑定</span>
             {status?.chat_id_masked && (
-              <span className="ml-2 font-mono text-xs text-ink-50">
+              <span className="ml-2 font-mono text-xs text-[var(--app-muted)]">
                 {status.chat_id_masked}
               </span>
             )}
@@ -147,7 +147,7 @@ export function TelegramBindPanel() {
         </div>
       ) : (
         <div className="space-y-3">
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-50">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--app-muted)]">
             <li>点击下方按钮生成 6 位绑定码（5 分钟内有效）。</li>
             <li>在 Telegram 里打开 MeBox Bot，发送 <code className="font-mono">/bind 绑定码</code>。</li>
             <li>收到「绑定成功」回复即完成，本页会自动刷新状态。</li>
@@ -155,7 +155,7 @@ export function TelegramBindPanel() {
 
           {code && expiresIn > 0 ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50/40 p-4">
-              <span className="select-all font-mono text-2xl font-black tracking-widest text-brand-600">
+              <span className="select-all font-mono text-2xl font-black tracking-widest text-[var(--app-brand-text)]">
                 {code}
               </span>
               <button
@@ -166,7 +166,7 @@ export function TelegramBindPanel() {
                 {copied ? <Check size={14} /> : <Copy size={14} />}
                 {copied ? '已复制' : '复制 /bind 指令'}
               </button>
-              <span className="text-xs text-ink-50">
+              <span className="text-xs text-[var(--app-muted)]">
                 剩余 {Math.floor(expiresIn / 60)}:
                 {(expiresIn % 60).toString().padStart(2, '0')}
               </span>
@@ -176,7 +176,7 @@ export function TelegramBindPanel() {
               type="button"
               onClick={() => void startBind()}
               disabled={starting}
-              className="neon-button"
+              className="btn-primary"
             >
               {starting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               生成绑定码

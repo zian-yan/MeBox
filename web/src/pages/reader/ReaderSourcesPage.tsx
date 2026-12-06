@@ -159,7 +159,7 @@ export default function ReaderSourcesPage() {
         >
           <ArrowLeft size={18} />
         </button>
-        <h1 className="flex-1 font-display text-lg text-ink-600">书源管理</h1>
+        <h1 className="flex-1 font-display text-lg font-bold text-[var(--app-text)]">书源管理</h1>
         <Link to="/reader/replace" className="btn-outline mr-2 text-xs">
           替换净化
         </Link>
@@ -206,7 +206,7 @@ export default function ReaderSourcesPage() {
             className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] p-3 text-xs text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)]"
           />
           {importFile && (
-            <div className="mt-2 flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-bold text-brand-600">
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-bold text-[var(--app-brand-text)]">
               <FileUp size={13} className="shrink-0" />
               <span className="min-w-0 flex-1 truncate">
                 {importFile.name}（{fmtSize(importFile.size)}）
@@ -257,7 +257,7 @@ export default function ReaderSourcesPage() {
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 truncate text-sm font-bold text-[var(--app-text)]">
                   {src.name}
-                  <span className="shrink-0 rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-brand-600">
+                  <span className="shrink-0 rounded-md bg-brand-500/10 px-1.5 py-0.5 text-2xs font-bold text-[var(--app-brand-text)]">
                     {READER_SOURCE_TYPES[src.type] ?? '文本'}
                   </span>
                   {src.group && <span className="truncate text-2xs font-normal text-[var(--app-muted)]">{src.group}</span>}
@@ -272,7 +272,7 @@ export default function ReaderSourcesPage() {
                   title={loggedInIds[src.id] ? '已登录，点击管理' : '登录'}
                   onClick={() => setLoginSource(src)}
                   className={`rounded-xl p-2 hover:bg-[var(--app-hover)] ${
-                    loggedInIds[src.id] ? 'text-emerald-500' : 'text-[var(--app-muted)] hover:text-brand-600'
+                    loggedInIds[src.id] ? 'text-emerald-500' : 'text-[var(--app-muted)] hover:text-[var(--app-brand-text)]'
                   }`}
                 >
                   <KeyRound size={16} />
@@ -285,7 +285,7 @@ export default function ReaderSourcesPage() {
                   setDebugId(debugId === src.id ? '' : src.id)
                   setDebugLogs(null)
                 }}
-                className="rounded-xl p-2 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-brand-600"
+                className="rounded-xl p-2 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-brand-text)]"
               >
                 <Bug size={16} />
               </button>

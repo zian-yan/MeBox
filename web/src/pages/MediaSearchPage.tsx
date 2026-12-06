@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Search } from 'lucide-react'
 
 import { mediaAPI, type MediaSearchPage as SearchPageData } from '../api/library'
 import { libraryAPI } from '../api/library'
 import { MediaCard } from '../components/MediaCard'
 import type { Library } from '../types'
 import { PageBackButton } from '../components/PageBackButton'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PosterSkeleton } from '../components/ui/Skeleton'
+import { MEDIA_GRID_CLASS } from '../utils/mediaDensity'
 import { normalizeListPosition } from '../hooks/useListPositionMemory'
 import { useAuthStore } from '../stores/auth'
 import { usePlayProfileStore } from '../stores/playProfile'
@@ -147,7 +151,7 @@ function MediaSearchResults({ cacheKey, query, page, onPageChange, filters, onFi
       <PageBackButton to="/" label="返回首页" compact />
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-2xl font-bold text-[var(--app-text)] sm:text-3xl">搜索结果</h1>
+          <h1 className="page-heading">搜索结果</h1>
           <p className="break-words text-sm text-[var(--app-muted)]" aria-live="polite">
             {query
               ? <>“{query}”{data && !loading ? ` · 共 ${total} 条结果` : ''}</>
@@ -155,36 +159,37 @@ function MediaSearchResults({ cacheKey, query, page, onPageChange, filters, onFi
           </p>
         </div>
         {query && (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-2 text-xs text-[var(--app-subtle)] hover:bg-[var(--app-hover)] disabled:opacity-50"
+            icon={<RefreshCw size={14} />}
+            className="shrink-0"
           >
-            <RefreshCw size={14} />
             刷新结果
-          </button>
+          </Button>
         )}
       </div>
 
       {query && (
-        <div className="grid gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="glass-2 grid gap-3 rounded-glass-xl p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-5">
           <label className="space-y-1 text-xs text-[var(--app-muted)]">媒体库
-            <select value={filters.libraryId} onChange={(event) => onFilterChange('libraryId', event.target.value)} className="block w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-2 text-sm text-[var(--app-text)]">
+            <select value={filters.libraryId} onChange={(event) => onFilterChange('libraryId', event.target.value)} className="glass-input">
               <option value="">所有媒体库</option>{libraries.map((library) => <option key={library.id} value={library.id}>{library.name}</option>)}
             </select>
           </label>
           <label className="space-y-1 text-xs text-[var(--app-muted)]">年份从
-            <input type="number" min={1870} max={2200} value={filters.yearMin} onChange={(event) => onFilterChange('yearMin', event.target.value)} placeholder="不限" className="block w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-2 text-sm text-[var(--app-text)]" />
+            <input type="number" min={1870} max={2200} value={filters.yearMin} onChange={(event) => onFilterChange('yearMin', event.target.value)} placeholder="不限" className="glass-input" />
           </label>
           <label className="space-y-1 text-xs text-[var(--app-muted)]">年份至
-            <input type="number" min={1870} max={2200} value={filters.yearMax} onChange={(event) => onFilterChange('yearMax', event.target.value)} placeholder="不限" className="block w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-2 text-sm text-[var(--app-text)]" />
+            <input type="number" min={1870} max={2200} value={filters.yearMax} onChange={(event) => onFilterChange('yearMax', event.target.value)} placeholder="不限" className="glass-input" />
           </label>
           <label className="space-y-1 text-xs text-[var(--app-muted)]">类型（逗号分隔）
-            <input value={filters.genres} onChange={(event) => onFilterChange('genres', event.target.value)} placeholder="动画,科幻" className="block w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-2 text-sm text-[var(--app-text)]" />
+            <input value={filters.genres} onChange={(event) => onFilterChange('genres', event.target.value)} placeholder="动画,科幻" className="glass-input" />
           </label>
           <label className="space-y-1 text-xs text-[var(--app-muted)]">排序
-            <select value={filters.sort} onChange={(event) => onFilterChange('sort', event.target.value)} className="block w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-2 text-sm text-[var(--app-text)]">
+            <select value={filters.sort} onChange={(event) => onFilterChange('sort', event.target.value)} className="glass-input">
               <option value="">相关度 / 最近添加</option><option value="title_asc">名称 A–Z</option><option value="year_desc">年份从新到旧</option><option value="rating_desc">评分从高到低</option>
             </select>
           </label>
@@ -192,29 +197,36 @@ function MediaSearchResults({ cacheKey, query, page, onPageChange, filters, onFi
       )}
 
       {loading && (
-        <div role="status" className="flex items-center justify-center gap-2 py-20 text-sm text-[var(--app-muted)]">
-          <LoaderCircle size={18} className="animate-spin text-brand-500" />
-          正在搜索…
+        <div role="status" className={MEDIA_GRID_CLASS} aria-busy="true">
+          {Array.from({ length: 18 }, (_, index) => (
+            <PosterSkeleton key={index} />
+          ))}
         </div>
       )}
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-red-400/30 bg-[var(--app-panel)] p-5 text-sm text-red-400">
-          {error}
-          <button type="button" onClick={refresh} className="ml-3 underline">重试</button>
-        </div>
+        <EmptyState
+          compact
+          title="搜索失败"
+          description={error}
+          action={
+            <Button variant="outline" size="sm" onClick={refresh}>
+              重试
+            </Button>
+          }
+        />
       )}
 
       {!loading && !error && query && items.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] px-6 py-16 text-center text-[var(--app-muted)]">
-          <Search size={28} />
-          <p className="break-all text-sm">未搜索到与 “{query}” 相关的媒体内容</p>
-          <p className="text-xs">试试其他名称或更简短的关键词</p>
-        </div>
+        <EmptyState
+          icon={<Search size={24} />}
+          title={`未搜索到与 “${query}” 相关的媒体内容`}
+          description="试试其他名称或更简短的关键词"
+        />
       )}
 
       {!loading && !error && query && items.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <div className={MEDIA_GRID_CLASS}>
           {items.map((item) => (
             <MediaCard key={item.id} media={item} showLibrary linkTo={favouriteMediaLink(item)} linkState={{ from }} />
           ))}
@@ -223,23 +235,25 @@ function MediaSearchResults({ cacheKey, query, page, onPageChange, filters, onFi
 
       {!loading && !error && query && (totalPages > 1 || page > 1) && (
         <nav aria-label="搜索结果分页" className="flex items-center justify-center gap-4 py-4 text-sm">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-2 hover:bg-[var(--app-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+            icon={<ChevronLeft size={16} />}
           >
-            <ChevronLeft size={16} />上一页
-          </button>
+            上一页
+          </Button>
           <span className="text-[var(--app-muted)]">第 {page} / {totalPages} 页</span>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-2 hover:bg-[var(--app-hover)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            下一页<ChevronRight size={16} />
-          </button>
+            下一页
+            <ChevronRight size={16} />
+          </Button>
         </nav>
       )}
     </div>

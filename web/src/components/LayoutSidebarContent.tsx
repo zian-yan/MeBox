@@ -31,7 +31,7 @@ export function LayoutSidebarContent({
   const adminItems = visibleSidebarItems({ isAdmin, can, items: LAYOUT_NAV_ITEMS })
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-[var(--app-border)] bg-[var(--app-glass-bg)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur-2xl">
+    <div className="glass-1 flex h-full min-h-0 flex-col overflow-hidden rounded-glass-xl">
       <LayoutSidebarHeader
         sidebarExpanded={sidebarExpanded}
         onToggleSidebar={onToggleSidebar}
@@ -81,10 +81,10 @@ function LayoutSidebarHeader({
           </span>
         )}
       </Link>
-      <SidebarIconButton className="hidden lg:block" onClick={onToggleSidebar}>
+      <SidebarIconButton className="hidden lg:block" onClick={onToggleSidebar} ariaLabel="折叠或展开侧栏">
         <Menu size={18} />
       </SidebarIconButton>
-      <SidebarIconButton className="block lg:hidden" onClick={onCloseMobileDrawer}>
+      <SidebarIconButton className="block lg:hidden" onClick={onCloseMobileDrawer} ariaLabel="关闭菜单">
         <X size={18} />
       </SidebarIconButton>
     </div>
@@ -141,16 +141,20 @@ function SidebarIconButton({
   children,
   className,
   onClick,
+  ariaLabel,
 }: {
   children: React.ReactNode
   className: string
   onClick: () => void
+  ariaLabel: string
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-label={ariaLabel}
       className={clsx(
-        'rounded-xl p-1.5 text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] transition-colors',
+        'flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-muted)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] active:scale-[0.94]',
         className,
       )}
     >

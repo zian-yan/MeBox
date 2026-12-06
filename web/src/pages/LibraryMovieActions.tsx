@@ -22,7 +22,7 @@ export function LibraryMovieActions({
   onNFO,
   onDelete,
 }: LibraryMovieActionsProps) {
-  const buttonClass = 'flex h-8 w-8 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-gray-700 shadow-sm backdrop-blur transition hover:bg-brand-50 hover:text-brand-600 disabled:opacity-50'
+  const buttonClass = 'flex h-8 w-8 items-center justify-center rounded-lg border border-white/70 bg-white/90 text-gray-700 shadow-sm backdrop-blur transition hover:bg-brand-50 hover:text-[var(--app-brand-text)] disabled:opacity-50'
 
   // 远程 Emby 条目为只读视图：刮削/探测/NFO/删除不适用。
   if (isRemoteEmbyID(media.id)) {

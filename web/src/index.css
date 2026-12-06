@@ -99,6 +99,11 @@ html, body, #root { height: 100%; }
   --app-brand-border: rgba(0, 113, 227, 0.24);
   --app-brand-emphasis: rgba(0, 113, 227, 0.16);
   --app-danger-soft: rgba(255, 59, 48, 0.1);
+  --app-danger-text: #d70015;
+  --app-success-soft: rgba(52, 199, 89, 0.12);
+  --app-success-text: #1f8a3d;
+  --app-warning-soft: rgba(255, 159, 10, 0.12);
+  --app-warning-text: #a86500;
   --app-text: #1d1d1f;
   --app-subtle: #424245;
   --app-muted: #6e6e73;
@@ -118,6 +123,50 @@ html, body, #root { height: 100%; }
   --app-poster-empty: linear-gradient(135deg, #f5f5f7, #e6e6eb);
   --app-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 38%, rgba(0, 0, 0, 0) 100%);
   --app-accent-glow: 0 10px 34px -10px rgba(0, 113, 227, 0.55);
+
+  /* ── 玻璃材质三层：1=外壳（顶栏/侧栏/底部导航/工具条） 2=内容面板 3=浮层 ──
+     底不透明度随层级递增，保证越靠前的层文字对比度越稳。 */
+  --app-glass-1: rgba(255, 255, 255, 0.62);
+  --app-glass-2: rgba(255, 255, 255, 0.74);
+  --app-glass-3: rgba(255, 255, 255, 0.86);
+  --app-glass-1-border: rgba(255, 255, 255, 0.72);
+  --app-glass-2-border: rgba(255, 255, 255, 0.78);
+  --app-glass-3-border: rgba(255, 255, 255, 0.86);
+  /* 浅色下白色描边在浅灰底上不可见，用一圈极淡暗色发丝线补足边界 */
+  --app-glass-1-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.07);
+  --app-glass-2-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --app-glass-3-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --app-glass-1-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+  --app-glass-2-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.75);
+  --app-glass-3-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --app-glass-1-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 40px -18px rgba(0, 0, 0, 0.24);
+  --app-glass-2-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 18px 56px -20px rgba(0, 0, 0, 0.28);
+  --app-glass-3-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 32px 80px -24px rgba(0, 0, 0, 0.4);
+  --app-glass-blur-1: 20px;
+  --app-glass-blur-2: 28px;
+  --app-glass-blur-3: 40px;
+
+  /* ── 文字安全：玻璃上与图片/视频上的文字色 ── */
+  --app-on-glass: #1d1d1f;
+  --app-on-glass-muted: #6e6e73;
+  --app-on-media: #ffffff;
+  --app-on-media-muted: rgba(255, 255, 255, 0.78);
+  --app-scrim-soft: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+
+  /* ── 圆角阶梯 ── */
+  --app-radius-xs: 8px;
+  --app-radius-sm: 12px;
+  --app-radius-md: 16px;
+  --app-radius-lg: 20px;
+  --app-radius-xl: 28px;
+  --app-radius-2xl: 36px;
+
+  /* ── 动效：统一缓动与三档时长 ── */
+  --app-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --app-ease-emphasis: cubic-bezier(0.32, 0.72, 0, 1);
+  --app-dur-fast: 150ms;
+  --app-dur-base: 250ms;
+  --app-dur-slow: 400ms;
 }
 
 :root[data-theme='dark'] {
@@ -142,6 +191,11 @@ html, body, #root { height: 100%; }
   --app-brand-border: rgba(10, 132, 255, 0.34);
   --app-brand-emphasis: rgba(10, 132, 255, 0.2);
   --app-danger-soft: rgba(255, 69, 58, 0.16);
+  --app-danger-text: #ff6961;
+  --app-success-soft: rgba(52, 199, 89, 0.16);
+  --app-success-text: #4cd97b;
+  --app-warning-soft: rgba(255, 159, 10, 0.16);
+  --app-warning-text: #ffb340;
   --app-text: #f5f5f7;
   --app-subtle: #d1d1d6;
   --app-muted: #98989d;
@@ -160,6 +214,29 @@ html, body, #root { height: 100%; }
   --app-poster-shell: #1c1c1e;
   --app-poster-empty: linear-gradient(135deg, #1c1c1e, #2c2c2e);
   --app-accent-glow: 0 14px 44px -12px rgba(255, 255, 255, 0.35);
+
+  /* ── 玻璃材质三层（深色）：底色更实，描边改为亮色发丝线 ── */
+  --app-glass-1: rgba(28, 28, 30, 0.62);
+  --app-glass-2: rgba(30, 30, 32, 0.76);
+  --app-glass-3: rgba(44, 44, 46, 0.88);
+  --app-glass-1-border: rgba(255, 255, 255, 0.1);
+  --app-glass-2-border: rgba(255, 255, 255, 0.12);
+  --app-glass-3-border: rgba(255, 255, 255, 0.16);
+  --app-glass-1-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.6);
+  --app-glass-2-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.6);
+  --app-glass-3-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.7);
+  --app-glass-1-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  --app-glass-2-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  --app-glass-3-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+  --app-glass-1-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 44px -16px rgba(0, 0, 0, 0.7);
+  --app-glass-2-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), 0 20px 60px -20px rgba(0, 0, 0, 0.75);
+  --app-glass-3-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), 0 36px 90px -26px rgba(0, 0, 0, 0.85);
+
+  --app-on-glass: #f5f5f7;
+  --app-on-glass-muted: #98989d;
+  --app-on-media: #ffffff;
+  --app-on-media-muted: rgba(255, 255, 255, 0.82);
+  --app-scrim-soft: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
 }
 
 body {
@@ -453,17 +530,151 @@ body {
   /* ── 分隔线 ── */
   .divider { @apply border-t border-[var(--app-border)]; }
 
-  /* ── 兼容旧类名 ── */
-  .surface-card { @apply card; }
-  .surface-card-elevated { @apply card-elevated; }
-  .field-input { @apply input-field; }
-  .field-label  { @apply input-label; }
-  .amber-btn { @apply btn-outline; }
-  .amber-btn--solid { @apply btn-primary; }
-  .amber-btn--ghost { @apply btn-ghost; }
+  /* ── 兼容旧类名 ──
+     已全库确认零引用并删除：.surface-card / .surface-card-elevated / .field-input /
+     .field-label / .amber-btn / .amber-btn--solid / .amber-btn--ghost / .warm-divider。
+     下面两个仍被 pages/APIConfigsPage.tsx 引用（该文件无任何 import，是不在路由中的
+     孤儿页面），保留别名以免它失去样式；真要删需先处理那个孤儿文件。 */
   .neon-button { @apply btn-outline; }
   .input-base { @apply input-field; }
-  .warm-divider { @apply divider; }
+
+  /* ═══════════════════════════════════════════════════════════════
+     玻璃材质三层（全站统一入口，页面不再手写 backdrop-filter）
+     1 = 外壳：顶栏 / 侧栏 / 底部导航 / 工具条（最通透）
+     2 = 内容面板：详情卡 / 设置分组 / 剧集列表容器（带顶部内高光）
+     3 = 浮层：弹窗 / 抽屉 / 下拉 / 筛选面板 / Toast（最实 + 大范围柔光阴影）
+     ═══════════════════════════════════════════════════════════════ */
+  .glass-1 {
+    background-color: var(--app-glass-1);
+    border: 1px solid var(--app-glass-1-border);
+    box-shadow: var(--app-glass-1-hairline), var(--app-glass-1-highlight), var(--app-glass-1-shadow);
+    backdrop-filter: blur(var(--app-glass-blur-1)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--app-glass-blur-1)) saturate(180%);
+  }
+  .glass-2 {
+    background-color: var(--app-glass-2);
+    border: 1px solid var(--app-glass-2-border);
+    box-shadow: var(--app-glass-2-hairline), var(--app-glass-2-highlight), var(--app-glass-2-shadow);
+    backdrop-filter: blur(var(--app-glass-blur-2)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--app-glass-blur-2)) saturate(180%);
+  }
+  .glass-3 {
+    background-color: var(--app-glass-3);
+    border: 1px solid var(--app-glass-3-border);
+    box-shadow: var(--app-glass-3-hairline), var(--app-glass-3-highlight), var(--app-glass-3-shadow);
+    backdrop-filter: blur(var(--app-glass-blur-3)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--app-glass-blur-3)) saturate(180%);
+  }
+
+  /* 重复内容卡片（海报 / 列表行 / 剧集行 / 头像）专用：
+     半透明填充 + 描边 + 分层阴影，**不开 backdrop-filter**。
+     backdrop-filter 需对背后内容做离屏模糊，成本随元素数量线性增长，
+     长列表里每张卡都开会明显拖慢滚动。 */
+  .glass-flat {
+    background-color: var(--app-glass-2);
+    border: 1px solid var(--app-glass-2-border);
+    box-shadow: var(--app-glass-2-hairline), var(--app-glass-2-highlight), var(--app-glass-1-shadow);
+  }
+
+  /* ── 玻璃工具条：桌面端平铺，移动端横向可滚 ── */
+  .glass-toolbar {
+    @apply flex items-center gap-2 rounded-full px-2 py-1.5;
+    background-color: var(--app-glass-1);
+    border: 1px solid var(--app-glass-1-border);
+    box-shadow: var(--app-glass-1-hairline), var(--app-glass-1-highlight), var(--app-glass-1-shadow);
+    backdrop-filter: blur(var(--app-glass-blur-1)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--app-glass-blur-1)) saturate(180%);
+  }
+
+  /* ── 玻璃标签页（替代 border-b-2 下划线式）── */
+  .glass-tabs {
+    @apply inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1;
+    background-color: var(--app-control-bg);
+    border: 1px solid var(--app-border);
+    scrollbar-width: none;
+  }
+  .glass-tabs::-webkit-scrollbar { display: none; }
+  .glass-tab {
+    @apply shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--app-muted)]
+      transition-all duration-200 ease-apple hover:text-[var(--app-text)] active:scale-[0.98];
+  }
+  .glass-tab[data-active='true'] {
+    @apply bg-[var(--app-panel)] text-[var(--app-text)] shadow-sm;
+  }
+
+  /* ── 骨架屏 ── */
+  .skeleton {
+    @apply rounded-[var(--app-radius-sm)] bg-[var(--app-control-bg)];
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
+  }
+
+  /* ── 玻璃输入（iOS 填充式，统一 focus 环）── */
+  .glass-input {
+    @apply w-full rounded-[var(--app-radius-sm)] border border-[var(--app-border)] bg-[var(--app-control-bg)]
+      px-3.5 py-2.5 text-sm text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none
+      transition-all duration-200 ease-apple
+      focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-4 focus:ring-brand-500/15
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* ── 玻璃开关（iOS 风格）── */
+  .glass-switch {
+    @apply relative inline-flex h-[30px] w-[51px] shrink-0 cursor-pointer items-center rounded-full
+      border border-[var(--app-border)] transition-colors duration-200 ease-apple
+      disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: var(--app-control-bg);
+  }
+  .glass-switch[data-state='checked'] {
+    background-color: #34c759;
+    border-color: transparent;
+  }
+  .glass-switch__thumb {
+    @apply pointer-events-none absolute left-[2px] top-1/2 h-[26px] w-[26px] -translate-y-1/2 rounded-full bg-white
+      shadow-md transition-transform duration-200 ease-apple;
+  }
+  .glass-switch[data-state='checked'] .glass-switch__thumb {
+    transform: translate(21px, -50%);
+  }
+
+  /* ── 弹窗 / 抽屉 / 浮层动画 ── */
+  .animate-modal-in { animation: modal-in var(--app-dur-base) var(--app-ease-standard) both; }
+  .animate-sheet-in { animation: sheet-in var(--app-dur-slow) var(--app-ease-emphasis) both; }
+  .animate-popover-in { animation: popover-in var(--app-dur-fast) var(--app-ease-standard) both; }
+
+  /* 弹窗面板：桌面端居中淡入缩放，移动端自底部上滑（同一元素，按断点切换动画） */
+  .modal-panel {
+    animation: modal-in var(--app-dur-base) var(--app-ease-standard) both;
+  }
+  @media (max-width: 639px) {
+    .modal-panel { animation: sheet-in var(--app-dur-slow) var(--app-ease-emphasis) both; }
+  }
+  /* 锚定浮层面板：桌面端弹出，移动端同样走底部抽屉 */
+  .popover-panel {
+    animation: popover-in var(--app-dur-fast) var(--app-ease-standard) both;
+  }
+  @media (max-width: 639px) {
+    .popover-panel { animation: sheet-in var(--app-dur-slow) var(--app-ease-emphasis) both; }
+  }
+
+  /* ── 图片/视频之上的文字遮罩（保证压字可读）── */
+  .media-scrim { background: var(--app-scrim-soft); }
+  .media-scrim-strong { background: var(--app-scrim); }
+
+  /* ── 全局 Toast（react-hot-toast）玻璃化 ──
+     react-hot-toast 默认样式是内联 style，这里必须用 !important 才能覆盖。 */
+  .glass-toast {
+    background: var(--app-glass-3) !important;
+    color: var(--app-text) !important;
+    border: 1px solid var(--app-glass-3-border) !important;
+    border-radius: var(--app-radius-lg) !important;
+    box-shadow: var(--app-glass-3-hairline), var(--app-glass-3-highlight), var(--app-glass-3-shadow) !important;
+    backdrop-filter: blur(var(--app-glass-blur-3)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--app-glass-blur-3)) saturate(180%);
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    padding: 10px 14px !important;
+    max-width: 380px !important;
+  }
 }
 
 .episode-artwork-toggle {
@@ -507,10 +718,12 @@ video::cue(*) {
     sans-serif !important;
   font-weight: 500 !important;
   line-height: 1.35 !important;
+  /* 四层文字阴影：亮场景（雪地、爆炸）下白字仍可读，不依赖背景框。 */
   text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.95),
-    0 0 8px rgba(0, 0, 0, 0.8),
-    0 0 16px rgba(0, 0, 0, 0.6) !important;
+    0 1px 2px rgba(0, 0, 0, 0.98),
+    0 1px 4px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.85),
+    0 0 20px rgba(0, 0, 0, 0.65) !important;
 }
 
 
@@ -556,4 +769,47 @@ video::cue(*) {
   .animate-hero-in,
   .animate-title-in,
   .animate-section-up { animation: none !important; }
+}
+
+/* ── 玻璃体系新增动画：弹窗淡入缩放 / 底部抽屉上滑 / 浮层弹出 / 骨架屏呼吸 ── */
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-in,
+  .animate-sheet-in,
+  .animate-popover-in,
+  .modal-panel,
+  .popover-panel,
+  .skeleton { animation: none !important; }
+}
+
+/* ── 不支持背景模糊的浏览器降级 ──
+   把三层材质提升到接近实底，保证没有模糊时文字对比度仍达标（正文 ≥ 4.5:1）。
+   Firefox 103+ / Chrome 76+ / Safari 9+（带 -webkit- 前缀）均支持，正常路径不受影响。 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --app-glass-1: rgba(255, 255, 255, 0.94);
+    --app-glass-2: rgba(255, 255, 255, 0.96);
+    --app-glass-3: rgba(255, 255, 255, 0.98);
+  }
+  :root[data-theme='dark'] {
+    --app-glass-1: rgba(28, 28, 30, 0.94);
+    --app-glass-2: rgba(30, 30, 32, 0.96);
+    --app-glass-3: rgba(44, 44, 46, 0.98);
+  }
 }

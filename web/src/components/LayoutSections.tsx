@@ -59,9 +59,15 @@ export function LayoutMobileSidebar({ children, isOpen, onClose }: LayoutMobileS
     <div className="fixed inset-0 z-50 flex lg:hidden">
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/30 backdrop-blur-md animate-overlay-in"
+        className="animate-overlay-in fixed inset-0 bg-black/40 backdrop-blur-md"
+        aria-hidden
       />
-      <div className="relative z-10 flex h-[calc(100%-1.5rem)] min-h-0 w-[272px] max-w-[85vw] flex-col my-3 ml-3 overflow-hidden rounded-[28px] shadow-elevated animate-drawer-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="导航菜单"
+        className="relative z-10 my-3 ml-3 flex h-[calc(100%-1.5rem)] min-h-0 w-[272px] max-w-[85vw] flex-col overflow-hidden rounded-glass-xl shadow-glass-3 animate-drawer-in"
+      >
         {children}
       </div>
     </div>

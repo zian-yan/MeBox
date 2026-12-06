@@ -34,8 +34,8 @@ export function TelegramNotifyPanel() {
   return (
     <div className="glass-panel space-y-3">
       <div>
-        <h3 className="font-display text-sm font-bold text-ink-100">通知通道自检</h3>
-        <p className="mt-0.5 text-xs text-sand-500">
+        <h3 className="font-display text-sm font-bold text-[var(--app-subtle)]">通知通道自检</h3>
+        <p className="mt-0.5 text-xs text-[var(--app-muted)]">
           保存上方设置后点击发送。测试消息会发到「管理员 Chat ID」，用于确认 Token
           与会话 ID 都正确。
         </p>

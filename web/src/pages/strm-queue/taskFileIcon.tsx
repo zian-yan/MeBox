@@ -15,5 +15,5 @@ export function getFileIcon(filename: string): ReactNode {
   if (['mkv', 'mp4', 'avi', 'mov', 'wmv', 'ts', 'flv', 'iso', 'm4v', 'strm'].includes(ext)) {
     return <Film size={15} className="text-emerald-500 shrink-0" />
   }
-  return <File size={15} className="text-gray-400 shrink-0" />
+  return <File size={15} className="text-[var(--app-muted)] shrink-0" />
 }

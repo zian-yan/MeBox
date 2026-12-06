@@ -6,6 +6,10 @@ import toast from 'react-hot-toast'
 import { playbackAPI } from '../api/playback'
 import { confirmAction } from '../components/confirmAction'
 import { PageHeader } from '../components/PageHeader'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
 import type { Playlist } from '../types'
 
 export function PlaylistsPage() {
@@ -46,48 +50,37 @@ export function PlaylistsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="播放列表"
-        description="整理你想稍后观看的影片，随时继续播放"
-      />
+      <PageHeader title="播放列表" description="整理你想稍后观看的影片，随时继续播放" />
 
-      <form
-        onSubmit={onCreate}
-        className="glass-panel flex flex-col gap-3 sm:flex-row sm:items-center"
-      >
+      <form onSubmit={onCreate} className="glass-2 flex flex-col gap-3 rounded-glass-xl p-4 sm:flex-row sm:items-center sm:p-5">
         <input
           required
-          className="input-base min-w-0 flex-1"
+          className="glass-input min-w-0 flex-1"
           placeholder="新播放列表名称"
           value={name}
           onChange={(e) => setName(e.target.value)}
           disabled={creating}
+          aria-label="新播放列表名称"
         />
-        <button type="submit" className="neon-button shrink-0" disabled={creating}>
-          <ListPlus size={16} />
+        <Button type="submit" variant="primary" className="shrink-0" loading={creating} icon={<ListPlus size={16} />}>
           {creating ? '创建中…' : '新建'}
-        </button>
+        </Button>
       </form>
 
       {loading && (
-        <div className="flex items-center gap-2 py-8 text-ink-50">
-          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary-400 border-t-transparent" />
-          加载中…
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="h-20 w-full rounded-glass-lg" />
+          ))}
         </div>
       )}
 
       {isEmpty && (
-        <div className="glass-panel flex flex-col items-center gap-4 p-10 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-400/10 text-brand-500">
-            <ListMusic size={28} />
-          </div>
-          <div className="space-y-1">
-            <p className="text-lg font-medium text-ink-100">还没有任何播放列表</p>
-            <p className="text-sm text-sand-500">
-              在上方输入名称创建列表，或在媒体详情页点击「加入播放列表」
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          icon={<ListMusic size={24} />}
+          title="还没有任何播放列表"
+          description="在上方输入名称创建列表，或在媒体详情页点击「加入播放列表」"
+        />
       )}
 
       {items.length > 0 && (
@@ -95,28 +88,25 @@ export function PlaylistsPage() {
           {items.map((p) => (
             <div
               key={p.id}
-              className="glass-panel group flex items-center gap-3 !p-4 transition hover:border-primary-400/30"
+              className="glass-flat group flex items-center gap-3 rounded-glass-lg p-4 transition-all duration-250 ease-apple hover:-translate-y-0.5 hover:shadow-card-hover"
             >
-              <Link
-                to={`/playlist/${p.id}`}
-                className="flex min-w-0 flex-1 items-center gap-3"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-400/10 text-brand-500 transition group-hover:bg-primary-400/20">
+              <Link to={`/playlist/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-glass-md bg-[var(--app-brand-soft)] text-[var(--app-brand-text)] transition-colors group-hover:bg-[var(--app-brand-emphasis)]">
                   <ListMusic size={20} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink-600 transition group-hover:text-brand-500">
+                  <p className="truncate font-medium text-[var(--app-text)] transition-colors group-hover:text-[var(--app-brand-text)]">
                     {p.name}
                   </p>
                   {p.is_public && (
-                    <span className="mt-0.5 inline-block rounded-md border border-primary-400/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-brand-500">
+                    <Badge tone="brand" className="mt-1">
                       公开
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <ChevronRight
                   size={18}
-                  className="shrink-0 text-sand-500 transition group-hover:text-brand-500"
+                  className="shrink-0 text-[var(--app-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--app-brand-text)]"
                 />
               </Link>
               <button
@@ -135,8 +125,9 @@ export function PlaylistsPage() {
                   toast.success('已删除')
                   await refresh()
                 }}
-                className="shrink-0 rounded-lg border border-red-400/40 p-2 text-red-400 transition hover:bg-red-400/10"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ff3b30]/30 text-[var(--app-danger-text)] transition-colors hover:bg-[var(--app-danger-soft)]"
                 title="删除播放列表"
+                aria-label={`删除播放列表 ${p.name}`}
               >
                 <Trash2 size={14} />
               </button>

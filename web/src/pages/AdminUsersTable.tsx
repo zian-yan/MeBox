@@ -47,7 +47,7 @@ export function AdminUsersTable({
   return (
     <div className="glass-panel table-scroll">
       <table className="min-w-[900px] w-full text-left text-sm">
-        <thead className="text-xs uppercase tracking-wider text-sand-500">
+        <thead className="text-xs uppercase tracking-wider text-[var(--app-muted)]">
           <tr>
             <th className="py-2 whitespace-nowrap">用户名</th>
             <th className="whitespace-nowrap">角色</th>
@@ -60,22 +60,22 @@ export function AdminUsersTable({
         </thead>
         <tbody>
           {users.map((u) => (
-            <tr key={u.id} id={`admin-user-${u.id}`} className="border-t border-gray-200">
-              <td className="py-2 text-ink-600">
+            <tr key={u.id} id={`admin-user-${u.id}`} className="border-t border-[var(--app-border)]">
+              <td className="py-2 text-[var(--app-text)]">
                 {editingID === u.id ? (
                   <input
-                    className="input-base h-9 max-w-48"
+                    className="glass-input h-9 max-w-48"
                     value={editingUsername}
                     onChange={(e) => onEditingUsernameChange(e.target.value)}
                   />
                 ) : (
                   <span className="inline-flex items-center gap-2">
                     {u.username}
-                    {u.is_default_admin && <ShieldCheck size={15} className="text-brand-500" />}
+                    {u.is_default_admin && <ShieldCheck size={15} className="text-[var(--app-brand-text)]" />}
                   </span>
                 )}
               </td>
-              <td className="text-ink-100 whitespace-nowrap">{u.role === 'admin' ? '管理员' : '观看用户'}</td>
+              <td className="text-[var(--app-subtle)] whitespace-nowrap">{u.role === 'admin' ? '管理员' : '观看用户'}</td>
               <td className="whitespace-nowrap">
                 {u.role === 'admin' ? (
                   <span className="inline-flex items-center rounded-full bg-sand-100 px-2.5 py-0.5 text-xs text-sand-600 font-medium">
@@ -100,27 +100,27 @@ export function AdminUsersTable({
               <td className={`whitespace-nowrap ${u.is_active ? 'text-green-500' : 'text-red-400'}`}>
                 {u.is_active ? '正常' : '已禁用'}
               </td>
-              <td className="text-ink-50 max-w-[22rem]">
+              <td className="text-[var(--app-muted)] max-w-[22rem]">
                 {u.role === 'admin' ? '全部管理权限' : '仅浏览/播放/外部播放器，无下载与文件操作'}
               </td>
-              <td className="text-ink-50 whitespace-nowrap">
+              <td className="text-[var(--app-muted)] whitespace-nowrap">
                 <span className="inline-flex flex-wrap items-center gap-2">
                   <span>{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '从未登录'}</span>
                   {u.realtime_online && <span className="rounded border border-green-400/40 px-1.5 py-0.5 text-[11px] text-green-500">在线</span>}
-                  {(u.realtime_device_count ?? 0) > 0 && <span className="text-xs text-ink-50">{u.realtime_device_count} 台</span>}
+                  {(u.realtime_device_count ?? 0) > 0 && <span className="text-xs text-[var(--app-muted)]">{u.realtime_device_count} 台</span>}
                 </span>
               </td>
               <td className="space-x-2 py-2 text-right">
                 {editingID === u.id ? (
                   <>
                     <button
-                      className="rounded-lg border border-primary-400/40 px-2 py-1 text-xs text-brand-500 hover:bg-primary-400/10"
+                      className="rounded-lg border border-primary-400/40 px-2 py-1 text-xs text-[var(--app-brand-text)] hover:bg-primary-400/10"
                       onClick={() => onSaveEdit(u.id)}
                     >
                       保存
                     </button>
                     <button
-                      className="rounded-lg border border-gray-300 px-2 py-1 text-xs text-ink-100 hover:bg-gray-100"
+                      className="rounded-lg border border-[var(--app-border)] px-2 py-1 text-xs text-[var(--app-subtle)] hover:bg-[var(--app-control-bg)]"
                       onClick={onCancelEdit}
                     >
                       <X size={12} />
@@ -128,7 +128,7 @@ export function AdminUsersTable({
                   </>
                 ) : (
                   <button
-                    className="rounded-lg border border-primary-400/40 px-2 py-1 text-xs text-brand-500 hover:bg-primary-400/10"
+                    className="rounded-lg border border-primary-400/40 px-2 py-1 text-xs text-[var(--app-brand-text)] hover:bg-primary-400/10"
                     title="重命名用户"
                     onClick={() => onStartEdit(u)}
                   >
@@ -136,7 +136,7 @@ export function AdminUsersTable({
                   </button>
                 )}
                 <button
-                  className="rounded-lg border border-brand-400/40 px-2 py-1 text-xs text-brand-600 hover:bg-brand-400/10"
+                  className="rounded-lg border border-brand-400/40 px-2 py-1 text-xs text-[var(--app-brand-text)] hover:bg-brand-400/10"
                   title="配置媒体库访问权限"
                   onClick={() => onConfigureLibraries(u)}
                 >

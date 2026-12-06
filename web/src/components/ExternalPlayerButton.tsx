@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Copy, ExternalLink, PlaySquare, X } from 'lucide-react'
+import { Copy, ExternalLink, PlaySquare } from 'lucide-react'
 
 import { playbackAPI, type ExternalPlayer } from '../api/playback'
+import { Button } from './ui/Button'
+import { Modal } from './ui/Modal'
 
 export function ExternalPlayerButton({
   mediaId,
@@ -54,7 +56,7 @@ export function ExternalPlayerButton({
         }}
         className={
           compact
-            ? 'inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[var(--app-border)] bg-[var(--app-control-bg)] px-2 py-1 text-xs font-medium text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] disabled:opacity-50'
+            ? 'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-2.5 py-1 text-xs font-medium text-[var(--app-subtle)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] active:scale-[0.97] disabled:opacity-50'
             : tone === 'onDark'
               ? 'btn-glass h-11 shrink-0 px-5'
               : 'btn-outline h-11 shrink-0 px-5'
@@ -63,22 +65,23 @@ export function ExternalPlayerButton({
         <PlaySquare size={compact ? 13 : 14} className="mr-1 inline" />
         {loading ? '生成中…' : label}
       </button>
-      {open && (
-        <ExternalPlayerModal
-          players={players}
-          streamURL={streamURL}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      <ExternalPlayerModal
+        open={open}
+        players={players}
+        streamURL={streamURL}
+        onClose={() => setOpen(false)}
+      />
     </>
   )
 }
 
 function ExternalPlayerModal({
+  open,
   players,
   streamURL,
   onClose,
 }: {
+  open: boolean
   players: ExternalPlayer[]
   streamURL: string
   onClose: () => void
@@ -89,42 +92,47 @@ function ExternalPlayerModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4 border-b border-gray-100 p-5">
-          <div>
-            <h3 className="font-display text-xl font-bold text-ink-600">外部播放器播放</h3>
-            <p className="mt-1 text-xs text-ink-50">链接已包含临时播放 Token，可复制到 VLC、Infuse、VidHub、SenPlayer 等客户端。</p>
-          </div>
-          <button onClick={onClose} className="rounded-xl p-2 text-ink-50 hover:bg-gray-100 hover:text-ink-600">
-            <X size={18} />
-          </button>
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title="外部播放器播放"
+      footer={
+        <div className="flex justify-end">
+          <Button variant="ghost" onClick={onClose}>
+            关闭
+          </Button>
         </div>
-        <div className="space-y-4 p-5">
-          <div className="rounded-2xl border border-gray-100 bg-gray-50 p-3">
-            <div className="mb-2 text-xs font-semibold text-sand-500">直链播放地址</div>
-            <div className="flex gap-2">
-              <input readOnly value={streamURL} className="input-base min-w-0 flex-1 font-mono text-xs" />
-              <button onClick={() => copy(streamURL)} className="btn-outline shrink-0 px-3">
-                <Copy size={14} />
-                复制
-              </button>
-            </div>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-xs leading-5 text-[var(--app-muted)]">
+          链接已包含临时播放 Token，可复制到 VLC、Infuse、VidHub、SenPlayer 等客户端。
+        </p>
+
+        <div className="glass-flat rounded-glass-lg p-3">
+          <div className="mb-2 text-xs font-semibold text-[var(--app-muted)]">直链播放地址</div>
+          <div className="flex gap-2">
+            <input readOnly value={streamURL} className="glass-input min-w-0 flex-1 font-mono text-xs" />
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => copy(streamURL)} icon={<Copy size={14} />}>
+              复制
+            </Button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {players.map((player) => (
-              <a
-                key={player.name}
-                href={player.url}
-                className="flex items-center justify-between rounded-2xl border border-gray-100 bg-white px-4 py-3 text-sm font-semibold text-ink-600 shadow-sm hover:border-brand-300 hover:bg-brand-50"
-              >
-                <span>{player.name}</span>
-                <ExternalLink size={15} className="text-brand-500" />
-              </a>
-            ))}
-          </div>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          {players.map((player) => (
+            <a
+              key={player.name}
+              href={player.url}
+              className="glass-flat flex items-center justify-between rounded-glass-lg px-4 py-3 text-sm font-semibold text-[var(--app-text)] transition-all duration-200 ease-apple hover:-translate-y-0.5 hover:shadow-card-hover"
+            >
+              <span>{player.name}</span>
+              <ExternalLink size={15} className="text-[var(--app-brand-text)]" />
+            </a>
+          ))}
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

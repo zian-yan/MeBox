@@ -18,9 +18,14 @@ const options: Array<{
   { mode: 'system', label: '跟随系统', icon: Monitor },
 ]
 
+/** 三态主题切换（白天 / 夜晚 / 跟随系统）。逻辑不变，仅外观玻璃化。 */
 export function LayoutThemeToggle({ mode, onChange }: LayoutThemeToggleProps) {
   return (
-    <div className="flex items-center rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] p-1 shadow-sm">
+    <div
+      role="radiogroup"
+      aria-label="主题模式"
+      className="flex items-center rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] p-1 shadow-sm"
+    >
       {options.map((option) => {
         const Icon = option.icon
         const active = mode === option.mode
@@ -28,11 +33,12 @@ export function LayoutThemeToggle({ mode, onChange }: LayoutThemeToggleProps) {
           <button
             key={option.mode}
             type="button"
+            role="radio"
+            aria-checked={active}
             title={option.label}
             aria-label={option.label}
-            aria-pressed={active}
             className={clsx(
-              'inline-flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200',
+              'inline-flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ease-apple active:scale-[0.94]',
               active
                 ? 'bg-[var(--app-command-bg)] text-[var(--app-command-text)] shadow-sm'
                 : 'text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]',

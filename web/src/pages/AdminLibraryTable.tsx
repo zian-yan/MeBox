@@ -71,7 +71,7 @@ export function AdminLibraryTable({ libs, ...actions }: LibraryTableProps) {
     <>
       <div className="glass-panel overflow-x-auto !p-3">
         <table className="w-full min-w-[960px] text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-sand-500">
+          <thead className="text-xs uppercase tracking-wider text-[var(--app-muted)]">
             <tr>
               <th className="w-8 text-center" title="拖动排序">
                 <GripVertical size={13} className="mx-auto text-gray-300" />
@@ -154,7 +154,7 @@ function LibraryTableRow({ library, dragging, dragOver, onDragStart, onDragOver,
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
       onDrop={onDrop}
-      className={`border-t border-gray-200 transition-colors ${
+      className={`border-t border-[var(--app-border)] transition-colors ${
         dragging ? 'bg-primary-400/10 opacity-60' : dragOver ? 'bg-primary-400/5' : ''
       }`}
     >
@@ -163,13 +163,13 @@ function LibraryTableRow({ library, dragging, dragOver, onDragStart, onDragOver,
           type="button"
           draggable
           onDragStart={onDragStart}
-          className="inline-flex cursor-grab items-center justify-center rounded p-1 text-gray-400 transition hover:bg-gray-100 hover:text-brand-500 active:cursor-grabbing"
+          className="inline-flex cursor-grab items-center justify-center rounded p-1 text-[var(--app-muted)] transition hover:bg-[var(--app-control-bg)] hover:text-[var(--app-brand-text)] active:cursor-grabbing"
           title="拖动以调整媒体库显示顺序"
         >
           <GripVertical size={16} />
         </button>
       </td>
-      <td className="py-2 pr-3 font-medium text-ink-600">
+      <td className="py-2 pr-3 font-medium text-[var(--app-text)]">
         <div className="flex items-center gap-2">
           {library.cover_url && (
             <img
@@ -187,11 +187,11 @@ function LibraryTableRow({ library, dragging, dragOver, onDragStart, onDragOver,
           <span>{library.name}</span>
         </div>
       </td>
-      <td className="py-1.5 text-ink-100">
+      <td className="py-1.5 text-[var(--app-subtle)]">
         <LibraryRootsCell library={library} {...actions} />
       </td>
-      <td className="px-3 text-ink-100">{library.type}</td>
-      <td className="py-2 text-ink-100">
+      <td className="px-3 text-[var(--app-subtle)]">{library.type}</td>
+      <td className="py-2 text-[var(--app-subtle)]">
         <CarouselToggle library={library} onToggleCarousel={actions.onToggleCarousel} />
       </td>
       <td className="py-2 text-right">
@@ -209,8 +209,8 @@ function CarouselToggle({ library, onToggleCarousel }: { library: Library; onTog
       onClick={() => onToggleCarousel(library)}
       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
         on
-          ? 'border-brand-500/50 bg-brand-500/10 text-brand-500'
-          : 'border-gray-300 bg-white text-ink-50 hover:border-gray-400'
+          ? 'border-brand-500/50 bg-brand-500/10 text-[var(--app-brand-text)]'
+          : 'border-[var(--app-border)] bg-white text-[var(--app-muted)] hover:border-gray-400'
       }`}
       title={on ? '已开启首页海报轮播（点击关闭）' : '未开启首页海报轮播（点击开启）'}
     >
@@ -239,7 +239,7 @@ type RootEditorProps = Omit<LibraryTableRowProps, 'library'> & {
 function ExistingRootEditor({ library, root, ...actions }: RootEditorProps) {
   const draft = actions.editableRootDraft(library.id, root)
   return (
-    <div className="grid items-center gap-1.5 rounded-lg border border-gray-200/80 bg-gray-50/60 p-1.5 xl:grid-cols-[minmax(92px,0.65fr)_minmax(240px,2fr)_auto_auto]">
+    <div className="grid items-center gap-1.5 rounded-lg border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 p-1.5 xl:grid-cols-[minmax(92px,0.65fr)_minmax(240px,2fr)_auto_auto]">
       {root.id ? <EditableRootFields library={library} root={root} draft={draft} {...actions} /> : <ReadonlyRootFields root={root} />}
       <RootStatus enabled={draft.enabled ?? root.enabled} />
       <RootActionButtons library={library} root={root} draft={draft} {...actions} />
@@ -250,8 +250,8 @@ function ExistingRootEditor({ library, root, ...actions }: RootEditorProps) {
 function ReadonlyRootFields({ root }: { root: LibraryRoot }) {
   return (
     <>
-      <span className="truncate rounded-md bg-white/80 px-2.5 py-1.5 text-xs text-ink-600">{displayLibraryRootName(root.name, root.path)}</span>
-      <span className="min-w-0 truncate rounded-md bg-white/80 px-2.5 py-1.5 text-xs text-ink-100" title={displayLibraryRootPath(root.path)}>
+      <span className="truncate rounded-md bg-[var(--app-panel)] px-2.5 py-1.5 text-xs text-[var(--app-text)]">{displayLibraryRootName(root.name, root.path)}</span>
+      <span className="min-w-0 truncate rounded-md bg-[var(--app-panel)] px-2.5 py-1.5 text-xs text-[var(--app-subtle)]" title={displayLibraryRootPath(root.path)}>
         {displayLibraryRootPath(root.path)}
       </span>
     </>
@@ -262,14 +262,14 @@ function EditableRootFields({ library, root, draft, onEditableRootChange, onBrow
   return (
     <>
       <input
-        className="h-9 w-full rounded-lg border border-gray-200 bg-white/80 px-3 text-xs text-gray-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100/60"
+        className="h-9 w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-panel)] px-3 text-xs text-[var(--app-text)] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100/60"
         placeholder="路径名称"
         value={draft.name ?? ''}
         onChange={(e) => onEditableRootChange(library.id, root, { name: e.target.value })}
       />
       <div className="flex items-center gap-1">
         <input
-          className="h-9 flex-1 min-w-0 rounded-lg border border-gray-200 bg-white/80 px-3 text-xs text-gray-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100/60"
+          className="h-9 flex-1 min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-panel)] px-3 text-xs text-[var(--app-text)] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100/60"
           placeholder="真实路径"
           value={draft.path}
           onChange={(e) => onEditableRootChange(library.id, root, { path: e.target.value })}
@@ -277,7 +277,7 @@ function EditableRootFields({ library, root, draft, onEditableRootChange, onBrow
         <button
           type="button"
           onClick={() => onBrowseRoot(root)}
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-ink-100 transition hover:bg-gray-50"
+          className="inline-flex h-9 items-center gap-1 rounded-lg border border-[var(--app-border)] bg-white px-2.5 text-xs font-semibold text-[var(--app-subtle)] transition hover:bg-[var(--app-panel-soft)]"
           title="点选浏览本地目录"
         >
           <Folder size={13} className="text-brand-400" />
@@ -292,7 +292,7 @@ function RootStatus({ enabled }: { enabled: boolean }) {
   return (
     <span
       className={`whitespace-nowrap rounded-md border px-2 py-1 text-xs ${
-        enabled ? 'border-emerald-300/60 text-emerald-600' : 'border-gray-300 text-ink-50'
+        enabled ? 'border-emerald-300/60 text-emerald-600' : 'border-[var(--app-border)] text-[var(--app-muted)]'
       }`}
     >
       {enabled ? '启用' : '禁用'}
@@ -422,8 +422,8 @@ function ActionMenu({ label, children }: { label: string; children: ReactNode })
         onClick={toggleMenu}
         className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition ${
           isOpen
-            ? 'border-brand-500 bg-brand-500/10 text-brand-500'
-            : 'border-gray-200 bg-white text-ink-50 hover:border-primary-400/50 hover:text-brand-500'
+            ? 'border-brand-500 bg-brand-500/10 text-[var(--app-brand-text)]'
+            : 'border-[var(--app-border)] bg-white text-[var(--app-muted)] hover:border-primary-400/50 hover:text-[var(--app-brand-text)]'
         }`}
         title={label}
       >
@@ -442,7 +442,7 @@ function ActionMenu({ label, children }: { label: string; children: ReactNode })
               right: `${coords.right}px`,
               zIndex: 99999,
             }}
-            className="min-w-32 rounded-xl border border-gray-200/90 bg-white p-1.5 shadow-2xl backdrop-blur"
+            className="min-w-32 rounded-xl border border-[var(--app-border)]/90 bg-white p-1.5 shadow-2xl backdrop-blur"
             onClick={() => setIsOpen(false)}
           >
             {children}
@@ -472,7 +472,7 @@ function MenuButton({
       className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
         danger
           ? 'text-red-500 hover:bg-red-50'
-          : 'text-ink-100 hover:bg-gray-100 hover:text-brand-500'
+          : 'text-[var(--app-subtle)] hover:bg-[var(--app-control-bg)] hover:text-[var(--app-brand-text)]'
       }`}
       title={label}
       onClick={(e) => {

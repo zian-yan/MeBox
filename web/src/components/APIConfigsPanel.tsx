@@ -24,10 +24,10 @@ export function APIConfigsPanel() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <KeyRound className="h-5 w-5 text-brand-500" />
+        <KeyRound className="h-5 w-5 text-[var(--app-brand-text)]" />
         <div>
-          <p className="font-display text-lg font-semibold text-ink-600">外部 API 配置</p>
-          <p className="text-xs text-ink-50">
+          <p className="font-display text-lg font-semibold text-[var(--app-text)]">外部 API 配置</p>
+          <p className="text-xs text-[var(--app-muted)]">
             TMDb / Bangumi / TheTVDB / Fanart / OpenAI / Douban / Adult 密钥与源管理
             · AES-GCM 加密存储
           </p>
@@ -35,13 +35,13 @@ export function APIConfigsPanel() {
       </div>
 
       {loading && (
-        <p className="py-6 text-center text-sm text-sand-500">加载中…</p>
+        <p className="py-6 text-center text-sm text-[var(--app-muted)]">加载中…</p>
       )}
 
       {!loading && (
         <div className="glass-panel table-scroll">
           <table className="min-w-[640px] w-full text-left text-sm">
-            <thead className="border-b border-gray-200 text-xs uppercase tracking-wider text-sand-500">
+            <thead className="border-b border-[var(--app-border)] text-xs uppercase tracking-wider text-[var(--app-muted)]">
               <tr>
                 <th className="px-4 py-3">服务</th>
                 <th className="px-4 py-3">密钥</th>
@@ -64,22 +64,22 @@ export function APIConfigsPanel() {
                 ) : (
                   <tr
                     key={item.id}
-                    className="border-t border-gray-200 transition hover:bg-gray-50"
+                    className="border-t border-[var(--app-border)] transition hover:bg-[var(--app-panel-soft)]"
                   >
                     <td className="px-4 py-3">
-                      <p className="font-medium text-ink-600">{item.provider}</p>
+                      <p className="font-medium text-[var(--app-text)]">{item.provider}</p>
                       {item.description && (
-                        <p className="text-xs text-sand-500">{item.description}</p>
+                        <p className="text-xs text-[var(--app-muted)]">{item.description}</p>
                       )}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs">
                       {apiConfigConfigured(item) ? (
-                        <span className="text-brand-500">{item.masked_key}</span>
+                        <span className="text-[var(--app-brand-text)]">{item.masked_key}</span>
                       ) : (
-                        <span className="text-gray-500">未配置</span>
+                        <span className="text-[var(--app-muted)]">未配置</span>
                       )}
                       {item.provider === 'adult' && apiConfigSourceCount(item) > 0 ? (
-                        <span className="text-brand-500">{apiConfigSourceCount(item)} 个源</span>
+                        <span className="text-[var(--app-brand-text)]">{apiConfigSourceCount(item)} 个源</span>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
@@ -88,7 +88,7 @@ export function APIConfigsPanel() {
                           已配置
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sand-300/40 px-2 py-0.5 text-xs text-sand-500">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--app-control-bg)] px-2 py-0.5 text-xs text-[var(--app-muted)]">
                           未配置
                         </span>
                       )}
@@ -97,7 +97,7 @@ export function APIConfigsPanel() {
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => setEditing(item.provider)}
-                          className="rounded-lg p-1.5 text-ink-50 transition hover:bg-gray-50 hover:text-white"
+                          className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-[var(--app-panel-soft)] hover:text-white"
                           title="编辑"
                         >
                           <Pencil size={14} />
@@ -108,7 +108,7 @@ export function APIConfigsPanel() {
                               `已配置 ${item.has_key ? '✓' : '✗'} 密钥 (在线测试请用对应功能页面)`,
                             )
                           }}
-                          className="rounded-lg p-1.5 text-ink-50 transition hover:bg-gray-50 hover:text-ink-200"
+                          className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-[var(--app-panel-soft)] hover:text-ink-200"
                           title="查看状态"
                         >
                           <Eye size={14} />
@@ -121,7 +121,7 @@ export function APIConfigsPanel() {
                               toast.success('已清除')
                               refresh()
                             }}
-                            className="rounded-lg p-1.5 text-ink-50 transition hover:bg-red-400/10 hover:text-red-400"
+                            className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-red-400/10 hover:text-red-400"
                             title="清除密钥"
                           >
                             <Trash2 size={14} />
@@ -177,14 +177,14 @@ function EditingRow({
   }
 
   return (
-    <tr className="border-t border-gray-200 bg-primary-400/5">
+    <tr className="border-t border-[var(--app-border)] bg-primary-400/5">
       <td colSpan={4} className="px-4 py-3">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-          <span className="text-sm font-medium text-ink-600">{item.provider}</span>
-          <label className="flex-1 text-xs text-ink-50">
+          <span className="text-sm font-medium text-[var(--app-text)]">{item.provider}</span>
+          <label className="flex-1 text-xs text-[var(--app-muted)]">
             {isAdult ? 'Cookie 凭据 (可选)' : 'API Key'}
             <input
-              className="input-base mt-1"
+              className="glass-input mt-1"
               type="password"
               placeholder={
                 isAdult
@@ -199,27 +199,27 @@ function EditingRow({
               onChange={(e) => setAPIKey(e.target.value)}
             />
           </label>
-          <label className="flex-1 text-xs text-ink-50">
+          <label className="flex-1 text-xs text-[var(--app-muted)]">
             {isAdult ? '主源 URL' : 'Base URL'}
             <input
-              className="input-base mt-1"
+              className="glass-input mt-1"
               placeholder={isAdult ? 'https://javdb.com' : 'https://api.themoviedb.org/3'}
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
             />
           </label>
           {isAdult && (
-            <label className="min-w-64 flex-1 text-xs text-ink-50">
+            <label className="min-w-64 flex-1 text-xs text-[var(--app-muted)]">
               备用源 URL
               <textarea
-                className="input-base mt-1 min-h-20 resize-y"
+                className="glass-input mt-1 min-h-20 resize-y"
                 placeholder={'https://javbus.sbs\nhttps://www.javbus.com'}
                 value={extra}
                 onChange={(e) => setExtra(e.target.value)}
               />
             </label>
           )}
-          <label className="flex items-center gap-2 text-xs text-ink-50">
+          <label className="flex items-center gap-2 text-xs text-[var(--app-muted)]">
             <input
               type="checkbox"
               checked={enabled}
@@ -227,13 +227,13 @@ function EditingRow({
             />
             启用
           </label>
-          <button type="submit" disabled={saving} className="neon-button !px-3 !py-1.5 !text-xs">
+          <button type="submit" disabled={saving} className="btn-primary !px-3 !py-1.5 !text-xs">
             <Save size={12} /> 保存
           </button>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-sand-400/30 px-2 py-1.5 text-xs text-ink-50 hover:text-white"
+            className="rounded-lg border border-sand-400/30 px-2 py-1.5 text-xs text-[var(--app-muted)] hover:text-white"
           >
             <X size={12} />
           </button>

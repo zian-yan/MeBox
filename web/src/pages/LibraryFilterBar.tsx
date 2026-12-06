@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, Dices, Filter, Loader2, X } from 'lucide-react'
+import { Dices, Loader2, X } from 'lucide-react'
 
 import type { LibraryFacets } from '../api/library'
+import { Button } from '../components/ui/Button'
+import { Switch } from '../components/ui/Switch'
 import {
   hasActiveFilters,
   normalizeYearRange,
@@ -17,12 +19,16 @@ type LibraryFilterBarProps = {
   /** 「随便看看」：接收面板当前有效草稿（已与 URL 保持同步后）作为筛选条件。 */
   onRandom: (filters: LibraryFilterParams) => void
   randomBusy: boolean
+  /** 面板由父级的 Popover 承载：关闭时回调（应用/重置/随机后自动收起）。 */
+  onClose?: () => void
 }
 
 // LibraryFilterBar 提供库内筛选与「随便看看」。
 //
 // 交互约定：面板内的改动先落到本地 draft，点「应用」才写回 URL 并重新查询。
 // 类型多选是高频操作，逐个触发请求会让大库反复重扫，因此不做即时生效。
+//
+// Emby 版式：筛选不再是常驻面板，而是由工具条「筛选」按钮触发的浮层内容。
 export function LibraryFilterBar({
   facets,
   loadingFacets,
@@ -31,8 +37,8 @@ export function LibraryFilterBar({
   onReset,
   onRandom,
   randomBusy,
+  onClose,
 }: LibraryFilterBarProps) {
-  const [open, setOpen] = useState(() => hasActiveFilters(filters))
   const [draft, setDraft] = useState<LibraryFilterParams>(filters)
   const [yearMin, setYearMin] = useState(filters.year_min ? String(filters.year_min) : '')
   const [yearMax, setYearMax] = useState(filters.year_max ? String(filters.year_max) : '')
@@ -47,13 +53,18 @@ export function LibraryFilterBar({
   }, [filters])
 
   const active = hasActiveFilters(filters)
+  // facets 缺失或结构不符（例如接口报错返回了别的载荷）时按「没有类型」处理，
+  // 不让面板因为一次异常响应整页崩掉。
+  const genreList = Array.isArray(facets?.genres) ? facets.genres : []
+  const draftGenres = Array.isArray(draft.genres) ? draft.genres : []
 
   const toggleGenre = (name: string) => {
     setDraft((prev) => {
-      const exists = prev.genres.includes(name)
+      const current = Array.isArray(prev.genres) ? prev.genres : []
+      const exists = current.includes(name)
       return {
         ...prev,
-        genres: exists ? prev.genres.filter((item) => item !== name) : [...prev.genres, name],
+        genres: exists ? current.filter((item) => item !== name) : [...current, name],
       }
     })
   }
@@ -66,7 +77,7 @@ export function LibraryFilterBar({
     )
     const rating = ratingMin ? Number(ratingMin) : undefined
     return {
-      genres: draft.genres,
+      genres: draftGenres,
       ...range,
       rating_min: Number.isFinite(rating) && (rating ?? 0) > 0 ? rating : undefined,
       unwatched: draft.unwatched,
@@ -75,6 +86,7 @@ export function LibraryFilterBar({
 
   const apply = () => {
     onApply(collectDraft())
+    onClose?.()
   }
 
   /** 随便看看：若草稿与已应用的筛选不同，先把草稿写入 URL，再用草稿发起随机。
@@ -87,6 +99,7 @@ export function LibraryFilterBar({
       onApply(effective)
     }
     onRandom(effective)
+    onClose?.()
   }
 
   const reset = () => {
@@ -95,143 +108,118 @@ export function LibraryFilterBar({
     setYearMax('')
     setRatingMin('')
     onReset()
+    onClose?.()
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--app-text)]"
-        >
-          <Filter size={15} className="text-brand-500" />
-          筛选
-          {active && (
-            <span className="rounded-md bg-brand-500/15 px-1.5 py-0.5 text-[10px] font-bold text-brand-500">
-              已启用
-            </span>
-          )}
-          <ChevronDown
-            size={14}
-            className={`text-[var(--app-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
-          />
-        </button>
-
+    <div className="w-full min-w-[280px] space-y-4 sm:w-80">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-[var(--app-text)]">筛选</span>
         <div className="flex items-center gap-2">
           {active && (
-            <button
-              type="button"
-              onClick={reset}
-              className="inline-flex items-center gap-1 rounded-xl border border-[var(--app-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--app-muted)] transition-colors hover:text-[var(--app-text)]"
-            >
-              <X size={12} />
+            <Button variant="ghost" size="sm" onClick={reset} icon={<X size={12} />}>
               清除筛选
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleRandom}
-            disabled={randomBusy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--app-brand-border)] bg-[var(--app-brand-soft)] px-3 py-1.5 text-xs font-bold text-[var(--app-brand-text)] transition-opacity disabled:opacity-50"
+            loading={randomBusy}
+            icon={randomBusy ? undefined : <Dices size={13} />}
             title="按当前筛选条件随机播放一条"
           >
-            {randomBusy ? <Loader2 size={13} className="animate-spin" /> : <Dices size={13} />}
             随便看看
-          </button>
+          </Button>
         </div>
       </div>
 
-      {open && (
-        <div className="space-y-4 border-t border-[var(--app-border)] px-3 py-3">
-          <div className="space-y-2">
-            <div className="text-xs font-semibold text-[var(--app-muted)]">类型</div>
-            {loadingFacets ? (
-              <div className="flex items-center gap-2 py-2 text-xs text-[var(--app-muted)]">
-                <Loader2 size={14} className="animate-spin" />
-                正在加载类型…
-              </div>
-            ) : !facets || facets.genres.length === 0 ? (
-              <div className="py-2 text-xs text-[var(--app-muted)]">
-                这个媒体库还没有刮削出类型信息
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {facets.genres.map((genre) => {
-                  const selected = draft.genres.includes(genre.name)
-                  return (
-                    <button
-                      key={genre.name}
-                      type="button"
-                      onClick={() => toggleGenre(genre.name)}
-                      className={
-                        'rounded-lg border px-2 py-1 text-xs transition-colors ' +
-                        (selected
-                          ? 'border-brand-500 bg-brand-500 text-white'
-                          : 'border-[var(--app-border)] text-[var(--app-subtle)] hover:bg-[var(--app-hover)]')
-                      }
-                    >
-                      {genre.name}
-                      <span className="ml-1 opacity-70">{genre.count}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
+      <div className="space-y-2">
+        <div className="text-xs font-semibold text-[var(--app-muted)]">类型</div>
+        {loadingFacets ? (
+          <div className="flex items-center gap-2 py-2 text-xs text-[var(--app-muted)]">
+            <Loader2 size={14} className="animate-spin" />
+            正在加载类型…
           </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-semibold text-[var(--app-muted)]">
-              年份
-              <div className="mt-1 flex items-center gap-1.5">
-                <input
-                  type="number"
-                  className="input-base w-20"
-                  placeholder={facets?.year_min ? String(facets.year_min) : '不限'}
-                  value={yearMin}
-                  onChange={(e) => setYearMin(e.target.value)}
-                />
-                <span className="text-[var(--app-muted)]">–</span>
-                <input
-                  type="number"
-                  className="input-base w-20"
-                  placeholder={facets?.year_max ? String(facets.year_max) : '不限'}
-                  value={yearMax}
-                  onChange={(e) => setYearMax(e.target.value)}
-                />
-              </div>
-            </label>
-
-            <label className="text-xs font-semibold text-[var(--app-muted)]">
-              最低评分
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                max="10"
-                className="input-base mt-1 w-20"
-                placeholder="不限"
-                value={ratingMin}
-                onChange={(e) => setRatingMin(e.target.value)}
-              />
-            </label>
-
-            <label className="flex items-center gap-2 pb-2 text-xs font-semibold text-[var(--app-muted)]">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-brand-500"
-                checked={Boolean(draft.unwatched)}
-                onChange={(e) => setDraft((prev) => ({ ...prev, unwatched: e.target.checked }))}
-              />
-              只看未看完
-            </label>
-
-            <button type="button" onClick={apply} className="neon-button mb-0.5">
-              应用筛选
-            </button>
+        ) : genreList.length === 0 ? (
+          <div className="py-2 text-xs text-[var(--app-muted)]">这个媒体库还没有刮削出类型信息</div>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {genreList.map((genre) => {
+              const selected = draftGenres.includes(genre.name)
+              return (
+                <button
+                  key={genre.name}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => toggleGenre(genre.name)}
+                  className={
+                    'rounded-full border px-2.5 py-1 text-xs transition-all duration-200 ease-apple active:scale-[0.97] ' +
+                    (selected
+                      ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-on-accent)]'
+                      : 'border-[var(--app-border)] text-[var(--app-subtle)] hover:bg-[var(--app-hover)]')
+                  }
+                >
+                  {genre.name}
+                  <span className="ml-1 opacity-70">{genre.count}</span>
+                </button>
+              )
+            })}
           </div>
-        </div>
-      )}
-    </section>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-semibold text-[var(--app-muted)]">
+          年份
+          <div className="mt-1 flex items-center gap-1.5">
+            <input
+              type="number"
+              className="glass-input w-20 !py-2"
+              placeholder={facets?.year_min ? String(facets.year_min) : '不限'}
+              value={yearMin}
+              onChange={(e) => setYearMin(e.target.value)}
+            />
+            <span className="text-[var(--app-muted)]">–</span>
+            <input
+              type="number"
+              className="glass-input w-20 !py-2"
+              placeholder={facets?.year_max ? String(facets.year_max) : '不限'}
+              value={yearMax}
+              onChange={(e) => setYearMax(e.target.value)}
+            />
+          </div>
+        </label>
+
+        <label className="text-xs font-semibold text-[var(--app-muted)]">
+          最低评分
+          <input
+            type="number"
+            step="0.5"
+            min="0"
+            max="10"
+            className="glass-input mt-1 w-20 !py-2"
+            placeholder="不限"
+            value={ratingMin}
+            onChange={(e) => setRatingMin(e.target.value)}
+          />
+        </label>
+
+        <label className="flex items-center gap-2 pb-2 text-xs font-semibold text-[var(--app-muted)]">
+          <Switch
+            checked={Boolean(draft.unwatched)}
+            onChange={(checked) => setDraft((prev) => ({ ...prev, unwatched: checked }))}
+            ariaLabel="只看未看完"
+          />
+          只看未看完
+        </label>
+      </div>
+
+      <div className="flex justify-end border-t border-[var(--app-border)] pt-3">
+        <Button variant="primary" size="sm" onClick={apply}>
+          应用筛选
+        </Button>
+      </div>
+    </div>
   )
 }

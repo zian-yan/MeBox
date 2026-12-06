@@ -1,5 +1,6 @@
 import { BookOpen, Clapperboard } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import clsx from 'clsx'
 
 import { useReaderSettingsStore } from '../stores/readerSettings'
 
@@ -25,11 +26,12 @@ export function LayoutReaderModeToggle() {
       onClick={toggle}
       title={label}
       aria-label={label}
-      className={`shrink-0 rounded-xl border p-2.5 transition-colors ${
+      className={clsx(
+        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-200 ease-apple active:scale-[0.94]',
         reading
-          ? 'border-brand-500/60 bg-brand-500/10 text-brand-600 hover:bg-brand-500/20'
-          : 'border-[var(--app-border)] text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'
-      }`}
+          ? 'border-[var(--app-brand-border)] bg-[var(--app-brand-soft)] text-[var(--app-brand-text)]'
+          : 'border-[var(--app-border)] bg-[var(--app-control-bg)] text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]',
+      )}
     >
       {reading ? <BookOpen size={18} /> : <Clapperboard size={18} />}
     </button>

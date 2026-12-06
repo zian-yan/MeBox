@@ -3,6 +3,8 @@ import { GalleryHorizontalEnd, Layers } from 'lucide-react'
 
 import { libraryAPI } from '../api/library'
 import { MediaCard } from '../components/MediaCard'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PosterSkeleton } from '../components/ui/Skeleton'
 import { groupSeries } from '../utils/groupSeries'
 import type { Media } from '../types'
 
@@ -57,30 +59,33 @@ export function PosterWallPage() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
-        <GalleryHorizontalEnd className="h-6 w-6 text-brand-500" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-glass-md bg-[var(--app-brand-soft)] text-[var(--app-brand-text)]">
+          <GalleryHorizontalEnd size={22} />
+        </span>
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink-600">海报墙</h1>
-          <p className="text-sm text-ink-50">
-            按剧集聚合 · 共 {cards.length} 个条目
-          </p>
+          <h1 className="page-heading">海报墙</h1>
+          <p className="page-subtitle">按剧集聚合 · 共 {cards.length} 个条目</p>
         </div>
       </header>
 
-      {loading && <p className="text-sand-500">加载中…</p>}
-      {!loading && error && (
-        <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
+      {loading && (
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10" aria-busy="true">
+          {Array.from({ length: 30 }, (_, index) => (
+            <PosterSkeleton key={index} />
+          ))}
+        </div>
       )}
+      {!loading && error && <EmptyState compact title="海报墙加载失败" description={error} />}
       {!loading && !error && cards.length === 0 && (
-        <p className="text-ink-50">暂无媒体。请先添加媒体库并扫描。</p>
+        <EmptyState compact title="暂无媒体" description="请先添加媒体库并扫描。" />
       )}
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
         {cards.map((s) => (
           <div key={s.rep.id} className="relative">
             <MediaCard media={s.rep} />
             {s.count > 1 && (
-              <span className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-xl bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-ink-600 backdrop-blur-sm">
+              // 角标数量随卡片数线性增长：用不透明深色胶囊，不开 backdrop-filter。
+              <span className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">
                 <Layers size={10} />
                 {s.count}
               </span>

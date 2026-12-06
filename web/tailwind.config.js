@@ -118,6 +118,17 @@ export default {
           800: '#000000',
           900: '#000000',
         },
+        // ── 玻璃材质三层（映射 index.css 的 CSS 变量，随主题自动切换）──
+        glass: {
+          1: 'var(--app-glass-1)',
+          2: 'var(--app-glass-2)',
+          3: 'var(--app-glass-3)',
+        },
+        // ── 玻璃上 / 图片视频上的文字色 ──
+        'on-glass': 'var(--app-on-glass)',
+        'on-glass-muted': 'var(--app-on-glass-muted)',
+        'on-media': 'var(--app-on-media)',
+        'on-media-muted': 'var(--app-on-media-muted)',
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '0.875rem' }],
@@ -125,6 +136,14 @@ export default {
       borderRadius: {
         '4xl': '2rem',
         '5xl': '2.5rem',
+        // 玻璃圆角阶梯。刻意用 glass- 前缀，避免覆盖 Tailwind 自带的
+        // rounded-sm/md/lg/xl/2xl（现有 60+ 页面在用）。
+        'glass-xs': 'var(--app-radius-xs)',
+        'glass-sm': 'var(--app-radius-sm)',
+        'glass-md': 'var(--app-radius-md)',
+        'glass-lg': 'var(--app-radius-lg)',
+        'glass-xl': 'var(--app-radius-xl)',
+        'glass-2xl': 'var(--app-radius-2xl)',
       },
       spacing: {
         '18': '4.5rem',
@@ -133,10 +152,13 @@ export default {
       transitionTimingFunction: {
         // Apple 常用的「平滑收尾」曲线，动效收得更柔
         apple: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'apple-emphasis': 'cubic-bezier(0.32, 0.72, 0, 1)',
       },
       transitionDuration: {
         '400': '400ms',
         '600': '600ms',
+        '150': '150ms',
+        '250': '250ms',
       },
       boxShadow: {
         // 极浅的分层阴影，靠圆角与描边建立层级（Abyss / Apple TV 思路）
@@ -146,9 +168,20 @@ export default {
         'sidebar': '1px 0 0 rgba(0,0,0,0.06)',
         'glass': '0 8px 40px -12px rgba(0,0,0,0.32)',
         'hero': '0 40px 120px -40px rgba(0,0,0,0.65)',
+        // 玻璃三层阴影（随主题变量切换）
+        'glass-1': 'var(--app-glass-1-shadow)',
+        'glass-2': 'var(--app-glass-2-shadow)',
+        'glass-3': 'var(--app-glass-3-shadow)',
       },
       backdropBlur: {
         '2.5xl': '40px',
+        // 玻璃三层模糊强度
+        1: 'var(--app-glass-blur-1)',
+        2: 'var(--app-glass-blur-2)',
+        3: 'var(--app-glass-blur-3)',
+      },
+      backdropSaturate: {
+        glass: '180%',
       },
     },
   },

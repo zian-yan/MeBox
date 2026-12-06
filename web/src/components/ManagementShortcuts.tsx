@@ -87,7 +87,7 @@ function ShortcutCard({ item }: { item: ShortcutItem }) {
         </div>
         <ArrowRight
           size={16}
-          className="mt-0.5 shrink-0 text-[var(--app-brand-text)] transition group-hover:translate-x-0.5 group-hover:text-brand-500"
+          className="mt-0.5 shrink-0 text-[var(--app-brand-text)] transition group-hover:translate-x-0.5 group-hover:text-[var(--app-brand-text)]"
         />
       </div>
     </Link>

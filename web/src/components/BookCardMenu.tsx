@@ -158,7 +158,7 @@ export function BookCardMenu({
           onClick={(event) => event.stopPropagation()}
         >
           <button type="button" role="menuitem" className={`${itemBase} ${itemNormal}`} onClick={() => run(onPickGroup)}>
-            <FolderInput size={14} className="shrink-0 text-brand-500" /> 移到分组
+            <FolderInput size={14} className="shrink-0 text-[var(--app-brand-text)]" /> 移到分组
           </button>
           <button
             type="button"

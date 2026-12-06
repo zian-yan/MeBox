@@ -99,7 +99,8 @@ export function ReaderAudioPanel({ theme, onToggleMenu }: ReaderAudioPanelProps)
     engine.setCredits(open, close)
   }
 
-  const sheetStyle = { backgroundColor: theme.bg, color: theme.text, borderColor: theme.text + '22' }
+  // 抽屉底色沿用阅读主题并加 90% 透明度：玻璃模糊可见、主题色调保持。
+  const sheetStyle = { backgroundColor: theme.bg + 'E6', color: theme.text, borderColor: theme.text + '22' }
 
   const chipClass = (active: boolean) =>
     `rounded-lg border px-2.5 py-1 text-2xs font-bold transition ${active ? '' : 'opacity-70'}`
@@ -361,7 +362,7 @@ export function ReaderAudioPanel({ theme, onToggleMenu }: ReaderAudioPanelProps)
             onClick={closeSheet}
           />
           <div
-            className={`absolute inset-x-0 z-40 max-h-[65%] overflow-hidden rounded-t-2xl border-t ${ACTION_BAR_BOTTOM}`}
+            className={`absolute inset-x-0 z-40 max-h-[65%] overflow-hidden rounded-t-glass-xl border-t shadow-[0_-24px_64px_-24px_rgba(0,0,0,0.6)] backdrop-blur-3 backdrop-saturate-glass ${ACTION_BAR_BOTTOM}`}
             style={sheetStyle}
             onClick={(e) => e.stopPropagation()}
           >

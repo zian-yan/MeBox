@@ -34,11 +34,16 @@ export function MediaSortDropdown({
         setIsOpen(false)
       }
     }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleKeyDown)
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
 
@@ -69,45 +74,53 @@ export function MediaSortDropdown({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sand-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink-600 shadow-sm transition-all hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] px-3 text-xs font-semibold text-[var(--app-text)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] active:scale-[0.97]"
         title="更改排序方式"
       >
-        <ArrowUpDown size={14} className="text-sand-500" />
-        <span>排序: {currentOption.label}</span>
+        <ArrowUpDown size={14} className="text-[var(--app-muted)]" />
+        <span className="whitespace-nowrap">排序: {currentOption.label}</span>
         {value === 'random' ? (
-          <Shuffle size={12} className="text-brand-600" />
+          <Shuffle size={12} className="text-[var(--app-brand-text)]" />
         ) : order === 'asc' ? (
-          <ArrowUp size={13} className="text-brand-600 font-bold" />
+          <ArrowUp size={13} className="text-[var(--app-brand-text)]" />
         ) : (
-          <ArrowDown size={13} className="text-brand-600 font-bold" />
+          <ArrowDown size={13} className="text-[var(--app-brand-text)]" />
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 z-50 mt-1.5 w-52 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-sand-200/80 bg-white/95 p-1.5 shadow-xl backdrop-blur-md transition-all animate-in fade-in-0 zoom-in-95 sm:left-auto sm:right-0 sm:origin-top-right">
-          <div className="px-2.5 py-1.5 text-[11px] font-bold text-sand-500 border-b border-sand-100">
+        <div
+          role="listbox"
+          aria-label="排序方式"
+          className="glass-3 animate-popover-in absolute left-0 z-50 mt-2 w-52 max-w-[calc(100vw-2rem)] origin-top-left rounded-glass-lg p-1.5 sm:left-auto sm:right-0 sm:origin-top-right"
+        >
+          <div className="border-b border-[var(--app-border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--app-muted)]">
             排序方式
           </div>
-          <div className="max-h-80 overflow-y-auto py-1 space-y-0.5">
+          <div className="max-h-80 space-y-0.5 overflow-y-auto py-1">
             {SORT_OPTIONS.map((option) => {
               const isSelected = value === option.id
               return (
                 <button
                   key={option.id}
                   type="button"
+                  role="option"
+                  aria-selected={isSelected}
                   onClick={() => handleSelect(option)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-glass-sm px-3 py-2 text-xs font-medium transition-colors ${
                     isSelected
-                      ? 'bg-brand-50 text-brand-700 font-semibold'
-                      : 'text-ink-600 hover:bg-sand-50 hover:text-brand-600'
+                      ? 'bg-[var(--app-brand-soft)] font-semibold text-[var(--app-brand-text)]'
+                      : 'text-[var(--app-subtle)] hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    {isSelected && <Check size={13} className="text-brand-600" />}
+                    {isSelected && <Check size={13} />}
                     <span className={isSelected ? '' : 'pl-5'}>{option.label}</span>
                   </div>
                   {isSelected && (
-                    <div className="flex items-center text-brand-600">
+                    <div className="flex items-center">
                       {option.id === 'random' ? (
                         <Shuffle size={13} />
                       ) : order === 'asc' ? (

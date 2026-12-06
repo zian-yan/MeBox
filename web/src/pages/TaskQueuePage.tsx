@@ -77,8 +77,8 @@ export function TaskQueuePage() {
       <BackgroundTasksPanel />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink-600">任务队列</h1>
-          <p className="mt-0.5 text-sm text-ink-50">刮削 / 下载 / 上传三类任务统一管理，按类型切换查看</p>
+          <h1 className="font-display text-3xl font-bold text-[var(--app-text)]">任务队列</h1>
+          <p className="mt-0.5 text-sm text-[var(--app-muted)]">刮削 / 下载 / 上传三类任务统一管理，按类型切换查看</p>
         </div>
         <button onClick={loadOverview} className="btn-outline" title="刷新概览计数">
           <ListChecks size={14} />
@@ -105,7 +105,7 @@ export function TaskQueuePage() {
               onClick={() => switchType(tab.type)}
               className={clsx(
                 'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition',
-                active ? 'bg-brand-500 text-white shadow-sm' : 'text-ink-100 hover:bg-brand-50 hover:text-brand-600',
+                active ? 'bg-brand-500 text-white shadow-sm' : 'text-[var(--app-subtle)] hover:bg-brand-50 hover:text-[var(--app-brand-text)]',
               )}
             >
               <Icon size={14} />
@@ -123,22 +123,22 @@ export function TaskQueuePage() {
       {type === 'all' && (
         <div className="space-y-10">
           <section>
-            <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold text-ink-600">
-              <Sparkles size={18} className="text-brand-500" />
+            <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold text-[var(--app-text)]">
+              <Sparkles size={18} className="text-[var(--app-brand-text)]" />
               刮削队列
             </h2>
             <ScraperQueuePage embedded />
           </section>
           <section>
-            <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold text-ink-600">
-              <Download size={18} className="text-brand-500" />
+            <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold text-[var(--app-text)]">
+              <Download size={18} className="text-[var(--app-brand-text)]" />
               下载队列
             </h2>
             <StrmQueuePanel kind="download" embedded />
           </section>
           <section>
-            <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold text-ink-600">
-              <Upload size={18} className="text-brand-500" />
+            <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold text-[var(--app-text)]">
+              <Upload size={18} className="text-[var(--app-brand-text)]" />
               上传队列
             </h2>
             <StrmQueuePanel kind="upload" embedded />

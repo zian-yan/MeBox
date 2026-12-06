@@ -1,4 +1,5 @@
 import { Heart } from 'lucide-react'
+import clsx from 'clsx'
 
 type MediaFavouriteButtonProps = {
   favourite: boolean
@@ -16,21 +17,26 @@ export function MediaFavouriteButton({
   className = '',
 }: MediaFavouriteButtonProps) {
   if (variant === 'compact') {
+    // 卡片右上角的小圆钮：数量随卡片数线性增长，用不透明底而非 backdrop-blur。
     return (
       <button
         type="button"
         title={favourite ? '取消收藏' : '加入收藏'}
+        aria-label={favourite ? '取消收藏' : '加入收藏'}
+        aria-pressed={favourite}
         disabled={disabled}
         onClick={(event) => {
           event.preventDefault()
           event.stopPropagation()
           onToggle()
         }}
-        className={
-          'flex h-8 w-8 items-center justify-center rounded-lg border border-white/70 bg-white/90 shadow-sm backdrop-blur transition hover:bg-red-50 disabled:opacity-50 ' +
-          (favourite ? 'text-red-500' : 'text-gray-700 hover:text-red-500') +
-          (className ? ` ${className}` : '')
-        }
+        className={clsx(
+          'flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ease-apple active:scale-[0.92] disabled:opacity-50',
+          favourite
+            ? 'border-[#ff3b30]/40 bg-[#ff3b30] text-white'
+            : 'border-white/20 bg-black/60 text-white hover:bg-black/75',
+          className,
+        )}
       >
         <Heart size={13} fill={favourite ? 'currentColor' : 'none'} />
       </button>
@@ -41,14 +47,15 @@ export function MediaFavouriteButton({
     <button
       type="button"
       disabled={disabled}
+      aria-pressed={favourite}
       onClick={onToggle}
-      className={
-        'btn-outline gap-2 ' +
-        (favourite
-          ? '!border-red-200 !bg-red-50 !text-red-600 hover:!bg-red-100/50'
-          : 'hover:border-red-200 hover:text-red-600 hover:bg-red-50/50') +
-        (className ? ` ${className}` : '')
-      }
+      className={clsx(
+        'btn-outline gap-2',
+        favourite
+          ? '!border-[#ff3b30]/30 !bg-[var(--app-danger-soft)] !text-[var(--app-danger-text)]'
+          : 'hover:!border-[#ff3b30]/30 hover:!text-[var(--app-danger-text)]',
+        className,
+      )}
     >
       <Heart size={14} fill={favourite ? 'currentColor' : 'none'} />
       <span>{favourite ? '取消收藏' : '加入收藏'}</span>

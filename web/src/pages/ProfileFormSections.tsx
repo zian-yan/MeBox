@@ -20,7 +20,7 @@ export function ProfileIdentityFields({
       <Field label="名称">
         <input
           required
-          className="input-base"
+          className="glass-input"
           maxLength={50}
           placeholder="如:儿童模式、影院模式"
           value={form.name}
@@ -37,7 +37,7 @@ export function ProfileIdentityFields({
 
       <Field label="内容分级限制">
         <select
-          className="input-base"
+          className="glass-input"
           value={form.content_rating_limit ?? ''}
           onChange={(event) => update({ content_rating_limit: event.target.value })}
         >
@@ -67,7 +67,7 @@ export function ProfileIdentityFields({
         <Field label="PIN 码 (4-8 位)">
           <input
             type="password"
-            className="input-base"
+            className="glass-input"
             maxLength={8}
             placeholder={editing ? '留空保持不变' : '设置 PIN'}
             value={form.pin ?? ''}
@@ -91,7 +91,7 @@ export function ProfilePreferenceFields({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="首选字幕">
           <select
-            className="input-base"
+            className="glass-input"
             value={form.preferred_subtitle_lang ?? ''}
             onChange={(event) => update({ preferred_subtitle_lang: event.target.value })}
           >
@@ -104,7 +104,7 @@ export function ProfilePreferenceFields({
         </Field>
         <Field label="首选音轨">
           <select
-            className="input-base"
+            className="glass-input"
             value={form.preferred_audio_lang ?? ''}
             onChange={(event) => update({ preferred_audio_lang: event.target.value })}
           >
@@ -150,8 +150,8 @@ export function ProfileLibraryAccessField({
             className={
               'rounded-full border px-3 py-1 text-xs ' +
               (form.allowed_library_ids.includes(library.id)
-                ? 'border-primary-400/60 bg-primary-400/10 text-brand-500'
-                : 'border-gray-200 text-ink-50 hover:text-white')
+                ? 'border-primary-400/60 bg-primary-400/10 text-[var(--app-brand-text)]'
+                : 'border-[var(--app-border)] text-[var(--app-muted)] hover:text-white')
             }
           >
             {library.name}
@@ -159,7 +159,7 @@ export function ProfileLibraryAccessField({
           </button>
         ))}
         {libraries.length === 0 && (
-          <span className="text-xs text-sand-500">暂无媒体库</span>
+          <span className="text-xs text-[var(--app-muted)]">暂无媒体库</span>
         )}
       </div>
     </Field>
@@ -178,11 +178,11 @@ export function ProfileFormActions({
       <button
         type="button"
         onClick={onClose}
-        className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-ink-100 hover:bg-gray-50"
+        className="rounded-lg border border-[var(--app-border)] px-4 py-2 text-sm text-[var(--app-subtle)] hover:bg-[var(--app-panel-soft)]"
       >
         取消
       </button>
-      <button type="submit" disabled={saving} className="neon-button">
+      <button type="submit" disabled={saving} className="btn-primary">
         {saving && <Loader2 size={16} className="animate-spin" />}
         保存
       </button>
@@ -193,7 +193,7 @@ export function ProfileFormActions({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm text-ink-100">{label}</span>
+      <span className="mb-1 block text-sm text-[var(--app-subtle)]">{label}</span>
       {children}
     </label>
   )
@@ -211,10 +211,10 @@ function Toggle({
   onChange: (value: boolean) => void
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-panel-soft)] px-3 py-2">
       <div>
-        <div className="text-sm text-ink-600">{label}</div>
-        {hint && <div className="text-xs text-ink-50">{hint}</div>}
+        <div className="text-sm text-[var(--app-text)]">{label}</div>
+        {hint && <div className="text-xs text-[var(--app-muted)]">{hint}</div>}
       </div>
       <input
         type="checkbox"

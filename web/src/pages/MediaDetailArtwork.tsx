@@ -30,10 +30,10 @@ export function MediaDetailBackdrop({ media }: MediaDetailArtworkProps) {
         <div className="theme-hero-bg h-full w-full" />
       )}
 
-      {/* 左→右压暗：标题、按钮落在左侧时始终可读 */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/20" />
+      {/* 左→右压暗：标题、按钮落在左侧时始终可读（对比度按 4.5:1 校准） */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/92 via-black/60 to-black/25" />
       {/* 顶部轻压暗，避免亮剧照与返回按钮/顶栏撞色 */}
-      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/55 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent" />
       {/* 底部渐隐到面板底色 */}
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--app-panel)] to-transparent" />
     </div>
@@ -43,7 +43,7 @@ export function MediaDetailBackdrop({ media }: MediaDetailArtworkProps) {
 export function MediaDetailPoster({ media }: MediaDetailArtworkProps) {
   return (
     <div className="mx-auto w-36 shrink-0 sm:mx-0 sm:w-44 md:w-52">
-      <div className="group relative aspect-[2/3] w-full overflow-hidden rounded-[18px] border border-white/15 bg-[var(--app-poster-shell)] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.85)] transition-transform duration-400 ease-apple hover:scale-[1.02]">
+      <div className="group relative aspect-[2/3] w-full overflow-hidden rounded-glass-md border border-white/15 bg-[var(--app-poster-shell)] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.85)] transition-transform duration-400 ease-apple hover:scale-[1.02]">
         {media.poster_url ? (
           <img
             src={imageURL(media.poster_url, media.updated_at, ARTWORK.posterDetail)}

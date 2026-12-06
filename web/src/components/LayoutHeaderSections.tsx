@@ -65,14 +65,14 @@ export function LayoutHeader({
     : resolveHeaderBack(pathname)
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--app-border)] bg-[var(--app-header-bg)] px-3 backdrop-blur-2xl backdrop-saturate-150 sm:h-16 sm:gap-4 sm:px-5 md:px-8">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--app-glass-1-border)] bg-[var(--app-glass-1)] px-3 backdrop-blur-1 backdrop-saturate-glass sm:h-16 sm:gap-4 sm:px-5 md:px-8">
       {/* Left: back / menu / brand */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         {headerBack ? (
           <button
             type="button"
             onClick={() => navigate(headerBack.to)}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-[var(--app-subtle)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] lg:hidden"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--app-subtle)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] active:scale-[0.97] lg:hidden"
             title={headerBack.label}
           >
             <ArrowLeft size={16} />
@@ -80,8 +80,10 @@ export function LayoutHeader({
           </button>
         ) : null}
         <button
+          type="button"
           onClick={onOpenMobileDrawer}
-          className="rounded-full p-2.5 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] lg:hidden"
+          aria-label="打开菜单"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--app-muted)] transition-all duration-200 ease-apple hover:bg-[var(--app-hover)] hover:text-[var(--app-text)] active:scale-[0.94] lg:hidden"
           title="打开菜单"
         >
           <Menu size={18} />
@@ -186,7 +188,7 @@ function LayoutHeaderBookSearch() {
       <div className="relative flex items-center">
         <Search
           size={15}
-          className="absolute left-3 text-[var(--app-muted)] pointer-events-none transition-colors group-focus-within:text-brand-500 sm:left-3.5 sm:text-[16px]"
+          className="absolute left-3 text-[var(--app-muted)] pointer-events-none transition-colors group-focus-within:text-[var(--app-brand-text)] sm:left-3.5 sm:text-[16px]"
         />
         <input
           ref={inputRef}
@@ -206,10 +208,10 @@ function LayoutHeaderBookSearch() {
             }
           }}
           placeholder="搜索书籍…"
-          className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-9 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] text-[13px] text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none transition-all duration-200 focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-2 focus:ring-brand-500/15"
+          className="h-10 w-full rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] pl-9 pr-9 text-[13px] text-[var(--app-text)] outline-none transition-all duration-200 ease-apple placeholder:text-[var(--app-muted)] focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-4 focus:ring-brand-500/15 sm:pl-10"
         />
         {loading ? (
-          <LoaderCircle size={15} className="absolute right-3.5 text-brand-500 animate-spin" />
+          <LoaderCircle size={15} className="absolute right-3.5 text-[var(--app-brand-text)] animate-spin" />
         ) : query ? (
           <button
             type="button"
@@ -227,10 +229,10 @@ function LayoutHeaderBookSearch() {
       </div>
 
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-2 shadow-2xl z-50 backdrop-blur-xl">
+        <div className="glass-3 animate-popover-in absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-glass-lg p-2">
           {books === null || loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--app-muted)]">
-              <LoaderCircle size={14} className="text-brand-500 animate-spin" />
+              <LoaderCircle size={14} className="text-[var(--app-brand-text)] animate-spin" />
               正在加载书架…
             </div>
           ) : matched.length === 0 ? (
@@ -259,7 +261,7 @@ function LayoutHeaderBookSearch() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-xs font-bold text-[var(--app-text)] group-hover:text-brand-500">
+                      <p className="truncate text-xs font-bold text-[var(--app-text)] group-hover:text-[var(--app-brand-text)]">
                         {book.name}
                       </p>
                       {book.is_local && (
@@ -287,7 +289,7 @@ function LayoutHeaderBookSearch() {
             }}
             onClick={searchSources}
             disabled={!query.trim()}
-            className="mt-1 flex w-full items-center gap-2 rounded-xl border border-dashed border-[var(--app-border)] px-3 py-2 text-left text-xs font-bold text-brand-600 transition-colors hover:bg-[var(--app-hover)] disabled:opacity-50"
+            className="mt-1 flex w-full items-center gap-2 rounded-xl border border-dashed border-[var(--app-border)] px-3 py-2 text-left text-xs font-bold text-[var(--app-brand-text)] transition-colors hover:bg-[var(--app-hover)] disabled:opacity-50"
           >
             <Search size={13} />
             {query.trim() ? `在书源中搜索「${query.trim()}」` : '输入关键词后可在书源中搜索'}
@@ -487,7 +489,7 @@ function LayoutHeaderSearch() {
           type="button"
           onClick={openSearchPage}
           aria-label="搜索媒体"
-          className="absolute left-3 rounded text-[var(--app-muted)] transition-colors hover:text-brand-500 sm:left-3.5"
+          className="absolute left-3 rounded text-[var(--app-muted)] transition-colors hover:text-[var(--app-brand-text)] sm:left-3.5"
         >
           <Search size={15} />
         </button>
@@ -512,10 +514,10 @@ function LayoutHeaderSearch() {
           onKeyDown={handleKeyDown}
           placeholder="搜索媒体…"
           aria-label="搜索媒体关键词"
-          className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-9 rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] text-[13px] text-[var(--app-text)] placeholder:text-[var(--app-muted)] outline-none transition-all duration-200 focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-2 focus:ring-brand-500/15"
+          className="h-10 w-full rounded-full border border-[var(--app-border)] bg-[var(--app-control-bg)] pl-9 pr-9 text-[13px] text-[var(--app-text)] outline-none transition-all duration-200 ease-apple placeholder:text-[var(--app-muted)] focus:border-[var(--app-accent)] focus:bg-[var(--app-panel)] focus:ring-4 focus:ring-brand-500/15 sm:pl-10"
         />
         {loading ? (
-          <LoaderCircle size={15} className="absolute right-3.5 text-brand-500 animate-spin" />
+          <LoaderCircle size={15} className="absolute right-3.5 text-[var(--app-brand-text)] animate-spin" />
         ) : query ? (
           <button
             type="button"
@@ -549,11 +551,11 @@ function LayoutHeaderSearch() {
                 void loadMore()
               }
             }}
-            className="absolute top-full left-0 right-0 mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--app-border)] bg-[var(--app-panel)] p-2 shadow-2xl z-50 backdrop-blur-xl"
+            className="glass-3 animate-popover-in absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-glass-lg p-2"
           >
             {results.length === 0 && loading ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--app-muted)]">
-                <LoaderCircle size={14} className="text-brand-500 animate-spin" />
+                <LoaderCircle size={14} className="text-[var(--app-brand-text)] animate-spin" />
                 正在搜索…
               </div>
             ) : results.length === 0 ? (
@@ -587,7 +589,7 @@ function LayoutHeaderSearch() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="truncate text-xs font-bold text-[var(--app-text)] group-hover:text-brand-500">
+                        <p className="truncate text-xs font-bold text-[var(--app-text)] group-hover:text-[var(--app-brand-text)]">
                           {item.title}
                         </p>
                         {(item.display_library_name || item.library_name) && (
@@ -615,7 +617,7 @@ function LayoutHeaderSearch() {
                 ))}
                 {loadingMore && (
                   <div className="flex items-center justify-center gap-2 py-3 text-[10px] text-[var(--app-muted)]">
-                    <LoaderCircle size={12} className="text-brand-500 animate-spin" />
+                    <LoaderCircle size={12} className="text-[var(--app-brand-text)] animate-spin" />
                     正在加载更多…
                   </div>
                 )}
@@ -629,7 +631,7 @@ function LayoutHeaderSearch() {
             <Link
               to={mediaSearchLink(query)}
               onClick={() => dismissSearch(false)}
-              className="sticky -bottom-2 flex items-center justify-center gap-2 border-t border-[var(--app-border)] bg-[var(--app-panel)] px-3 py-3 text-xs font-bold text-brand-500 hover:bg-[var(--app-hover)]"
+              className="sticky -bottom-2 flex items-center justify-center gap-2 border-t border-[var(--app-border)] bg-[var(--app-glass-3)] px-3 py-3 text-xs font-bold text-[var(--app-brand-text)] transition-colors hover:bg-[var(--app-hover)]"
             >
               <Search size={14} />
               查看全部搜索结果

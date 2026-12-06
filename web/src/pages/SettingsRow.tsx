@@ -1,4 +1,5 @@
 import type { Library } from '../types'
+import { Switch } from '../components/ui/Switch'
 
 export interface SettingDef {
   key: string
@@ -26,17 +27,19 @@ export function SettingRow({ def, value, onChange, libraries = [] }: SettingsRow
       : selectedLibraryIDs.filter((item) => item !== id)
     onChange(JSON.stringify(next))
   }
+  const fieldId = `setting-${def.key}`
   return (
-    <div className="grid items-start gap-2 md:grid-cols-[280px_1fr]">
-      <label className="text-sm text-ink-100">
-        <div className="font-medium">{def.label}</div>
-        {def.hint && <div className="mt-0.5 text-xs text-sand-500">{def.hint}</div>}
-        <div className="mt-0.5 font-mono text-[10px] text-gray-500">{def.key}</div>
+    <div className="grid items-start gap-2 md:grid-cols-[280px_1fr] md:gap-4">
+      <label htmlFor={fieldId} className="text-sm text-[var(--app-subtle)]">
+        <div className="font-medium text-[var(--app-text)]">{def.label}</div>
+        {def.hint && <div className="mt-0.5 text-xs text-[var(--app-muted)]">{def.hint}</div>}
+        <div className="mt-0.5 font-mono text-[10px] text-[var(--app-muted)]">{def.key}</div>
       </label>
       <div>
         {def.type === 'text' && (
           <input
-            className="input-base"
+            id={fieldId}
+            className="glass-input"
             value={value}
             placeholder={def.placeholder}
             onChange={(event) => onChange(event.target.value)}
@@ -44,8 +47,9 @@ export function SettingRow({ def, value, onChange, libraries = [] }: SettingsRow
         )}
         {def.type === 'number' && (
           <input
+            id={fieldId}
             type="number"
-            className="input-base"
+            className="glass-input"
             value={value}
             placeholder={def.placeholder}
             onChange={(event) => onChange(event.target.value)}
@@ -53,15 +57,16 @@ export function SettingRow({ def, value, onChange, libraries = [] }: SettingsRow
         )}
         {def.type === 'textarea' && (
           <textarea
+            id={fieldId}
             rows={3}
-            className="input-base font-mono text-xs"
+            className="glass-input min-h-[84px] resize-y font-mono text-xs"
             value={value}
             placeholder={def.placeholder}
             onChange={(event) => onChange(event.target.value)}
           />
         )}
         {def.type === 'select' && (
-          <select className="input-base" value={value} onChange={(event) => onChange(event.target.value)}>
+          <select id={fieldId} className="glass-input" value={value} onChange={(event) => onChange(event.target.value)}>
             <option value="">(未设置)</option>
             {def.options?.map((option) => (
               <option key={option.value} value={option.value}>
@@ -71,15 +76,15 @@ export function SettingRow({ def, value, onChange, libraries = [] }: SettingsRow
           </select>
         )}
         {def.type === 'toggle' && (
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-primary-400"
+          <div className="flex items-center gap-2.5">
+            <Switch
+              id={fieldId}
               checked={toggleOn}
-              onChange={(event) => onChange(event.target.checked ? 'true' : 'false')}
+              onChange={(checked) => onChange(checked ? 'true' : 'false')}
+              ariaLabel={def.label}
             />
-            <span className="text-sm text-ink-100">{toggleOn ? '已启用' : '已关闭'}</span>
-          </label>
+            <span className="text-sm text-[var(--app-subtle)]">{toggleOn ? '已启用' : '已关闭'}</span>
+          </div>
         )}
         {def.type === 'library-multiselect' && (
           <LibraryMultiSelect
@@ -103,25 +108,28 @@ function LibraryMultiSelect({
   onToggle: (id: string, checked: boolean) => void
 }) {
   return (
-    <div className="space-y-2 rounded-2xl border border-gray-200 bg-white/70 p-3">
+    <div className="glass-flat space-y-2 rounded-glass-lg p-3">
       {libraries.length === 0 && (
-        <div className="text-sm text-ink-50">暂无媒体库，请先到「媒体与用户 → 媒体库」添加。</div>
+        <div className="text-sm text-[var(--app-muted)]">暂无媒体库，请先到「媒体与用户 → 媒体库」添加。</div>
       )}
       {libraries.map((lib) => (
-        <label key={lib.id} className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2 hover:bg-sand-100/50">
-          <input
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-primary-400"
+        <div
+          key={lib.id}
+          className="flex items-start gap-3 rounded-glass-sm px-2 py-2 transition-colors hover:bg-[var(--app-hover)]"
+        >
+          <Switch
             checked={selectedLibraryIDs.includes(lib.id)}
-            onChange={(event) => onToggle(lib.id, event.target.checked)}
+            onChange={(checked) => onToggle(lib.id, checked)}
+            ariaLabel={lib.name}
+            className="mt-0.5"
           />
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-ink-600">{lib.name}</span>
-            <span className="block truncate font-mono text-xs text-ink-50">{lib.path}</span>
+            <span className="block text-sm font-medium text-[var(--app-text)]">{lib.name}</span>
+            <span className="block truncate font-mono text-xs text-[var(--app-muted)]">{lib.path}</span>
           </span>
-        </label>
+        </div>
       ))}
-      <div className="text-xs text-sand-500">
+      <div className="text-xs text-[var(--app-muted)]">
         已选择 {selectedLibraryIDs.length} 个成人媒体库；新用户默认隐藏，用户可在个人资料或 Bot 中显示/隐藏。
       </div>
     </div>

@@ -6,6 +6,10 @@ import toast from 'react-hot-toast'
 import { historyAPI } from '../api/history'
 import { ARTWORK, imageURL } from '../api/client'
 import { confirmAction } from '../components/confirmAction'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
+import { RowSkeleton } from '../components/ui/Skeleton'
 import { isRemoteEmbyID } from '../utils/remoteEmby'
 import type { HistoryItem, Media } from '../types'
 
@@ -73,38 +77,43 @@ export function WatchHistoryPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Clock className="h-6 w-6 text-brand-500" />
-          <h1 className="font-display text-3xl font-bold text-ink-600">观看历史</h1>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-glass-md bg-[var(--app-brand-soft)] text-[var(--app-brand-text)]">
+            <Clock size={22} />
+          </span>
+          <h1 className="page-heading">观看历史</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/history/stats"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-600 shadow-sm transition hover:border-brand-300 hover:text-brand-600"
-          >
+          <Link to="/history/stats" className="btn-outline h-9 px-3.5 text-xs">
             <BarChart3 size={14} />
             观看统计
           </Link>
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => clearByStatus('incomplete')}
             disabled={busy !== '' || items.every((item) => item.completed)}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-600 shadow-sm transition hover:border-amber-300 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-45"
           >
             清除未看完
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => clearByStatus('completed')}
             disabled={busy !== '' || items.every((item) => !item.completed)}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-600 shadow-sm transition hover:border-emerald-300 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-45"
           >
             清除已看完
-          </button>
+          </Button>
         </div>
       </header>
 
-      {loading && <p className="text-sand-500">加载中…</p>}
-      {!loading && items.length === 0 && (
-        <p className="text-ink-50">暂无观看记录。</p>
+      {loading && (
+        <div className="space-y-3" aria-busy="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <RowSkeleton key={index} className="glass-flat rounded-glass-lg" />
+          ))}
+        </div>
       )}
+      {!loading && items.length === 0 && <EmptyState compact title="暂无观看记录" />}
 
       <div className="space-y-3">
         {items.map((h) => {
@@ -119,15 +128,16 @@ export function WatchHistoryPage() {
           return (
             <div
               key={h.id}
-              className="glass-panel flex flex-col gap-3 !p-3 sm:flex-row sm:items-center sm:gap-4"
+              className="glass-flat flex flex-col gap-3 rounded-glass-lg p-3 transition-all duration-250 ease-apple hover:shadow-card-hover sm:flex-row sm:items-center sm:gap-4"
             >
-              <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-900">
+              <div className="h-16 w-12 shrink-0 overflow-hidden rounded-glass-sm bg-[var(--app-panel-soft)]">
                 {m.poster_url ? (
                   <img
                     src={imageURL(m.poster_url, m.updated_at, ARTWORK.posterCard)}
                     alt={m.title}
                     className="h-full w-full object-cover"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
                   />
                 ) : null}
               </div>
@@ -135,43 +145,36 @@ export function WatchHistoryPage() {
                 <Link
                   to={`/media/${m.id}`}
                   state={{ from: '/history' }}
-                  className="block truncate font-medium text-ink-600 transition hover:text-brand-500"
+                  className="block truncate font-medium text-[var(--app-text)] transition-colors hover:text-[var(--app-brand-text)]"
                 >
                   {m.title}
                 </Link>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-50">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-muted)]">
                   <span>{fmtDuration(h.position_ms)} / {fmtDuration(h.duration_ms)}</span>
                   <span>{new Date(h.watched_at).toLocaleString()}</span>
-                  {h.completed && (
-                    <span className="rounded-lg border border-emerald-400/40 px-1.5 py-0.5 text-emerald-400">
-                      已看完
-                    </span>
-                  )}
+                  {h.completed && <Badge tone="success">已看完</Badge>}
                 </div>
-                <div className="h-1 w-full overflow-hidden rounded-lg bg-gray-200">
+                <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--app-control-bg)]">
                   <div
-                    className="h-full bg-primary-400"
+                    className="h-full rounded-full bg-[var(--app-accent)] transition-all duration-300"
                     style={{ width: `${Math.round(progress * 100)}%` }}
                   />
                 </div>
               </div>
               <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
-                <Link
-                  to={`/play/${m.id}`}
-                  state={{ from: '/history' }}
-                  className="neon-button !px-3 !py-1 !text-xs"
-                >
-                  <Play size={12} /> 继续
+                <Link to={`/play/${m.id}`} state={{ from: '/history' }} className="btn-primary h-9 px-3.5 text-xs">
+                  <Play size={12} fill="currentColor" /> 继续
                 </Link>
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => removeOne(h.id)}
                   disabled={busy === h.id}
-                  className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                  icon={<Trash2 size={12} />}
                   title="移除此条观看历史"
                 >
-                  <Trash2 size={12} />
                   移除
-                </button>
+                </Button>
               </div>
             </div>
           )

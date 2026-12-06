@@ -1052,8 +1052,8 @@ export function PlayerVideoStage({
                   className="group flex h-12 items-center bg-transparent pl-0 pr-3 focus-visible:outline-none"
                 >
                   <span
-                    className={`block h-10 rounded-r-full bg-white/40 shadow-[0_0_8px_rgba(0,0,0,0.55)] transition-all duration-200 group-hover:w-1.5 group-hover:bg-white/70 group-focus-visible:w-1.5 group-focus-visible:bg-white/90 ${
-                      markDockOpen ? 'w-1.5 bg-white/70' : 'w-1'
+                    className={`block h-10 rounded-r-full bg-white/40 shadow-[0_0_8px_rgba(0,0,0,0.55)] transition-all duration-200 group-hover:w-1.5 group-hover:bg-[var(--app-panel)] group-focus-visible:w-1.5 group-focus-visible:bg-white/90 ${
+                      markDockOpen ? 'w-1.5 bg-[var(--app-panel)]' : 'w-1'
                     }`}
                   />
                 </button>
@@ -1095,7 +1095,7 @@ export function PlayerVideoStage({
       ) : loadError ? (
         <p className="max-w-[92%] text-center text-sm text-rose-400">{loadError}</p>
       ) : (
-        <p className="text-sand-500">加载中…</p>
+        <p className="text-[var(--app-muted)]">加载中…</p>
       )}
       {vr360 && media && !vrReady ? (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/60">

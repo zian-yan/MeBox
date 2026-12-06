@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 
 import { playProfilesAPI, type PlayProfileInput } from '../api/play_profiles'
 import type { Library, PlayProfile } from '../types'
+import { Modal } from '../components/ui/Modal'
 import {
   ProfileFormActions,
   ProfileIdentityFields,
@@ -71,18 +72,19 @@ export function ProfileFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="glass-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto !p-4 sm:!p-6">
-        <h2 className="mb-4 font-display text-xl font-semibold text-ink-600">
-          {editing ? '编辑 Profile' : '创建 Profile'}
-        </h2>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <ProfileIdentityFields form={form} editing={editing} update={update} />
-          <ProfilePreferenceFields form={form} update={update} />
-          <ProfileLibraryAccessField form={form} libraries={libraries} onToggleLibrary={toggleLib} />
-          <ProfileFormActions saving={saving} onClose={onClose} />
-        </form>
-      </div>
-    </div>
+    <Modal
+      open
+      onClose={onClose}
+      size="md"
+      title={editing ? '编辑 Profile' : '创建 Profile'}
+      hideCloseButton
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
+        <ProfileIdentityFields form={form} editing={editing} update={update} />
+        <ProfilePreferenceFields form={form} update={update} />
+        <ProfileLibraryAccessField form={form} libraries={libraries} onToggleLibrary={toggleLib} />
+        <ProfileFormActions saving={saving} onClose={onClose} />
+      </form>
+    </Modal>
   )
 }

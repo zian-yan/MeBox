@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Loader2, RotateCcw, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import type { Library, LibraryScrapeConfig } from '../types'
+import { Button } from '../components/ui/Button'
+import { Modal } from '../components/ui/Modal'
 
 const METADATA_PROVIDERS = [
   { id: 'tmdb', label: 'TMDb', hint: '主源，海报/背景/演职员/单集详情' },
@@ -149,52 +151,65 @@ export function LibraryScrapeSettingsDialog({
   const isAdultLibrary = library.type === 'adult'
 
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
-      onClick={() => {
+    <Modal
+      open={open && Boolean(library)}
+      onClose={() => {
         if (!saving) onClose()
       }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`「${library.name}」刮削设置`}
-        className="flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">
-          <div>
-            <h3 className="font-display text-lg font-bold text-ink-600">刮削设置</h3>
-            <p className="mt-0.5 truncate text-xs text-sand-500">
-              {library.name} · {library.path}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
+      closeOnOverlay={!saving}
+      size="lg"
+      title={
+        <span className="block min-w-0">
+          <span className="block truncate">刮削设置</span>
+          <span className="mt-0.5 block truncate text-xs font-normal text-[var(--app-muted)]">
+            {library?.name} · {library?.path}
+          </span>
+        </span>
+      }
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setForm({ ...DEFAULT_FORM })}
             disabled={saving}
-            className="rounded-xl p-1.5 text-ink-50 transition hover:bg-gray-100 hover:text-ink-600 disabled:opacity-40"
-            title="关闭"
+            icon={<RotateCcw size={14} />}
           >
-            <X size={20} />
-          </button>
+            恢复默认
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={saving}
+              onClick={() => {
+                submit().catch(() => undefined)
+              }}
+            >
+              保存设置
+            </Button>
+          </div>
         </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+      }
+    >
+      <div className="space-y-5">
           {isAdultLibrary && (
-            <div className="rounded-2xl border border-pink-500/30 bg-pink-500/5 px-4 py-3 text-xs text-ink-100">
+            <div className="rounded-glass-md border border-[#ff2d55]/30 bg-[#ff2d55]/8 px-4 py-3 text-xs text-[var(--app-subtle)]">
               这是一个成人媒体库。刮削源固定为成人番号源（JavDB / JavBus / MetaTube），不会回落到通用元数据源；
               下面的元数据源顺序仅对该库的分类/展示保留，不参与实际匹配。
             </div>
           )}
 
           <section className="space-y-3">
-            <h4 className="text-sm font-semibold text-ink-600">语言与国家</h4>
+            <h4 className="text-sm font-semibold text-[var(--app-text)]">语言与国家</h4>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="text-xs text-sand-500">元数据语言</span>
+                <span className="text-xs text-[var(--app-muted)]">元数据语言</span>
                 <select
-                  className="input-base mt-1 text-sm"
+                  className="glass-input mt-1 text-sm"
                   value={form.preferred_language}
                   onChange={(event) => patch({ preferred_language: event.target.value })}
                 >
@@ -206,9 +221,9 @@ export function LibraryScrapeSettingsDialog({
                 </select>
               </label>
               <label className="block">
-                <span className="text-xs text-sand-500">国家/地区</span>
+                <span className="text-xs text-[var(--app-muted)]">国家/地区</span>
                 <select
-                  className="input-base mt-1 text-sm"
+                  className="glass-input mt-1 text-sm"
                   value={form.country_code}
                   onChange={(event) => patch({ country_code: event.target.value })}
                 >
@@ -224,22 +239,22 @@ export function LibraryScrapeSettingsDialog({
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-ink-600">元数据源优先级</h4>
-              <span className="text-[11px] text-sand-500">从上到下依次尝试，命中即停止</span>
+              <h4 className="text-sm font-semibold text-[var(--app-text)]">元数据源优先级</h4>
+              <span className="text-[11px] text-[var(--app-muted)]">从上到下依次尝试，命中即停止</span>
             </div>
 
             <div className="space-y-2">
               {form.metadata_fetchers.map((id, index) => (
                 <div
                   key={id}
-                  className="flex items-center gap-3 rounded-xl border border-gray-200/80 bg-gray-50/60 px-3 py-2"
+                  className="flex items-center gap-3 rounded-xl border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 px-3 py-2"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[11px] font-semibold text-sand-500">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[11px] font-semibold text-[var(--app-muted)]">
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-ink-600">{providerLabel(id)}</p>
-                    <p className="truncate text-[11px] text-sand-500">
+                    <p className="text-sm font-medium text-[var(--app-text)]">{providerLabel(id)}</p>
+                    <p className="truncate text-[11px] text-[var(--app-muted)]">
                       {METADATA_PROVIDERS.find((item) => item.id === id)?.hint ?? id}
                     </p>
                   </div>
@@ -247,7 +262,7 @@ export function LibraryScrapeSettingsDialog({
                     type="button"
                     onClick={() => moveFetcher(index, -1)}
                     disabled={index === 0}
-                    className="rounded-lg p-1.5 text-sand-500 transition hover:bg-white hover:text-ink-600 disabled:opacity-30"
+                    className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-white hover:text-[var(--app-text)] disabled:opacity-30"
                     title="上移"
                   >
                     <ArrowUp size={14} />
@@ -256,7 +271,7 @@ export function LibraryScrapeSettingsDialog({
                     type="button"
                     onClick={() => moveFetcher(index, 1)}
                     disabled={index === form.metadata_fetchers.length - 1}
-                    className="rounded-lg p-1.5 text-sand-500 transition hover:bg-white hover:text-ink-600 disabled:opacity-30"
+                    className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-white hover:text-[var(--app-text)] disabled:opacity-30"
                     title="下移"
                   >
                     <ArrowDown size={14} />
@@ -271,7 +286,7 @@ export function LibraryScrapeSettingsDialog({
                 </div>
               ))}
               {form.metadata_fetchers.length === 0 && (
-                <p className="rounded-xl border border-dashed border-gray-200 px-3 py-4 text-center text-xs text-sand-500">
+                <p className="rounded-xl border border-dashed border-[var(--app-border)] px-3 py-4 text-center text-xs text-[var(--app-muted)]">
                   尚未选择任何元数据源
                 </p>
               )}
@@ -283,7 +298,7 @@ export function LibraryScrapeSettingsDialog({
                   key={item.id}
                   type="button"
                   onClick={() => toggleFetcher(item.id)}
-                  className="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-ink-100 transition hover:border-brand-400 hover:text-brand-500"
+                  className="rounded-lg border border-[var(--app-border)] bg-white px-2.5 py-1 text-xs text-[var(--app-subtle)] transition hover:border-brand-400 hover:text-[var(--app-brand-text)]"
                 >
                   + {item.label}
                 </button>
@@ -292,11 +307,11 @@ export function LibraryScrapeSettingsDialog({
           </section>
 
           <section className="space-y-3">
-            <h4 className="text-sm font-semibold text-ink-600">图片与更新策略</h4>
-            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-gray-200/80 bg-gray-50/60 px-3 py-2.5">
+            <h4 className="text-sm font-semibold text-[var(--app-text)]">图片与更新策略</h4>
+            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 px-3 py-2.5">
               <div>
-                <span className="block text-sm text-ink-600">使用 Fanart.tv 补充高清海报/背景</span>
-                <span className="mt-0.5 block text-[11px] text-sand-500">
+                <span className="block text-sm text-[var(--app-text)]">使用 Fanart.tv 补充高清海报/背景</span>
+                <span className="mt-0.5 block text-[11px] text-[var(--app-muted)]">
                   需要配置 Fanart API Key；关闭后只使用元数据源自带图片
                 </span>
               </div>
@@ -316,9 +331,9 @@ export function LibraryScrapeSettingsDialog({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="text-xs text-sand-500">手动刷新默认模式</span>
+                <span className="text-xs text-[var(--app-muted)]">手动刷新默认模式</span>
                 <select
-                  className="input-base mt-1 text-sm"
+                  className="glass-input mt-1 text-sm"
                   value={form.refresh_mode}
                   onChange={(event) => patch({ refresh_mode: event.target.value === 'full' ? 'full' : 'additive' })}
                 >
@@ -327,12 +342,12 @@ export function LibraryScrapeSettingsDialog({
                 </select>
               </label>
               <label className="block">
-                <span className="text-xs text-sand-500">自动刷新间隔（天，0 = 关闭）</span>
+                <span className="text-xs text-[var(--app-muted)]">自动刷新间隔（天，0 = 关闭）</span>
                 <input
                   type="number"
                   min={0}
                   max={365}
-                  className="input-base mt-1 text-sm"
+                  className="glass-input mt-1 text-sm"
                   value={form.auto_refresh_days}
                   onChange={(event) =>
                     patch({ auto_refresh_days: Math.min(365, Math.max(0, Number(event.target.value) || 0)) })
@@ -341,10 +356,10 @@ export function LibraryScrapeSettingsDialog({
               </label>
             </div>
 
-            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-gray-200/80 bg-gray-50/60 px-3 py-2.5">
+            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 px-3 py-2.5">
               <div>
-                <span className="block text-sm text-ink-600">刷新时替换已有图片</span>
-                <span className="mt-0.5 block text-[11px] text-sand-500">
+                <span className="block text-sm text-[var(--app-text)]">刷新时替换已有图片</span>
+                <span className="mt-0.5 block text-[11px] text-[var(--app-muted)]">
                   关闭时只补齐缺失的海报/背景；开启后用命中的新图片覆盖旧图
                 </span>
               </div>
@@ -356,41 +371,7 @@ export function LibraryScrapeSettingsDialog({
               />
             </label>
           </section>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-6 py-4">
-          <button
-            type="button"
-            onClick={() => setForm({ ...DEFAULT_FORM })}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs text-ink-100 transition hover:bg-gray-50 disabled:opacity-40"
-          >
-            <RotateCcw size={14} />
-            恢复默认
-          </button>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs text-ink-100 transition hover:bg-gray-50 disabled:opacity-40"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                submit().catch(() => undefined)
-              }}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
-            >
-              {saving && <Loader2 size={14} className="animate-spin" />}
-              保存设置
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </Modal>
   )
 }

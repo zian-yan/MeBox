@@ -31,7 +31,8 @@ function UnreadBadge({ book, compact = false }: { book: ReaderBook; compact?: bo
 
 function LocalBadge() {
   return (
-    <span className="flex items-center gap-1 whitespace-nowrap rounded-lg bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">
+    // 角标数量随卡片数线性增长：用不透明深色胶囊，不开 backdrop-filter。
+    <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white">
       <HardDrive size={10} /> 本地
     </span>
   )
@@ -130,7 +131,7 @@ function ListCard({
       <div className={`relative shrink-0 overflow-hidden rounded-lg border border-[var(--app-border)] bg-[var(--app-panel)] ${coverClass}`}>
         <ReaderBookCover url={book.cover_url} alt={book.name} iconSize={compact ? 16 : 20} />
         {book.is_local && (
-          <span className="absolute left-0.5 top-0.5 rounded-md bg-black/55 p-0.5 text-white backdrop-blur">
+          <span className="absolute left-0.5 top-0.5 rounded-md bg-black/65 p-0.5 text-white">
             <HardDrive size={9} />
           </span>
         )}
@@ -160,7 +161,7 @@ function ListCard({
               {groupName && (
                 <>
                   <span className="shrink-0">·</span>
-                  <span className="shrink-0 rounded-md bg-brand-500/10 px-1.5 py-px text-[10px] font-bold text-brand-600">
+                  <span className="shrink-0 rounded-md bg-brand-500/10 px-1.5 py-px text-[10px] font-bold text-[var(--app-brand-text)]">
                     {groupName}
                   </span>
                 </>

@@ -35,7 +35,7 @@ export function MediaDetailPage() {
   const isAdmin = role === 'admin'
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] border border-[var(--app-border)] bg-[var(--app-panel)] shadow-card">
+    <div className="glass-2 relative overflow-hidden rounded-glass-xl">
       {/* Hero：剧照 + 海报 + 标题/操作 */}
       <MediaDetailMainContent
         media={media}
