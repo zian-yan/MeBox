@@ -9,6 +9,13 @@ import (
 	"github.com/truewhile/MeBox/internal/service"
 )
 
+// queueBatchReq 是刮削队列批量操作的请求体（原定义在已下线的 STRM 管理
+// handler 中，现只服务刮削队列）。
+type queueBatchReq struct {
+	Action string   `json:"action" binding:"required"`
+	IDs    []string `json:"ids" binding:"required"`
+}
+
 func listScrapeQueueHandler(svc *service.Container) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
