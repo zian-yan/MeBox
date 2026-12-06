@@ -42,7 +42,7 @@ export const LAYOUT_NAV_ITEMS: LayoutNavItem[] = [
   { to: '/queue', label: '任务队列', icon: ListChecks, adminOnly: true },
   { to: '/quality', label: '媒体质量', icon: AlertTriangle, adminOnly: true },
   { to: '/setup', label: '首次配置', icon: SetupIcon, adminOnly: true },
-  { to: '/admin', label: '用户管理', icon: Users, adminOnly: true },
+  { to: '/admin', label: '用户管理', icon: Users, adminOnly: true, end: true },
   { to: '/settings', label: '系统设置', icon: Settings, adminOnly: true },
 ]
 
