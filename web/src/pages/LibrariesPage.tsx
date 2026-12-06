@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { libraryAPI } from '../api/library'
 import { toolsAPI } from '../api/tools'
 import { LibraryTagBar } from '../components/LibraryTagBar'
 import { ManageLibraryTagsDialogView } from '../components/ManageLibraryTagsDialogView'
-import { openManageLibrariesDialog } from '../components/manageLibrariesDialog'
 import { useEpisodeArtworkPreference } from '../hooks/useEpisodeArtworkPreference'
 import { useLibraryTags } from '../hooks/useLibraryTags'
 import { usePinnedLibraries } from '../hooks/usePinnedLibraries'
@@ -31,6 +31,7 @@ import { partitionPreviewIDs } from '../utils/remoteEmby'
 
 export function LibrariesPage() {
   const isAdmin = useAuthStore((state) => state.user?.role === 'admin')
+  const navigate = useNavigate()
   // 会话缓存命中时首屏即用缓存渲染（避免先闪一帧占位再被撑高），
   // 这样 useScrollMemory 的布局期恢复才能在返回列表时立刻落到原位置。
   const [libraries, setLibraries] = useState<Library[]>(() => peekLibraries() ?? [])
@@ -133,10 +134,9 @@ export function LibrariesPage() {
     }
   }
 
-  const handleManageLibraries = async () => {
+  const handleManageLibraries = () => {
     if (!isAdmin) return
-    await openManageLibrariesDialog()
-    await loadLibraries({ force: true })
+    navigate('/admin/libraries')
   }
 
   useEffect(() => {

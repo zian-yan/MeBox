@@ -24,6 +24,11 @@ type MediaInfo struct {
 	// SizeSource: local / strm-format / content-range / content-length /
 	// strm-file / unknown。
 	SizeSource string `json:"size_source,omitempty"`
+	// HDRFormat 是主视频轨的动态范围细分（dolby_vision_p5 / dolby_vision_p7 /
+	// dolby_vision_p8 / dolby_vision / hdr10_plus / hdr10 / hlg）。Emby 的
+	// MediaStream.VideoRange 只有 HDR/SDR 两态，杜比视界各 Profile 的差异
+	// 只能放在这个 MeBox 原生字段里，由详情页渲染成「杜比视界 P5」等标签。
+	HDRFormat string `json:"hdr_format,omitempty"`
 
 	// MediaStreams 只包含本次探测到的轨道（外加文件系统发现的外挂字幕），
 	// 未探测时为空数组——不再用 media 行摘要拼造轨道。
@@ -97,6 +102,7 @@ func BuildMediaInfo(m *model.Media, probe *model.MediaProbe, external []Subtitle
 					info.BitRate = payload.BitRate
 					info.BitRateKnown = payload.BitRate > 0
 				}
+				info.HDRFormat = strings.TrimSpace(payload.HDRFormat)
 				for _, stream := range payload.Streams {
 					if strings.TrimSpace(stream.Type) == "" {
 						continue

@@ -3,7 +3,7 @@ import { AlertCircle, Ban, Copy, ExternalLink, RefreshCw, Sparkles, Trash2 } fro
 
 import { ARTWORK, imageURL } from '../../api/client'
 import type { ScrapeTask } from '../../types/scraper'
-import { formatTime, taskStatusMeta } from '../StrmManagePage'
+import { formatTime, taskStatusMeta } from '../sharedFormat'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { PROVIDER_LABELS, TYPE_LABELS } from './scrapeLabels'

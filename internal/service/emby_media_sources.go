@@ -236,6 +236,12 @@ func embyMediaStreamToMap(stream model.EmbyMediaStream) map[string]any {
 	setString("Title", stream.Title)
 	setString("Extradata", stream.Extradata)
 	setString("VideoRange", stream.VideoRange)
+	// 杜比视界的两个可见字段，各管一半第三方客户端：
+	//   - ExtendedVideoType：Emby 官方推荐枚举，Emby 客户端显示「Dolby Vision」；
+	//   - VideoRangeType：Jellyfin 枚举，Jellyfin 系客户端显示「Dolby Vision」。
+	// 两者都只是字符串，不认识的客户端按自身模型忽略，不影响 VideoRange 回退。
+	setString("ExtendedVideoType", stream.ExtendedVideoType)
+	setString("VideoRangeType", stream.VideoRangeType)
 	setString("DisplayTitle", stream.DisplayTitle)
 	setString("DisplayLanguage", stream.DisplayLanguage)
 	setString("NalLengthSize", stream.NalLengthSize)

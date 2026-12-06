@@ -1,9 +1,9 @@
-// STRM 管理服务：网盘账号、同步目录、STRM 生成与元数据下载/上传队列。
+// STRM 服务：网盘账号读取与 .strm 播放解析。
 //
-// 设计参考 QMediaSync 的 STRM 同步：同步目录扫描网盘（115 / CloudDrive2 /
-// OpenList，驱动复用 internal/service/cloud 包）或本地目录，视频文件生成
-// 指向本服务播放端点的一行 URL 的 .strm 文件；元数据文件（nfo/图片/字幕）
-// 经下载/上传队列与远端双向同步。
+// STRM 同步目录、元数据下载/上传队列、115 扫码授权等管理能力已下线；本文件
+// 只保留播放链路需要的能力：按账号构建网盘驱动（115 / CloudDrive2 / OpenList，
+// 复用 internal/service/cloud 包）、解密播放凭据、115 令牌轮转写回，以及网盘
+// 账号的增删改查（远程 Emby 挂载仍依赖账号体系）。
 package service
 
 import (
@@ -13,11 +13,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -25,62 +22,20 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/truewhile/MeBox/internal/config"
-	"github.com/truewhile/MeBox/internal/helper"
 	"github.com/truewhile/MeBox/internal/model"
 	"github.com/truewhile/MeBox/internal/repository"
 	"github.com/truewhile/MeBox/internal/service/cloud"
 	"github.com/truewhile/MeBox/internal/service/cloud115"
 )
 
-// strm 全局设置键（存于 Setting 表，strm.* 前缀）。
-const (
-	StrmSettingBaseURL         = "strm.base_url"
-	StrmSettingVideoExt        = "strm.video_ext"
-	StrmSettingMetaExt         = "strm.meta_ext"
-	StrmSettingExcludeName     = "strm.exclude_name"
-	StrmSettingMinVideoSizeMB  = "strm.min_video_size_mb"
-	StrmSettingAddPath         = "strm.add_path"
-	StrmSettingDownloadMeta    = "strm.download_meta"
-	StrmSettingUploadMeta      = "strm.upload_meta"
-	StrmSettingDeleteDir       = "strm.delete_dir"
-	StrmSettingKeepExt         = "strm.keep_ext"
-	StrmSettingDownloadThreads = "strm.download_threads"
-	StrmSettingUploadThreads   = "strm.upload_threads"
-)
-
-const (
-	StrmDefaultVideoExt = "mkv,mp4,avi,rmvb,rm,mov,ts,wmv,flv,m4v,iso,mpg,mpeg,webm"
-	StrmDefaultMetaExt  = "nfo,jpg,jpeg,png,srt,ass,ssa,sub,txt,bmp,webp,img"
-	StrmDefaultExclude  = "sample,trailer,预告"
-)
-
-// StrmSettingDefs 是全局 strm 设置的默认值表，供设置对话框展示。
-var StrmSettingDefs = map[string]struct {
-	Default string
-	Label   string
-	Kind    string // text / number / bool / choice
-	Choices []string
-	Help    string
-}{
-	StrmSettingBaseURL:         {Default: "", Label: "STRM 链接基础地址", Kind: "text", Help: "生成的 strm 文件指向的播放地址（默认留空自动取服务器公网地址 app.server_url）。例如 http://192.168.1.10:8096"},
-	StrmSettingVideoExt:        {Default: StrmDefaultVideoExt, Label: "视频扩展名", Kind: "text", Help: "逗号分隔；命中即生成 .strm，其余文件视为元数据"},
-	StrmSettingMetaExt:         {Default: StrmDefaultMetaExt, Label: "元数据扩展名", Kind: "text", Help: "逗号分隔；进入下载/上传队列的文件类型（nfo/图片/字幕）"},
-	StrmSettingExcludeName:     {Default: StrmDefaultExclude, Label: "排除文件名", Kind: "text", Help: "逗号分隔；文件名包含任一关键词即跳过"},
-	StrmSettingMinVideoSizeMB:  {Default: "0", Label: "最小视频大小(MB)", Kind: "number", Help: "小于该大小的视频文件不生成 STRM，0 表示不限"},
-	StrmSettingAddPath:         {Default: "1", Label: "STRM 链接 path 参数", Kind: "choice", Choices: []string{"1", "2", "3"}, Help: "1=附带完整远端路径 2=仅文件名 3=不带 path"},
-	StrmSettingDownloadMeta:    {Default: "true", Label: "下载元数据", Kind: "bool", Help: "同步时把远端 nfo/图片/字幕下载到本地输出目录"},
-	StrmSettingUploadMeta:      {Default: "false", Label: "上传元数据", Kind: "bool", Help: "同步时把本地元数据上传到远端；本地与网盘元数据不同时以本地为准覆盖（需网盘支持写入）"},
-	StrmSettingDeleteDir:       {Default: "false", Label: "清理空目录", Kind: "bool", Help: "清理远端已删除的多余 .strm/元数据后，删除空目录"},
-	StrmSettingKeepExt:         {Default: "false", Label: "保留视频扩展名（多版本）", Kind: "bool", Help: "关闭（默认）：同名不同扩展（如 竞女01.mkv / 竞女01.mp4）按体积→mtime→扩展名优先级择优生成一条 name.strm；开启：分别生成 name.mkv.strm / name.mp4.strm，保留全部版本供播放切换"},
-	Strm115RelayKeySetting:     {Default: "", Label: "115 中继授权共享密钥", Kind: "text", Help: "QMediaSync/MQFamily 中继授权的共享 AES 密钥（OAUTH_RELAY_ENCRYPTION_KEY）；不配置则中继授权不可用"},
-	StrmSettingDownloadThreads: {Default: "6", Label: "下载队列线程数", Kind: "number", Help: "OpenList/CloudDrive2 元数据下载并发数（115 独立限速为 3）"},
-	StrmSettingUploadThreads:   {Default: "2", Label: "上传队列线程数", Kind: "number", Help: "元数据上传并发数"},
-}
-
 // StrmAccountSecretKeys 是账号配置中需要加密存储的字段。
 var StrmAccountSecretKeys = []string{"cookie", "password", "token", "access_token", "refresh_token", "api_key"}
 
-// StrmService 提供 STRM 管理的能力。
+// StrmService 提供 .strm 播放解析与网盘账号读取能力。
+//
+// STRM 同步、元数据下载/上传队列、115 扫码授权等管理能力已下线；保留的方法只
+// 服务播放链路：解析 .strm 目标为本地路径 / 反向代理 / 直链，并在 115 令牌轮转
+// 时写回账号配置。
 type StrmService struct {
 	log        *zap.Logger
 	repo       *repository.Container
@@ -88,85 +43,12 @@ type StrmService struct {
 	crypto     *CryptoService
 	http       *http.Client
 	streamHTTP *http.Client // 视频流转发专用：无总超时（见 ProxyDirect）
-	stopOnce   sync.Once
-	stopCh     chan struct{}
-	baseCtx    context.Context // 服务级长期上下文（同步/队列不随 HTTP 请求取消）
-
-	mu            sync.Mutex
-	running       map[string]context.CancelFunc // sync path id -> cancel
-	oauthSessions map[string]*strm115AuthSession
-	wafUntil      time.Time // 115 风控/限流熔断截止时间（由 mu 保护）
 
 	providerMu       sync.Mutex
 	provider115Cache map[string]cloud.Provider // account ID -> shared provider/OpenClient
 
 	// linkCache 记录最近一次播放解析出的直链，供播放 5 秒后的后台探测复用。
 	linkCache *StrmLinkCache
-
-	// syncFinishHook 在每次同步落库后被异步调用（网盘同步完成 → 扫描/刮削等下游）。
-	// 单独一把锁：不能与 mu（保护 running）耦合，否则 hook 回调里再调
-	// IsSyncRunning/StartSync 会自己把自己堵住。
-	hookMu         sync.RWMutex
-	syncFinishHook func(ctx context.Context, syncPathID, status string)
-
-	downloadSem115  chan struct{} // 115 换直链+下载并发上限（风控兜底）
-	downloadSemDAV  chan struct{} // WebDAV/OpenList/CloudDrive2 元数据下载并发上限
-	downloadSemOnce sync.Once
-}
-
-// strmWAFCooldown 检测到 115 风控/限流后 115 下载任务的全局冷却时长。
-const strmWAFCooldown = 3 * time.Minute
-
-// strm115DownloadSemCap 115 同时进行「换直链+下载」的并发上限。
-//
-// 115 对换直链接口（/open/ufile/downurl）风控极严：过去把全局 QPS 提到 8 或让多
-// worker 高并发换链，会瞬时撞上 WAF 返回 405 阻断页并触发 180 秒冷却，反而更慢。
-// 因此把 115 换直链并发压到 3，与令牌桶限速共同兜底；OpenList/CloudDrive2 元数据
-// 走 WebDAV，不受此限制，并发由 strm.download_threads 控制。
-const strm115DownloadSemCap = 3
-
-// initDownloadSems 按设置初始化 115 与 WebDAV 两套下载并发信号量。
-func (s *StrmService) initDownloadSems(davCap int) {
-	s.downloadSemOnce.Do(func() {
-		if davCap < 1 {
-			davCap = 1
-		}
-		if davCap > 16 {
-			davCap = 16
-		}
-		s.downloadSem115 = make(chan struct{}, strm115DownloadSemCap)
-		s.downloadSemDAV = make(chan struct{}, davCap)
-	})
-}
-
-func (s *StrmService) downloadSemForProvider(provider string) chan struct{} {
-	if provider == model.StrmProvider115 {
-		return s.downloadSem115
-	}
-	return s.downloadSemDAV
-}
-
-// acquireDownloadSlot 获取一个下载并发槽位（等待/取消安全）。
-func (s *StrmService) acquireDownloadSlot(ctx context.Context, provider string) bool {
-	sem := s.downloadSemForProvider(provider)
-	if sem == nil {
-		return false
-	}
-	select {
-	case sem <- struct{}{}:
-		return true
-	case <-ctx.Done():
-		return false
-	}
-}
-
-// releaseDownloadSlot 释放一个下载并发槽位。
-func (s *StrmService) releaseDownloadSlot(provider string) {
-	sem := s.downloadSemForProvider(provider)
-	if sem == nil {
-		return
-	}
-	<-sem
 }
 
 // NewStrmService constructs the STRM service.
@@ -190,10 +72,6 @@ func NewStrmService(cfg *config.Config, log *zap.Logger, repos *repository.Conta
 				IdleConnTimeout:       90 * time.Second,
 			},
 		},
-		stopCh:           make(chan struct{}),
-		baseCtx:          context.Background(),
-		running:          map[string]context.CancelFunc{},
-		oauthSessions:    map[string]*strm115AuthSession{},
 		provider115Cache: map[string]cloud.Provider{},
 		linkCache:        NewStrmLinkCache(),
 	}
@@ -205,75 +83,6 @@ func (s *StrmService) LinkCache() *StrmLinkCache {
 		return nil
 	}
 	return s.linkCache
-}
-
-// Start 启动下载/上传队列 worker、定时同步巡检、115 token 刷新与队列清理。
-func (s *StrmService) Start(ctx context.Context) {
-	// baseCtx 挂到服务生命周期 ctx 上（Start 由启动流程传入 stopCtx）：
-	// 此前硬编码 context.Background()，Stop() 关 stopCh 后 worker 会退出，
-	// 但进行中的全量同步（可能持续数小时）完全不受停机控制，优雅停机
-	// 窗口内仍在批量写库/写盘。
-	s.baseCtx = ctx
-	s.sync115RelayKey(ctx)
-	s.recoverInterruptedSyncs(ctx)
-	downloadThreads := s.strmIntSetting(ctx, StrmSettingDownloadThreads, 6)
-	if downloadThreads < 1 {
-		downloadThreads = 1
-	}
-	if downloadThreads > 16 {
-		downloadThreads = 16
-	}
-	s.initDownloadSems(downloadThreads)
-	uploadThreads := s.strmIntSetting(ctx, StrmSettingUploadThreads, 2)
-	if uploadThreads < 1 {
-		uploadThreads = 1
-	}
-	if uploadThreads > 4 {
-		uploadThreads = 4
-	}
-	for i := 0; i < downloadThreads; i++ {
-		helper.Go(s.log, "strm.downloadWorker", func() { s.downloadWorker(ctx) })
-	}
-	for i := 0; i < uploadThreads; i++ {
-		helper.Go(s.log, "strm.uploadWorker", func() { s.uploadWorker(ctx) })
-	}
-	// 队列任务自愈：进程崩溃/停机遗留的 running 任务重置为 pending，
-	// 否则永久卡死并会通过 GetActiveLocalPathMap 阻塞该文件的重复下载。
-	if n, err := s.repo.StrmDownload.ResetRunningToPending(ctx); err == nil && n > 0 {
-		s.log.Warn("strm download tasks reset from running to pending after restart", zap.Int64("count", n))
-	} else if err != nil {
-		s.log.Warn("reset running strm download tasks failed", zap.Error(err))
-	}
-	if n, err := s.repo.StrmUpload.ResetRunningToPending(ctx); err == nil && n > 0 {
-		s.log.Warn("strm upload tasks reset from running to pending after restart", zap.Int64("count", n))
-	} else if err != nil {
-		s.log.Warn("reset running strm upload tasks failed", zap.Error(err))
-	}
-	helper.Go(s.log, "strm.cronLoop", func() { s.cronLoop(ctx) })
-	helper.Go(s.log, "strm.queueCleanupLoop", func() { s.queueCleanupLoop(ctx) })
-	helper.Go(s.log, "strm.refresh115TokensLoop", func() { s.refresh115TokensLoop(ctx) })
-	s.log.Info("strm service started",
-		zap.Int("download_threads", downloadThreads),
-		zap.Int("upload_threads", uploadThreads))
-}
-
-// recoverInterruptedSyncs 在服务启动时自愈重置因服务重启遗留的 running 状态。
-func (s *StrmService) recoverInterruptedSyncs(ctx context.Context) {
-	paths, err := s.repo.StrmSyncPath.List(ctx)
-	if err == nil {
-		for i := range paths {
-			p := &paths[i]
-			if p.LastSyncStatus == model.StrmSyncRecordRunning {
-				p.LastSyncStatus = model.StrmSyncRecordCanceled
-				p.LastSyncMessage = "服务重启，已重置同步状态"
-				_ = s.repo.StrmSyncPath.Update(ctx, p)
-			}
-		}
-	}
-}
-
-func (s *StrmService) Stop() {
-	s.stopOnce.Do(func() { close(s.stopCh) })
 }
 
 // ─── 网盘账号 ──────────────────────────────────────────────────────────────────
@@ -521,52 +330,6 @@ func (s *StrmService) ListAccounts(ctx context.Context) ([]model.StrmAccount, er
 	return s.repo.StrmAccount.List(ctx)
 }
 
-// SetSyncFinishHook 注册同步完成回调。回调在同步记录落库之后异步执行，
-// 用于把「网盘文件已就绪」通知给下游（云下载后处理：扫描 → 刮削）。
-// 回调跑在独立 goroutine 里并自带 recover 与超时，绝不影响同步流程本身。
-func (s *StrmService) SetSyncFinishHook(fn func(ctx context.Context, syncPathID, status string)) {
-	s.hookMu.Lock()
-	s.syncFinishHook = fn
-	s.hookMu.Unlock()
-}
-
-// currentSyncFinishHook 读取当前回调（无回调时返回 nil）。
-func (s *StrmService) currentSyncFinishHook() func(ctx context.Context, syncPathID, status string) {
-	s.hookMu.RLock()
-	defer s.hookMu.RUnlock()
-	return s.syncFinishHook
-}
-
-// Open115Client 返回账号已缓存的 115 开放平台客户端。
-//
-// 必须复用 providerFor 的缓存实例：115 的 refresh_token 是一次性轮转的，
-// 每刷新一次旧的即作废。若调用方自建 OpenClient，两边会交替刷新、互相
-// 作废，最终把账号刷成「授权已失效」（见 newProvider 里的 OnTokenRefreshed）。
-func (s *StrmService) Open115Client(ctx context.Context, accountID string) (*cloud115.OpenClient, error) {
-	acct, err := s.repo.StrmAccount.FindByID(ctx, accountID)
-	if err != nil {
-		return nil, err
-	}
-	if acct == nil {
-		return nil, errors.New("网盘账号不存在或已删除")
-	}
-	if !acct.Enabled {
-		return nil, errors.New("网盘账号已禁用")
-	}
-	if acct.Provider != model.StrmProvider115 {
-		return nil, errors.New("该账号不是 115 网盘账号")
-	}
-	provider, err := s.providerFor(ctx, acct)
-	if err != nil {
-		return nil, err
-	}
-	oc, ok := provider.(cloud.OpenAPI115Provider)
-	if !ok {
-		return nil, errors.New("115 驱动未实现开放平台接口")
-	}
-	return oc.OpenClient(), nil
-}
-
 // providerFor 依据账号配置构建网盘驱动。
 func (s *StrmService) providerFor(ctx context.Context, acct *model.StrmAccount) (cloud.Provider, error) {
 	if acct != nil && acct.Provider == model.StrmProvider115 {
@@ -631,265 +394,7 @@ func (s *StrmService) isCurrent115Client(accountID string, client *cloud115.Open
 	return ok && openProvider.OpenClient() == client
 }
 
-// ─── 全局设置 ──────────────────────────────────────────────────────────────────
-
-// GetStrmSettings 返回全局 strm 设置（含默认值）。
-func (s *StrmService) GetStrmSettings(ctx context.Context) (map[string]string, error) {
-	out := map[string]string{}
-	for key, def := range StrmSettingDefs {
-		value, err := s.repo.Setting.Get(ctx, key)
-		if err != nil {
-			return nil, err
-		}
-		if strings.TrimSpace(value) == "" {
-			value = def.Default
-		}
-		out[key] = value
-	}
-	return out, nil
-}
-
-// UpdateStrmSettings 校验并保存全局 strm 设置。
-func (s *StrmService) UpdateStrmSettings(ctx context.Context, values map[string]string) error {
-	for key, value := range values {
-		def, ok := StrmSettingDefs[key]
-		if !ok {
-			continue
-		}
-		value = strings.TrimSpace(value)
-		switch def.Kind {
-		case "number":
-			n, err := strconv.Atoi(value)
-			if err != nil || n < 0 {
-				return fmt.Errorf("%s 必须是正整数", def.Label)
-			}
-		case "bool":
-			if value != "true" && value != "false" {
-				return fmt.Errorf("%s 必须是 true/false", def.Label)
-			}
-		case "choice":
-			if !strmContains(def.Choices, value) {
-				return fmt.Errorf("%s 取值不合法", def.Label)
-			}
-		}
-		if err := s.repo.Setting.Set(ctx, key, value); err != nil {
-			return err
-		}
-	}
-	s.sync115RelayKey(ctx)
-	return nil
-}
-
-// strmSetting 读取单个 strm 设置（带默认值）。
-func (s *StrmService) strmSetting(ctx context.Context, key string) string {
-	value, err := s.repo.Setting.Get(ctx, key)
-	if err == nil && strings.TrimSpace(value) != "" {
-		return strings.TrimSpace(value)
-	}
-	def, ok := StrmSettingDefs[key]
-	if ok {
-		return def.Default
-	}
-	return ""
-}
-
-func (s *StrmService) strmIntSetting(ctx context.Context, key string, fallback int) int {
-	value := s.strmSetting(ctx, key)
-	if value == "" {
-		return fallback
-	}
-	n, err := strconv.Atoi(value)
-	if err != nil || n < 0 {
-		return fallback
-	}
-	return n
-}
-
-// ─── 同步目录 ──────────────────────────────────────────────────────────────────
-
-// ListSyncPaths 返回全部同步目录。
-func (s *StrmService) ListSyncPaths(ctx context.Context) ([]model.StrmSyncPath, error) {
-	return s.repo.StrmSyncPath.List(ctx)
-}
-
-// ListSyncRecords 返回同步记录。
-func (s *StrmService) ListSyncRecords(ctx context.Context, pathID string, limit int) ([]model.StrmSyncRecord, error) {
-	return s.repo.StrmSyncRecord.List(ctx, pathID, limit)
-}
-
-// DeleteSyncRecord 删除单条同步记录。
-func (s *StrmService) DeleteSyncRecord(ctx context.Context, id string) error {
-	if err := s.repo.StrmSyncRecord.Delete(ctx, id); err != nil {
-		return err
-	}
-	return nil
-}
-
-// ClearSyncRecords 清空某同步目录（pathID 为空则全部）的同步记录，返回删除条数。
-func (s *StrmService) ClearSyncRecords(ctx context.Context, pathID string) (int64, error) {
-	if pathID != "" {
-		return s.repo.StrmSyncRecord.DeleteBySyncPathID(ctx, pathID)
-	}
-	var total int64
-	// 全量清空：分页拉取物理删除所有记录
-	for {
-		rows, err := s.repo.StrmSyncRecord.List(ctx, "", 200)
-		if err != nil {
-			return total, err
-		}
-		if len(rows) == 0 {
-			return total, nil
-		}
-		for _, rec := range rows {
-			if err := s.repo.StrmSyncRecord.Delete(ctx, rec.ID); err != nil {
-				return total, err
-			}
-		}
-		total += int64(len(rows))
-	}
-}
-
-// CreateSyncPath 校验并创建同步目录。
-func (s *StrmService) CreateSyncPath(ctx context.Context, p *model.StrmSyncPath) (*model.StrmSyncPath, error) {
-	if err := s.validateSyncPath(ctx, p); err != nil {
-		return nil, err
-	}
-	if strings.TrimSpace(p.Name) == "" {
-		p.Name = "同步目录 " + time.Now().Format("01-02 15:04")
-	}
-	if p.SyncMode == "" {
-		p.SyncMode = model.StrmSyncTypeIncremental
-	}
-	if p.EnableCron && strings.TrimSpace(p.Cron) == "" {
-		return nil, errors.New("启用定时同步需要填写 cron 表达式")
-	}
-	if err := s.repo.StrmSyncPath.Create(ctx, p); err != nil {
-		return nil, err
-	}
-	return p, nil
-}
-
-// UpdateSyncPath 更新同步目录（运行中禁止修改），保留同步状态字段。
-func (s *StrmService) UpdateSyncPath(ctx context.Context, id string, p *model.StrmSyncPath) (*model.StrmSyncPath, error) {
-	existing, err := s.repo.StrmSyncPath.FindByID(ctx, id)
-	if err != nil || existing == nil {
-		return nil, errNotFoundOr(err, "同步目录不存在")
-	}
-	if s.IsSyncRunning(id) {
-		return nil, errors.New("该目录正在同步中，请先取消")
-	}
-	if err := s.validateSyncPath(ctx, p); err != nil {
-		return nil, err
-	}
-	p.ID = existing.ID
-	p.CreatedAt = existing.CreatedAt
-	p.LastSyncAt = existing.LastSyncAt
-	p.LastSyncStatus = existing.LastSyncStatus
-	p.LastSyncMessage = existing.LastSyncMessage
-	if p.SyncMode == "" {
-		p.SyncMode = existing.SyncMode
-		if p.SyncMode == "" {
-			p.SyncMode = model.StrmSyncTypeIncremental
-		}
-	}
-	if p.EnableCron && strings.TrimSpace(p.Cron) == "" {
-		return nil, errors.New("启用定时同步需要填写 cron 表达式")
-	}
-	if err := s.repo.StrmSyncPath.Update(ctx, p); err != nil {
-		return nil, err
-	}
-	return p, nil
-}
-
-// DeleteSyncPath 删除同步目录（运行中禁止删除）。
-func (s *StrmService) DeleteSyncPath(ctx context.Context, id string) error {
-	if s.IsSyncRunning(id) {
-		return errors.New("该目录正在同步中，请先取消")
-	}
-	return s.repo.StrmSyncPath.Delete(ctx, id)
-}
-
 // ─── 工具 ──────────────────────────────────────────────────────────────────────
-func (s *StrmService) validateSyncPath(ctx context.Context, p *model.StrmSyncPath) error {
-	p.Provider = strings.TrimSpace(p.Provider)
-	if p.Provider == "" {
-		return errors.New("请选择同步类型")
-	}
-	if p.Provider == model.StrmProviderLocal {
-		p.AccountID = ""
-		if strings.TrimSpace(p.RemotePath) == "" {
-			return errors.New("本地同步需要填写源目录")
-		}
-	} else {
-		if strings.TrimSpace(p.AccountID) == "" {
-			return errors.New("请选择网盘账号")
-		}
-		acct, err := s.repo.StrmAccount.FindByID(ctx, p.AccountID)
-		if err != nil || acct == nil {
-			return errNotFoundOr(err, "网盘账号不存在")
-		}
-		if acct.Provider != p.Provider {
-			return errors.New("网盘账号类型与同步类型不一致")
-		}
-	}
-	if strings.TrimSpace(p.LocalPath) == "" {
-		return errors.New("请填写本地输出目录")
-	}
-	if err := ensureLocalDir(p.LocalPath); err != nil {
-		return fmt.Errorf("本地输出目录不可用：%w", err)
-	}
-	return nil
-}
-
-// strmDefaultBaseURL 兜底默认：所有地址配置都为空时使用本机监听地址。
-func strmDefaultBaseURL(cfg *config.Config) string {
-	port := 8080
-	if cfg != nil && cfg.App.Port > 0 {
-		port = cfg.App.Port
-	}
-	return fmt.Sprintf("http://127.0.0.1:%d", port)
-}
-
-// strmEffectiveConfig 合并全局设置与同步目录覆盖，得出生效配置。
-func (s *StrmService) strmEffectiveConfig(ctx context.Context, p *model.StrmSyncPath) (*strmPathConfig, error) {
-	cfg := &strmPathConfig{
-		BaseURL:     firstNonEmpty(p.StrmBaseURL, s.strmSetting(ctx, StrmSettingBaseURL), PublicServerURL(ctx, s.repo, s.cfg), strmDefaultBaseURL(s.cfg)),
-		VideoExt:    csvSplit(firstNonEmpty(p.VideoExt, s.strmSetting(ctx, StrmSettingVideoExt), StrmDefaultVideoExt)),
-		MetaExt:     csvSplit(firstNonEmpty(p.MetaExt, s.strmSetting(ctx, StrmSettingMetaExt), StrmDefaultMetaExt)),
-		ExcludeName: csvSplit(firstNonEmpty(p.ExcludeName, s.strmSetting(ctx, StrmSettingExcludeName), StrmDefaultExclude)),
-		MinSize:     p.MinVideoSizeMB * 1 << 20,
-		AddPath:     p.AddPath,
-	}
-	if cfg.MinSize <= 0 && p.MinVideoSizeMB <= 0 {
-		m := s.strmIntSetting(ctx, StrmSettingMinVideoSizeMB, 0)
-		cfg.MinSize = int64(m) * 1 << 20
-	}
-	if cfg.AddPath < 1 || cfg.AddPath > 3 {
-		if v, err := strconv.Atoi(s.strmSetting(ctx, StrmSettingAddPath)); err == nil && v >= 1 && v <= 3 {
-			cfg.AddPath = v
-		} else {
-			cfg.AddPath = 1
-		}
-	}
-	// 目录级开关是具体值（前端默认从全局默认值带入），不再叠加全局设置
-	cfg.DownloadMeta = p.DownloadMeta
-	cfg.UploadMeta = p.UploadMeta
-	cfg.DeleteDir = p.DeleteDir
-	cfg.KeepExt = p.KeepExt
-	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
-	return cfg, nil
-}
-
-func csvSplit(value string) []string {
-	parts := strings.Split(value, ",")
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		if p := strings.TrimSpace(strings.ToLower(part)); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
 
 func strmContains(list []string, target string) bool {
 	for _, item := range list {
@@ -935,11 +440,6 @@ var StrmProviderLabels = map[string]string{
 }
 
 const defaultStrmUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MeBox-Strm/1.0"
-
-// ensureLocalDir 创建本地输出目录。
-func ensureLocalDir(dir string) error {
-	return os.MkdirAll(sanitizeLocalPath(dir), 0o755)
-}
 
 // windowsReservedNames 包含 Windows 系统底层保留的设备名称（大小写不敏感）。
 var windowsReservedNames = map[string]bool{
@@ -1021,33 +521,6 @@ func cleanEntryName(name string, isDir bool) string {
 	return cleanBase + cleanExt
 }
 
-// sanitizeRelativePath 清理相对路径中的非法字符与首尾点空格，确保跨操作系统路径合法。
-func sanitizeRelativePath(rel string) string {
-	rel = strings.TrimSpace(rel)
-	if rel == "" {
-		return ""
-	}
-	rel = strings.ReplaceAll(rel, "\\", "/")
-	parts := strings.Split(rel, "/")
-	out := make([]string, 0, len(parts))
-	for i, part := range parts {
-		part = strings.TrimSpace(part)
-		if part == "" || part == "." || part == ".." {
-			continue
-		}
-		isDir := i < len(parts)-1
-		clean := cleanEntryName(part, isDir)
-		if clean == "" || clean == "." || clean == ".." {
-			continue
-		}
-		out = append(out, clean)
-	}
-	if len(out) == 0 {
-		return ""
-	}
-	return filepath.Join(out...)
-}
-
 // sanitizeLocalPath 对本地全路径中除根目录/盘符/UNC之外的各级目录及文件名进行跨平台非法字符清洗。
 func sanitizeLocalPath(p string) string {
 	p = strings.TrimSpace(p)
@@ -1085,106 +558,6 @@ func sanitizeLocalPath(p string) string {
 		return filepath.Clean(filepath.Join(cleanedParts...))
 	}
 	return filepath.Clean(filepath.Join(prefix, filepath.Join(cleanedParts...)))
-}
-
-// joinLocalRel 拼接本地目标路径并校验不越出根目录。
-func joinLocalRel(root, rel string) (string, error) {
-	root = filepath.Clean(root)
-	cleanRel := sanitizeRelativePath(rel)
-	if cleanRel == "" {
-		return "", errors.New("无效相对路径")
-	}
-	target := filepath.Clean(filepath.Join(root, cleanRel))
-	relToRoot, err := filepath.Rel(root, target)
-	if err != nil || strings.HasPrefix(relToRoot, "..") || (relToRoot == "." && target != root) {
-		return "", errors.New("本地路径越界")
-	}
-	return target, nil
-}
-
-// strmPathConfig 是同步目录的生效配置快照。
-type strmPathConfig struct {
-	BaseURL      string
-	VideoExt     []string
-	MetaExt      []string
-	ExcludeName  []string
-	MinSize      int64
-	AddPath      int
-	DownloadMeta bool
-	UploadMeta   bool
-	DeleteDir    bool
-	KeepExt      bool
-}
-
-// ─── 本地目录浏览（添加同步目录用，兼容 Windows/Linux） ─────────────────────────
-
-// StrmLocalDirEntry 是本地目录选择器的一个条目。
-type StrmLocalDirEntry struct {
-	Name string `json:"name"`
-	Path string `json:"path"`
-}
-
-// StrmLocalDirList 是本地目录浏览结果。
-type StrmLocalDirList struct {
-	Roots    bool                `json:"roots"`             // true=正在显示根/盘符列表
-	Parent   string              `json:"parent,omitempty"`  // 上级目录（为空表示没有）
-	Current  string              `json:"current,omitempty"` // 当前目录
-	Children []StrmLocalDirEntry `json:"children"`
-}
-
-// ListStrmLocalDirs 列出本地目录的子目录；path 为空时返回根/盘符列表。
-func (s *StrmService) ListStrmLocalDirs(ctx context.Context, path string) (*StrmLocalDirList, error) {
-	path = strings.TrimSpace(path)
-	if path == "" {
-		if isWindows() {
-			// 列出存在的盘符
-			children := make([]StrmLocalDirEntry, 0, 4)
-			for _, letter := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ" {
-				vol := string(letter) + ":\\"
-				if _, err := os.Stat(vol); err == nil {
-					children = append(children, StrmLocalDirEntry{Name: vol, Path: vol})
-				}
-			}
-			if len(children) == 0 {
-				children = append(children, StrmLocalDirEntry{Name: "C:\\", Path: "C:\\"})
-			}
-			return &StrmLocalDirList{Roots: true, Children: children}, nil
-		}
-		return &StrmLocalDirList{Roots: true, Children: []StrmLocalDirEntry{{Name: "/", Path: "/"}}}, nil
-	}
-
-	clean := filepath.Clean(path)
-	info, err := os.Stat(clean)
-	if err != nil {
-		return nil, fmt.Errorf("目录不可访问：%w", err)
-	}
-	if !info.IsDir() {
-		return nil, errors.New("所选路径不是目录")
-	}
-	entries, err := os.ReadDir(clean)
-	if err != nil {
-		return nil, fmt.Errorf("读取目录失败：%w", err)
-	}
-	children := make([]StrmLocalDirEntry, 0, len(entries))
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		if strings.HasPrefix(entry.Name(), ".") && entry.Name() != "." && entry.Name() != ".." {
-			continue // 隐藏目录不显示（避免噪音）
-		}
-		children = append(children, StrmLocalDirEntry{
-			Name: entry.Name(),
-			Path: filepath.Join(clean, entry.Name()),
-		})
-	}
-	sort.Slice(children, func(i, j int) bool { return children[i].Name < children[j].Name })
-
-	parent := filepath.Dir(clean)
-	if parent == clean {
-		parent = "" // 已到根/盘符根
-	}
-	return &StrmLocalDirList{Parent: parent, Current: clean, Children: children}, nil
 }
 
 func isWindows() bool {

@@ -4,7 +4,13 @@ import { LibraryScrapeSettingsDialog } from './LibraryScrapeSettingsDialog'
 import { LibraryStorageStats } from './LibraryStorageStats'
 import { useAdminLibraryPanel } from './useAdminLibraryPanel'
 
-export function AdminLibraryPanel() {
+/**
+ * 库管理面板：创建表单 + 库表格 + 刮削设置。
+ *
+ * `showStorage` 为 false 时不再内嵌存储统计，供「媒体库管理」页把存储
+ * 与质量合并到单独分区，避免同一页出现两份统计。
+ */
+export function AdminLibraryPanel({ showStorage = true }: { showStorage?: boolean } = {}) {
   const { libs, createForm, editableRoots, rootActions, libraryActions } = useAdminLibraryPanel()
 
   return (
@@ -48,7 +54,7 @@ export function AdminLibraryPanel() {
         onSave={libraryActions.saveLibraryScrapeSettings}
         onClose={libraryActions.closeLibraryScrapeSettings}
       />
-      <LibraryStorageStats />
+      {showStorage ? <LibraryStorageStats /> : null}
     </div>
   )
 }

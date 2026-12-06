@@ -1,8 +1,10 @@
 /**
  * Emby 官方 MediaStream（emby_openapi.json#/components/schemas/MediaStream）。
  *
- * 媒体探测、原生详情接口与 Emby 兼容层共用同一份字段集合：这里不多也不少，
- * 未探测到的字段后端直接省略，前端按「有值才展示」渲染。
+ * 媒体探测、原生详情接口与 Emby 兼容层共用同一份字段集合：与官方定义一一对应，
+ * 唯一例外是 VideoRangeType（Emby 4.8 / Jellyfin 已有、本项目 openapi 快照未收录），
+ * 第三方客户端靠它区分杜比视界。
+ * 未探测到的字段后端直接省略，前端按「有值才展示」渲染；
  * 布尔字段缺省表示「未探测」，false 是探测结论。
  */
 export interface EmbyMediaStream {
@@ -17,8 +19,18 @@ export interface EmbyMediaStream {
   CodecTimeBase?: string
   Title?: string
   Extradata?: string
-  /** 只有 HDR / SDR 两态。 */
+  /** Emby 官方口径只有 HDR / SDR 两态；杜比视界 Profile 细分看 MediaInfo.hdr_format。 */
   VideoRange?: string
+  /**
+   * Jellyfin 的细化枚举：SDR / HDR10 / HDR10Plus / HLG / DOVI / DOVIWithEL /
+   * DOVIWithHDR10 / DOVIWithHLG。Jellyfin 系客户端据此显示「Dolby Vision」。
+   */
+  VideoRangeType?: string
+  /**
+   * Emby 官方推荐的枚举：None / Hdr10 / Hdr10Plus / HyperLogGamma / DolbyVision。
+   * Emby 客户端据此显示「Dolby Vision」，比纯文本的 VideoRange 稳定。
+   */
+  ExtendedVideoType?: string
   DisplayTitle?: string
   DisplayLanguage?: string
   NalLengthSize?: string
@@ -69,6 +81,12 @@ export interface MediaInfo {
   bit_rate_known: boolean
   size_bytes?: number
   size_source?: string
+  /**
+   * 主视频轨的动态范围细分：dolby_vision_p5 / dolby_vision_p7 /
+   * dolby_vision_p8 / dolby_vision / hdr10_plus / hdr10 / hlg。
+   * Emby 的 VideoRange 只有 HDR/SDR 两态，杜比视界 Profile 差异看这个字段。
+   */
+  hdr_format?: string
   /** 只包含探测到的轨道（外加文件系统发现的外挂字幕）。 */
   MediaStreams: EmbyMediaStream[]
   chapters?: MediaInfoChapter[]

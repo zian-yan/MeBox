@@ -40,10 +40,6 @@ func Register(r *gin.Engine, cfg *config.Config, log *zap.Logger, svc *service.C
 		// <iframe src>，同样带不了 JWT，鉴权靠绑定待办 ID 的 HMAC 签名。
 		api.GET("/reader/browser/page", readerBrowserPageHandler(svc))
 		api.GET("/reader/browser/asset", readerBrowserAssetHandler(svc))
-		// 115 中继/CloudDrive 授权回跳（authorization_id 会话 + 共享密钥校验）
-		api.POST("/strm/oauth/callback", strm115OAuthCallbackHandler(svc))
-		api.GET("/strm/oauth/callback", strm115OAuthCallbackHandler(svc))
-
 		registerPublicAuthRoutes(api, svc, log)
 
 		registerMobileRoutes(api, svc, log)

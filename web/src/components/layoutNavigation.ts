@@ -2,9 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Clock,
   AlertTriangle,
-  CloudDownload,
   ListChecks as SetupIcon,
-  FileOutput,
   Heart,
   Home,
   Library,
@@ -40,13 +38,11 @@ export type MobileBottomNavItem = {
 /** Desktop admin sidebar and admin mobile drawer. */
 export const LAYOUT_NAV_ITEMS: LayoutNavItem[] = [
   { to: '/profile', label: '个人资料', icon: User },
-  { to: '/libraries?from=admin', label: '媒体库', icon: Library },
+  { to: '/admin/libraries', label: '媒体库管理', icon: Library, adminOnly: true },
   { to: '/queue', label: '任务队列', icon: ListChecks, adminOnly: true },
   { to: '/quality', label: '媒体质量', icon: AlertTriangle, adminOnly: true },
   { to: '/setup', label: '首次配置', icon: SetupIcon, adminOnly: true },
   { to: '/admin', label: '用户管理', icon: Users, adminOnly: true },
-  { to: '/strm', label: 'STRM 管理', icon: FileOutput, adminOnly: true },
-  { to: '/cloud-downloads', label: '云下载', icon: CloudDownload, adminOnly: true },
   { to: '/settings', label: '系统设置', icon: Settings, adminOnly: true },
 ]
 
@@ -87,42 +83,13 @@ export function isRootMediaPath(pathname: string): boolean {
   return ROOT_MEDIA_PATHS.has(pathname)
 }
 
-/** Admin-entry query used to open the management sidebar on library pages. */
-export function isAdminEntrySearch(search: string): boolean {
-  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
-  return (
-    params.get('from') === 'admin' ||
-    params.get('from') === 'settings' ||
-    params.get('manage') === '1'
-  )
-}
-
 export function isLibraryPath(pathname: string): boolean {
   return pathname === '/libraries' || pathname.startsWith('/library')
 }
 
-/**
- * Sidebar active state must honor query strings. NavLink only matches pathname,
- * so `/libraries` and `/libraries?from=admin` would otherwise both highlight.
- */
-export function isSidebarLinkActive(
-  to: string,
-  pathname: string,
-  search: string,
-  end?: boolean,
-): boolean {
-  const [toPath, toQuery = ''] = to.split('?')
-  const toIsAdminLibrary = toPath === '/libraries' && isAdminEntrySearch(toQuery)
-  const toIsMediaLibrary = toPath === '/libraries' && !toIsAdminLibrary
-
-  if (toIsAdminLibrary) {
-    return isLibraryPath(pathname) && isAdminEntrySearch(search)
-  }
-  if (toIsMediaLibrary) {
-    return isLibraryPath(pathname) && !isAdminEntrySearch(search)
-  }
-
-  return end ? pathname === toPath : pathname === toPath || pathname.startsWith(`${toPath}/`)
+/** 侧边栏高亮：带 `end` 的链接要求精确匹配，其余按路径前缀匹配子路由。 */
+export function isSidebarLinkActive(to: string, pathname: string, end?: boolean): boolean {
+  return end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)
 }
 
 export function resolveHeaderBack(pathname: string): HeaderBackTarget | null {
@@ -145,9 +112,6 @@ export function resolveHeaderBack(pathname: string): HeaderBackTarget | null {
   if (pathname === '/scraper/queue') {
     return { to: '/queue', label: '任务队列' }
   }
-  if (pathname === '/strm/downloads' || pathname === '/strm/uploads') {
-    return { to: '/strm', label: 'STRM 管理' }
-  }
   if (
     pathname === '/profile' ||
     pathname === '/dlna' ||
@@ -159,10 +123,10 @@ export function resolveHeaderBack(pathname: string): HeaderBackTarget | null {
   if (
     pathname === '/settings' ||
     pathname === '/admin' ||
+    pathname === '/admin/libraries' ||
     pathname === '/queue' ||
     pathname === '/quality' ||
-    pathname === '/setup' ||
-    pathname === '/strm'
+    pathname === '/setup'
   ) {
     return { to: '/', label: '首页' }
   }

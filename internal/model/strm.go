@@ -1,8 +1,8 @@
-// STRM 管理子系统数据模型。
+// STRM 播放链路数据模型。
 //
-// 参考 QMediaSync 的 STRM 同步设计：网盘账号（account）+ 同步目录（sync path）
-// 生成 .strm 文件（内容为指向本服务播放端点的一行 URL），视频元数据文件经
-// 下载/上传队列与远端网盘双向同步。
+// STRM 同步/下载/上传等管理能力已下线，只保留播放与远程 Emby 挂载需要的数据：
+// 网盘账号（凭据 + 远端 Emby 线路）与同步目录（作为本地 .strm 播放的白名单）。
+// 历史同步记录、下载/上传队列、目录缓存表保留在数据库中但不再建模读写。
 package model
 
 import "time"
@@ -16,7 +16,7 @@ const (
 	StrmProviderEmbyRemote = "emby_remote" // 远程 Emby 服务器（API 网关聚合挂载，不走 STRM 同步）
 )
 
-// StrmAccount 是一个网盘账号（STRM 同步数据源凭据）。
+// StrmAccount 是一个网盘账号（播放换链凭据；provider=emby_remote 时是远程 Emby 挂载）。
 type StrmAccount struct {
 	Base
 	Name           string     `gorm:"size:128" json:"name"`             // 展示名
@@ -28,8 +28,8 @@ type StrmAccount struct {
 	LastTestOK     bool       `json:"last_test_ok"`
 }
 
-// StrmSyncPath 是一条 STRM 同步目录配置：把网盘（或本地）某目录下的视频生成
-// .strm 文件写到 LocalPath，元数据按需下载/上传。
+// StrmSyncPath 是一条 STRM 目录配置。同步能力下线后它只作为本地 .strm 播放的
+// 路径映射白名单（Provider/RemotePath/Enabled），其余同步参数保留以兼容既有数据。
 type StrmSyncPath struct {
 	Base
 	Name       string `gorm:"size:128" json:"name"`            // 展示名
@@ -63,88 +63,4 @@ type StrmSyncPath struct {
 	LastSyncMessage string     `gorm:"size:1024" json:"last_sync_message"`
 }
 
-// STRM 同步类型。
-const (
-	StrmSyncTypeIncremental = "incremental"
-	StrmSyncTypeFull        = "full"
-)
 
-// StrmSyncRecord 是一次同步执行的记录。
-const (
-	StrmSyncRecordPending  = "pending"
-	StrmSyncRecordRunning  = "running"
-	StrmSyncRecordDone     = "done"
-	StrmSyncRecordFailed   = "failed"
-	StrmSyncRecordCanceled = "canceled"
-)
-
-type StrmSyncRecord struct {
-	Base
-	SyncPathID string     `gorm:"size:36;index" json:"sync_path_id"`
-	SyncType   string     `gorm:"size:32;default:'incremental'" json:"sync_type"` // incremental / full
-	Status     string     `gorm:"size:16;index" json:"status"`
-	Total      int64      `json:"total"`    // 远端发现的文件总数
-	NewStrm    int64      `json:"new_strm"` // 本次新建/更新的 strm 数
-	NewMeta    int64      `json:"new_meta"` // 本次入队的元数据下载数
-	Uploaded   int64      `json:"uploaded"` // 本次入队的上传数
-	Pruned     int64      `json:"pruned"`   // 本次清理的本地多余文件数
-	Skipped    int64      `json:"skipped"`  // 内容未变化跳过的 strm 数
-	Message    string     `gorm:"size:1024" json:"message"`
-	StartedAt  *time.Time `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at"`
-}
-
-// STRM 任务状态。
-const (
-	StrmTaskPending  = "pending"
-	StrmTaskRunning  = "running"
-	StrmTaskDone     = "done"
-	StrmTaskFailed   = "failed"
-	StrmTaskCanceled = "canceled"
-)
-
-// StrmDownloadTask 是 strm 元数据下载队列任务（远端网盘 → 本地）。
-type StrmDownloadTask struct {
-	Base
-	SyncPathID string     `gorm:"size:36;index" json:"sync_path_id"`
-	AccountID  string     `gorm:"size:36;index" json:"account_id"`
-	Provider   string     `gorm:"size:32" json:"provider"`
-	FileName   string     `gorm:"size:512" json:"file_name"`
-	RemoteRef  string     `gorm:"size:1024" json:"remote_ref"` // 远端文件引用（pickcode / 路径）
-	RemoteDir  string     `gorm:"size:1024" json:"remote_dir"`
-	LocalPath  string     `gorm:"size:1024" json:"local_path"` // 本地目标文件
-	Size       int64      `json:"size"`
-	Status     string     `gorm:"size:16;index" json:"status"`
-	Error      string     `gorm:"size:1024" json:"error"`
-	RetryCount int        `json:"retry_count"`
-	NextTryAt  *time.Time `json:"next_try_at"` // 失败重试退避；空或已过则可被认领
-	StartedAt  *time.Time `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at"`
-}
-
-// StrmUploadTask 是 strm 元数据上传队列任务（本地 → 远端网盘）。
-type StrmUploadTask struct {
-	Base
-	SyncPathID string     `gorm:"size:36;index" json:"sync_path_id"`
-	AccountID  string     `gorm:"size:36;index" json:"account_id"`
-	Provider   string     `gorm:"size:32" json:"provider"`
-	FileName   string     `gorm:"size:512" json:"file_name"`
-	LocalPath  string     `gorm:"size:1024" json:"local_path"`  // 本地源文件
-	RemotePath string     `gorm:"size:1024" json:"remote_path"` // 远端目标路径
-	RemoteRef  string     `gorm:"size:1024" json:"remote_ref"`  // 上传前：远端同名旧文件 ID（逗号分隔，覆盖前先删）；上传成功后：新文件 ID
-	Size       int64      `json:"size"`
-	Status     string     `gorm:"size:16;index" json:"status"`
-	Error      string     `gorm:"size:1024" json:"error"`
-	RetryCount int        `json:"retry_count"`
-	NextTryAt  *time.Time `json:"next_try_at"` // 失败重试退避；空或已过则可被认领
-	StartedAt  *time.Time `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at"`
-}
-
-// StrmDirCache 缓存远端网盘目录 ID 与相对路径映射（支持 115 增量同步秒级寻址）。
-type StrmDirCache struct {
-	Base
-	SyncPathID string `gorm:"size:36;index:idx_strm_dir_cache,priority:1" json:"sync_path_id"`
-	DirID      string `gorm:"size:128;index:idx_strm_dir_cache,priority:2" json:"dir_id"`
-	Path       string `gorm:"size:1024" json:"path"` // 相对根目录的路径
-}

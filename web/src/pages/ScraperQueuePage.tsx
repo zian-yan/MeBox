@@ -22,7 +22,7 @@ import {
 import { ARTWORK, imageURL } from '../api/client'
 import { scraperAPI } from '../api/scraper'
 import type { ScrapeQueueSnapshot, ScrapeTask, ScrapeTaskStatus } from '../types/scraper'
-import { apiErrorMessage, formatTime, taskStatusMeta } from './StrmManagePage'
+import { apiErrorMessage, formatTime, taskStatusMeta } from './sharedFormat'
 import { ScrapeDetailModal } from './scraper-queue/ScrapeDetailModal'
 import { PROVIDER_LABELS } from './scraper-queue/scrapeLabels'
 import { copyToClipboard, useTaskSelection } from './queue-shared'

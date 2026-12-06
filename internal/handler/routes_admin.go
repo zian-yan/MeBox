@@ -21,7 +21,6 @@ func registerAdminRoutes(api *gin.RouterGroup, cfg *config.Config, svc *service.
 	registerAdminAPIConfigRoutes(admin, svc)
 	registerAdminRecognitionWordRoutes(admin, svc)
 	registerAdminStrmRoutes(admin, svc)
-	registerAdminCloudDownloadRoutes(admin, svc)
 	registerAdminScraperRoutes(admin, svc)
 	registerAdminDatabaseRoutes(admin, svc)
 
@@ -48,54 +47,15 @@ func registerAdminScraperRoutes(admin *gin.RouterGroup, svc *service.Container) 
 	admin.POST("/libraries/:id/repair-rescrape", enqueueLibraryScrapeHandler(svc))
 }
 
+// registerAdminStrmRoutes 只保留账号维度：远程 Emby 挂载（provider=emby_remote）
+// 仍需要账号 CRUD 与连通性测试。STRM 同步目录、同步记录、下载/上传队列、
+// 全局设置、115 扫码授权、远端目录浏览与本地目录选择端点已随管理模块下线。
 func registerAdminStrmRoutes(admin *gin.RouterGroup, svc *service.Container) {
 	admin.GET("/strm/accounts", listStrmAccountsHandler(svc))
 	admin.POST("/strm/accounts", createStrmAccountHandler(svc))
 	admin.PUT("/strm/accounts/:id", updateStrmAccountHandler(svc))
 	admin.DELETE("/strm/accounts/:id", deleteStrmAccountHandler(svc))
 	admin.POST("/strm/accounts/:id/test", testStrmAccountHandler(svc))
-	admin.GET("/strm/accounts/:id/list", listStrmRemoteDirHandler(svc))
-	admin.GET("/strm/accounts/:id/resolve", resolveStrmRemoteDirHandler(svc))
-	admin.GET("/strm/115/sources", listStrm115SourcesHandler(svc))
-	admin.POST("/strm/accounts/:id/oauth/start", startStrm115OAuthHandler(svc))
-	admin.POST("/strm/accounts/:id/oauth/poll", pollStrm115OAuthHandler(svc))
-
-	admin.GET("/strm/settings", getStrmSettingsHandler(svc))
-	admin.PUT("/strm/settings", updateStrmSettingsHandler(svc))
-
-	admin.GET("/strm/paths", listStrmSyncPathsHandler(svc))
-	admin.POST("/strm/paths", createStrmSyncPathHandler(svc))
-	admin.PUT("/strm/paths/:id", updateStrmSyncPathHandler(svc))
-	admin.DELETE("/strm/paths/:id", deleteStrmSyncPathHandler(svc))
-	admin.POST("/strm/paths/:id/sync", startStrmSyncHandler(svc))
-	admin.POST("/strm/paths/:id/cancel", cancelStrmSyncHandler(svc))
-	admin.GET("/strm/records", listStrmSyncRecordsHandler(svc))
-	admin.DELETE("/strm/records/:id", deleteStrmSyncRecordHandler(svc))
-	admin.DELETE("/strm/records", clearStrmSyncRecordsHandler(svc))
-	admin.GET("/strm/local-dirs", listStrmLocalDirsHandler(svc))
-
-	admin.GET("/strm/downloads", downloadQueueHandler(svc))
-	admin.POST("/strm/downloads/:id/cancel", cancelStrmDownloadHandler(svc))
-	admin.POST("/strm/downloads/:id/retry", retryStrmDownloadHandler(svc))
-	admin.DELETE("/strm/downloads/:id", deleteStrmDownloadHandler(svc))
-	admin.POST("/strm/downloads/batch", batchActionDownloadsHandler(svc))
-	admin.POST("/strm/downloads/clear-done", clearDoneDownloadsHandler(svc))
-	admin.POST("/strm/downloads/clear-finished", clearFinishedDownloadsHandler(svc))
-	admin.POST("/strm/downloads/clear-canceled", clearCanceledDownloadsHandler(svc))
-	admin.POST("/strm/downloads/clear-failed", clearFailedDownloadsHandler(svc))
-	admin.POST("/strm/downloads/retry-failed", retryAllFailedDownloadsHandler(svc))
-	admin.POST("/strm/downloads/cancel-pending", cancelPendingDownloadsHandler(svc))
-	admin.GET("/strm/uploads", uploadQueueHandler(svc))
-	admin.POST("/strm/uploads/:id/cancel", cancelStrmUploadHandler(svc))
-	admin.POST("/strm/uploads/:id/retry", retryStrmUploadHandler(svc))
-	admin.DELETE("/strm/uploads/:id", deleteStrmUploadHandler(svc))
-	admin.POST("/strm/uploads/batch", batchActionUploadsHandler(svc))
-	admin.POST("/strm/uploads/clear-done", clearDoneUploadsHandler(svc))
-	admin.POST("/strm/uploads/clear-finished", clearFinishedUploadsHandler(svc))
-	admin.POST("/strm/uploads/clear-canceled", clearCanceledUploadsHandler(svc))
-	admin.POST("/strm/uploads/clear-failed", clearFailedUploadsHandler(svc))
-	admin.POST("/strm/uploads/retry-failed", retryAllFailedUploadsHandler(svc))
-	admin.POST("/strm/uploads/cancel-pending", cancelPendingUploadsHandler(svc))
 }
 
 func registerAdminUserRoutes(admin *gin.RouterGroup, svc *service.Container) {

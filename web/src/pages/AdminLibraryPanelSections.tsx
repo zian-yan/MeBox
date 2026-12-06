@@ -54,7 +54,11 @@ export function AdminLibraryCreateForm({
 
   return (
     <>
-      <form onSubmit={onSubmit} className="glass-panel grid gap-3 md:grid-cols-4">
+      <form
+        id="admin-library-create"
+        onSubmit={onSubmit}
+        className="glass-panel grid scroll-mt-24 gap-3 md:grid-cols-4"
+      >
         <input
           required={!createPerSubfolder}
           className="glass-input"

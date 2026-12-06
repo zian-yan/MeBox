@@ -74,7 +74,7 @@ type SidebarLinkProps = {
 
 export function SidebarLink({ to, icon, label, end, collapsed, child }: SidebarLinkProps) {
   const location = useLocation()
-  const isActive = isSidebarLinkActive(to, location.pathname, location.search, end)
+  const isActive = isSidebarLinkActive(to, location.pathname, end)
 
   return (
     <Link

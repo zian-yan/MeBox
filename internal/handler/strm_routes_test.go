@@ -20,7 +20,8 @@ import (
 	"github.com/truewhile/MeBox/internal/service"
 )
 
-// TestStrmAdminRoutes 冒烟测试 STRM 管理端点注册与 401 拦截。
+// TestStrmAdminRoutesAreRegistered 冒烟测试 STRM 播放端点与账号端点注册。
+// 同步目录 / 队列 / 设置 / 115 授权等管理端点已下线，需确认不再注册。
 func TestStrmAdminRoutesAreRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -38,33 +39,6 @@ func TestStrmAdminRoutesAreRegistered(t *testing.T) {
 		"PUT /api/admin/strm/accounts/:id",
 		"DELETE /api/admin/strm/accounts/:id",
 		"POST /api/admin/strm/accounts/:id/test",
-		"GET /api/admin/strm/accounts/:id/list",
-		"POST /api/admin/strm/accounts/:id/oauth/start",
-		"POST /api/admin/strm/accounts/:id/oauth/poll",
-		"GET /api/admin/strm/settings",
-		"PUT /api/admin/strm/settings",
-		"GET /api/admin/strm/paths",
-		"POST /api/admin/strm/paths",
-		"PUT /api/admin/strm/paths/:id",
-		"DELETE /api/admin/strm/paths/:id",
-		"POST /api/admin/strm/paths/:id/sync",
-		"POST /api/admin/strm/paths/:id/cancel",
-		"GET /api/admin/strm/records",
-		"GET /api/admin/strm/downloads",
-		"POST /api/admin/strm/downloads/:id/cancel",
-		"POST /api/admin/strm/downloads/:id/retry",
-		"POST /api/admin/strm/downloads/clear-finished",
-		"POST /api/admin/strm/downloads/clear-canceled",
-		"POST /api/admin/strm/downloads/retry-failed",
-		"POST /api/admin/strm/downloads/cancel-pending",
-		"GET /api/admin/strm/uploads",
-		"POST /api/admin/strm/uploads/:id/cancel",
-		"POST /api/admin/strm/uploads/:id/retry",
-		"POST /api/admin/strm/uploads/clear-done",
-		"POST /api/admin/strm/uploads/clear-finished",
-		"POST /api/admin/strm/uploads/clear-canceled",
-		"POST /api/admin/strm/uploads/retry-failed",
-		"POST /api/admin/strm/uploads/cancel-pending",
 		"GET /api/strm/play/:provider/:file",
 		"HEAD /api/strm/play/:provider/:file",
 	} {
@@ -72,9 +46,26 @@ func TestStrmAdminRoutesAreRegistered(t *testing.T) {
 			t.Fatalf("%s route is not registered", want)
 		}
 	}
+	for _, gone := range []string{
+		"GET /api/admin/strm/settings",
+		"GET /api/admin/strm/paths",
+		"POST /api/admin/strm/paths/:id/sync",
+		"GET /api/admin/strm/records",
+		"GET /api/admin/strm/downloads",
+		"GET /api/admin/strm/uploads",
+		"GET /api/admin/strm/local-dirs",
+		"GET /api/admin/strm/115/sources",
+		"POST /api/admin/strm/accounts/:id/oauth/start",
+		"POST /api/strm/oauth/callback",
+		"GET /api/admin/cloud-downloads",
+	} {
+		if routes[gone] {
+			t.Fatalf("%s route should have been removed", gone)
+		}
+	}
 }
 
-// TestStrmAccountsCRUD 用内存库走一遍账号/设置/同步目录接口。
+// TestStrmAccountsCRUD 用内存库走一遍账号接口与公开播放端点。
 func TestStrmAccountsCRUD(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db, err := gorm.Open(sqlite.Open("file:strm_handler?mode=memory&cache=shared"),
@@ -88,8 +79,7 @@ func TestStrmAccountsCRUD(t *testing.T) {
 	}
 	sqlDB.SetMaxOpenConns(4)
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	if err := db.AutoMigrate(&model.StrmAccount{}, &model.StrmSyncPath{}, &model.StrmSyncRecord{},
-		&model.StrmDownloadTask{}, &model.StrmUploadTask{}, &model.Setting{}); err != nil {
+	if err := db.AutoMigrate(&model.StrmAccount{}, &model.StrmSyncPath{}, &model.Setting{}); err != nil {
 		t.Fatal(err)
 	}
 	repos := repository.New(db)

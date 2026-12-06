@@ -11,18 +11,14 @@ import {
   LayoutWorkspace,
 } from './LayoutSections'
 import { MobileBottomNav } from './MobileBottomNav'
-import { isAdminEntrySearch, isPlayerRoute, shouldShowMobileBottomNav } from './layoutNavigation'
+import { isPlayerRoute, shouldShowMobileBottomNav } from './layoutNavigation'
 import { useLayoutPermissions } from './useLayoutPermissions'
 import { useLayoutProfiles } from './useLayoutProfiles'
 import { useLayoutSidebar } from './useLayoutSidebar'
 import { useThemeMode } from './useThemeMode'
 
-function isMediaView(pathname: string, search: string): boolean {
-  // 从设置/管理后台菜单进入时展示左侧栏
-  if (isAdminEntrySearch(search)) {
-    return false
-  }
-
+function isMediaView(pathname: string): boolean {
+  // 浏览态（媒体库/详情/播放）隐藏左侧后台栏；管理态页面走默认后台外壳。
   return (
     pathname === '/' ||
     pathname === '/search' ||
@@ -61,7 +57,7 @@ export function Layout() {
   const handleLogout = () => { logout(); navigate('/login') }
   const closeProfileAndLogout = () => { profile.setIsProfileOpen(false); handleLogout() }
 
-  const showSidebar = !isMediaView(location.pathname, location.search)
+  const showSidebar = !isMediaView(location.pathname)
   const hideSearch = location.pathname.startsWith('/settings')
   const isPlayPage = isPlayerRoute(location.pathname)
   // 阅读模式：首页切到阅读后，影视那一套壳（媒体搜索、账号菜单、底部导航）都不该出现

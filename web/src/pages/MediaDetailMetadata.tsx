@@ -204,7 +204,7 @@ export function MediaDetailMediaInfo({ media }: MediaDetailMetadataProps) {
             title={section.title}
             tracks={streams.filter((stream) => sameStreamType(stream.Type, section.type))}
             gridClass={section.gridClass}
-            fields={trackFieldsFor(section.type)}
+            fields={trackFieldsFor(section.type, info.hdr_format)}
             emptyHint={section.emptyHint}
           />
         ))
@@ -294,10 +294,10 @@ function trackTitle(track: EmbyMediaStream, fallback: string): string {
   return parts.length > 0 ? parts.join(' · ') : fallback
 }
 
-function trackFieldsFor(type: string): (track: EmbyMediaStream) => FieldDef[] {
+function trackFieldsFor(type: string, hdrFormat?: string): (track: EmbyMediaStream) => FieldDef[] {
   switch (type) {
     case 'Video':
-      return videoTrackFields
+      return (track) => videoTrackFields(track, hdrFormat)
     case 'Audio':
       return audioTrackFields
     default:
@@ -305,7 +305,40 @@ function trackFieldsFor(type: string): (track: EmbyMediaStream) => FieldDef[] {
   }
 }
 
-function videoTrackFields(track: EmbyMediaStream): FieldDef[] {
+/**
+ * 动态范围标签：VideoRange 只有 HDR/SDR，杜比视界的 Profile 差异来自片级
+ * hdr_format。P5 没有兼容层，普通 HDR 设备直接播放会偏色，必须标出来。
+ *
+ * 键统一小写，同时容纳三种来源：hdr_format（dolby_vision_p5 …）、
+ * VideoRangeType（DOVI / DOVIWithEL …，Jellyfin）与 ExtendedVideoType
+ * （DolbyVision / HyperLogGamma …，Emby）。
+ */
+const HDR_FORMAT_LABELS: Record<string, string> = {
+  dolby_vision_p5: '杜比视界 P5（无 HDR10 兼容层）',
+  dolby_vision_p7: '杜比视界 P7（含增强层）',
+  dolby_vision_p8: '杜比视界 P8（兼容 HDR10/HLG）',
+  dolby_vision: '杜比视界',
+  dovi: '杜比视界',
+  dolbyvision: '杜比视界',
+  doviwithel: '杜比视界（增强层）',
+  doviwithhdr10: '杜比视界（HDR10 兼容层）',
+  doviwithhlg: '杜比视界（HLG 兼容层）',
+  hdr10_plus: 'HDR10+',
+  hdr10plus: 'HDR10+',
+  hdr10: 'HDR10',
+  hlg: 'HLG',
+  hyperloggamma: 'HLG',
+}
+
+function dynamicRangeLabel(track: EmbyMediaStream, hdrFormat?: string): string | undefined {
+  for (const raw of [hdrFormat, track.VideoRangeType, track.ExtendedVideoType]) {
+    const key = (raw || '').trim().toLowerCase()
+    if (key && HDR_FORMAT_LABELS[key]) return HDR_FORMAT_LABELS[key]
+  }
+  return text(track.VideoRange)
+}
+
+function videoTrackFields(track: EmbyMediaStream, hdrFormat?: string): FieldDef[] {
   return [
     ['标题', text(track.Title)],
     ['语言', languageLabel(track)],
@@ -322,7 +355,7 @@ function videoTrackFields(track: EmbyMediaStream): FieldDef[] {
     ['比特率', bitRate(track.BitRate)],
     ['位深度', bitDepth(track.BitDepth)],
     ['参考帧', numeric(track.RefFrames)],
-    ['动态范围', text(track.VideoRange)],
+    ['动态范围', dynamicRangeLabel(track, hdrFormat)],
     ['色彩空间', text(track.ColorSpace)],
     ['色彩转换', text(track.ColorTransfer)],
     ['色彩原色', text(track.ColorPrimaries)],

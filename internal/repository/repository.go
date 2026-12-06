@@ -32,11 +32,6 @@ type Container struct {
 	UserDevice     *UserDeviceRepository
 	StrmAccount    *StrmAccountRepository
 	StrmSyncPath   *StrmSyncPathRepository
-	StrmSyncRecord *StrmSyncRecordRepository
-	StrmDownload   *StrmDownloadTaskRepository
-	StrmUpload     *StrmUploadTaskRepository
-	StrmDirCache   *StrmDirCacheRepository
-	CloudDownload  *CloudDownloadRepository
 	ScrapeTask     *ScrapeTaskRepository
 	EmbyMount      *EmbyMountRepository
 	Reader         *ReaderRepository
@@ -68,11 +63,6 @@ func New(db *gorm.DB) *Container {
 		UserDevice:     &UserDeviceRepository{db: db},
 		StrmAccount:    &StrmAccountRepository{db: db},
 		StrmSyncPath:   &StrmSyncPathRepository{db: db},
-		StrmSyncRecord: &StrmSyncRecordRepository{db: db},
-		StrmDownload:   &StrmDownloadTaskRepository{db: db},
-		StrmUpload:     &StrmUploadTaskRepository{db: db},
-		StrmDirCache:   &StrmDirCacheRepository{db: db},
-		CloudDownload:  &CloudDownloadRepository{db: db},
 		ScrapeTask:     &ScrapeTaskRepository{db: db},
 		EmbyMount:      &EmbyMountRepository{db: db},
 		Reader:         &ReaderRepository{db: db},

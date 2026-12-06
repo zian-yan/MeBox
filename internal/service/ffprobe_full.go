@@ -48,8 +48,15 @@ type FullProbeResult struct {
 	// SizeSource 标记大小来源：local / strm-format / content-range /
 	// content-length / strm-file / unknown，供详情页区分精确值。
 	SizeSource string
-	Streams    []model.EmbyMediaStream
-	Chapters   []ProbeChapter
+	// HDRFormat 是主视频轨的动态范围细分（dolby_vision_p5 / dolby_vision_p7 /
+	// dolby_vision_p8 / dolby_vision / hdr10_plus / hdr10 / hlg / 空）。
+	//
+	// 它只出现在 MeBox 原生 media_info 的顶层：Emby 的 MediaStream 只有
+	// SDR/HDR 两态 VideoRange，杜比视界必须归入 HDR 才与官方语义一致，
+	// 因此细分信息不进入轨道结构，避免污染 Emby 兼容契约。
+	HDRFormat string
+	Streams   []model.EmbyMediaStream
+	Chapters  []ProbeChapter
 }
 
 // mediaProbePayload 是落库的媒体信息结构。它只包含白名单字段——刻意不接受
@@ -64,6 +71,7 @@ type mediaProbePayload struct {
 	BitRate     int64                   `json:"bit_rate,omitempty"`
 	SizeBytes   int64                   `json:"size_bytes,omitempty"`
 	SizeSource  string                  `json:"size_source,omitempty"`
+	HDRFormat   string                  `json:"hdr_format,omitempty"`
 	Streams     []model.EmbyMediaStream `json:"streams"`
 	Chapters    []ProbeChapter          `json:"chapters,omitempty"`
 }
@@ -97,6 +105,7 @@ func (r *FullProbeResult) PayloadJSON() (string, error) {
 		BitRate:     r.BitRate,
 		SizeBytes:   r.SizeBytes,
 		SizeSource:  r.SizeSource,
+		HDRFormat:   r.HDRFormat,
 		Streams:     streams,
 		Chapters:    r.Chapters,
 	})
@@ -290,9 +299,18 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 			ColorSpace:     strings.TrimSpace(s.ColorSpace),
 			IsAnamorphic:   probeBool(sampleAspectChanged(s.SampleAspectRatio)),
 		}
+		hdrFormat := ""
 		switch stream.Type {
 		case "Video":
-			stream.VideoRange = detectVideoRange(stream.ColorTransfer, s.SideDataList)
+			rng := classifyDynamicRange(stream.ColorTransfer, s.SideDataList)
+			stream.VideoRange = rng.VideoRange
+			stream.VideoRangeType = rng.VideoRangeType
+			stream.ExtendedVideoType = rng.ExtendedVideoType
+			hdrFormat = rng.HDRFormat
+			// hdr_format 是文件级结论，取第一条视频轨（多版本文件里主轨在最前）。
+			if result.HDRFormat == "" {
+				result.HDRFormat = hdrFormat
+			}
 			stream.IsInterlaced = probeBool(isInterlacedFieldOrder(s.FieldOrder))
 			stream.IsAVC = probeBool(stream.Codec == "h264" || stream.Codec == "avc")
 		case "Subtitle":
@@ -300,7 +318,7 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 			stream.IsTextSubtitleStream = probeBool(!imageSubtitleCodecs[stream.Codec])
 			stream.SupportsExternalStream = probeBool(false)
 		}
-		stream.DisplayTitle = embyStreamDisplayTitle(stream)
+		stream.DisplayTitle = embyStreamDisplayTitle(stream, hdrFormat)
 		stream.DisplayLanguage = subtitleLanguageName(stream.Language)
 		result.Streams = append(result.Streams, stream)
 	}
@@ -315,10 +333,17 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 	return result, nil
 }
 
-// probeSideData 是 ffprobe stream.side_data_list 的一项。探测只关心「有没有」
-// 某类元数据（DOVI / HDR10+），具体参数不再落库，因此只声明类型。
+// probeSideData 是 ffprobe stream.side_data_list 的一项。
+//
+// DOVI configuration record 除了「存在」之外还带 dv_profile / el_present_flag：
+// 杜比视界 Profile 5 没有 HDR10 兼容层，普通 HDR 链路播放会偏色，与带兼容层的
+// P7/P8 属于完全不同的播放条件，因此这里必须解析出细分参数。
 type probeSideData struct {
-	SideDataType string `json:"side_data_type"`
+	SideDataType  string `json:"side_data_type"`
+	DvProfile     int    `json:"dv_profile"`
+	ElPresentFlag int    `json:"el_present_flag"`
+	// BlCompatID 表示基础层兼容的 HDR 格式：1=HDR10、2=HLG、0=无兼容层（P5）。
+	BlCompatID int `json:"dv_bl_signal_compatibility_id"`
 }
 
 // detectVideoRange 汇总 side_data 与 transfer 特性，产出与 Emby
@@ -333,24 +358,89 @@ type probeSideData struct {
 // 没有 transfer 也没有 side_data 的条目仍归 SDR：ffprobe 对 MPEG-2/H.264
 // 老片通常不写 transfer，把它们标成 SDR 比留空更贴近客户端预期。
 func detectVideoRange(transfer string, sideData []probeSideData) string {
-	if hasDolbyVisionRecord(sideData) || hasHDR10PlusMetadata(sideData) {
-		return "HDR"
-	}
-	switch strings.ToLower(strings.TrimSpace(transfer)) {
-	case "smpte2084", "smpte-st-2084", "arib-std-b67":
-		return "HDR"
-	}
-	return "SDR"
+	return classifyDynamicRange(transfer, sideData).VideoRange
 }
 
-func hasDolbyVisionRecord(sideData []probeSideData) bool {
-	for _, item := range sideData {
-		name := strings.ToLower(strings.TrimSpace(item.SideDataType))
-		if strings.Contains(name, "dovi") || strings.Contains(name, "dolby vision") {
-			return true
+// dynamicRange 是一次动态范围判定的完整结论：
+//   - VideoRange：Emby 老口径，只有 HDR / SDR（纯文本，客户端映射不稳定）；
+//   - VideoRangeType：Jellyfin 的细化枚举，Jellyfin 系客户端据此显示杜比视界；
+//   - ExtendedVideoType：Emby 官方推荐字段（None/Hdr10/Hdr10Plus/HyperLogGamma/
+//     DolbyVision），Emby 客户端据此显示杜比视界；
+//   - HDRFormat：MeBox 原生 media_info 的片级标签（含 P5/P7/P8 区分）。
+type dynamicRange struct {
+	VideoRange        string
+	VideoRangeType    string
+	ExtendedVideoType string
+	HDRFormat         string
+}
+
+func classifyDynamicRange(transfer string, sideData []probeSideData) dynamicRange {
+	if dovi, ok := dolbyVisionRange(sideData); ok {
+		return dovi
+	}
+	if hasHDR10PlusMetadata(sideData) {
+		return dynamicRange{
+			VideoRange: "HDR", VideoRangeType: "HDR10Plus",
+			ExtendedVideoType: "Hdr10Plus", HDRFormat: "hdr10_plus",
 		}
 	}
-	return false
+	switch strings.ToLower(strings.TrimSpace(transfer)) {
+	case "smpte2084", "smpte-st-2084":
+		return dynamicRange{
+			VideoRange: "HDR", VideoRangeType: "HDR10",
+			ExtendedVideoType: "Hdr10", HDRFormat: "hdr10",
+		}
+	case "arib-std-b67":
+		return dynamicRange{
+			VideoRange: "HDR", VideoRangeType: "HLG",
+			ExtendedVideoType: "HyperLogGamma", HDRFormat: "hlg",
+		}
+	}
+	return dynamicRange{VideoRange: "SDR"}
+}
+
+// dolbyVisionRange 从 DOVI configuration record 读出杜比视界 Profile：
+//   - P5：无 HDR10/HLG 兼容层，只认杜比视界解码链路（普通 HDR 播放会偏色）；
+//   - P7：带增强层（el_present_flag=1）；
+//   - P8 / P10：带 HDR10 或 HLG 兼容层，可被普通 HDR 设备正常播放。
+//
+// side_data 缺 dv_profile 时只能确认「是杜比视界」，退回通用标记。
+func dolbyVisionRange(sideData []probeSideData) (dynamicRange, bool) {
+	for _, item := range sideData {
+		name := strings.ToLower(strings.TrimSpace(item.SideDataType))
+		if !strings.Contains(name, "dovi") && !strings.Contains(name, "dolby vision") {
+			continue
+		}
+		// Emby 的 ExtendedVideoType 只有 DolbyVision 一档，Profile 细分靠
+		// VideoRangeType（Jellyfin）与 DisplayTitle 里的 DV P5 后缀体现。
+		switch {
+		case item.DvProfile == 5:
+			return dynamicRange{
+				VideoRange: "HDR", VideoRangeType: "DOVI",
+				ExtendedVideoType: "DolbyVision", HDRFormat: "dolby_vision_p5",
+			}, true
+		case item.DvProfile == 7 || item.ElPresentFlag == 1:
+			return dynamicRange{
+				VideoRange: "HDR", VideoRangeType: "DOVIWithEL",
+				ExtendedVideoType: "DolbyVision", HDRFormat: "dolby_vision_p7",
+			}, true
+		case item.DvProfile == 8 || item.DvProfile == 10:
+			videoRangeType := "DOVIWithHDR10"
+			if item.BlCompatID == 2 {
+				videoRangeType = "DOVIWithHLG"
+			}
+			return dynamicRange{
+				VideoRange: "HDR", VideoRangeType: videoRangeType,
+				ExtendedVideoType: "DolbyVision", HDRFormat: "dolby_vision_p8",
+			}, true
+		default:
+			return dynamicRange{
+				VideoRange: "HDR", VideoRangeType: "DOVI",
+				ExtendedVideoType: "DolbyVision", HDRFormat: "dolby_vision",
+			}, true
+		}
+	}
+	return dynamicRange{}, false
 }
 
 func hasHDR10PlusMetadata(sideData []probeSideData) bool {
@@ -380,7 +470,10 @@ func embyStreamType(raw string) string {
 // embyStreamDisplayTitle 生成 Emby 风格的 DisplayTitle：
 // 视频 "1080p H.264"、音频 "AAC 5.1"、字幕 "字幕 (ASS)"。
 // 容器自带标题时优先用原标题。
-func embyStreamDisplayTitle(stream model.EmbyMediaStream) string {
+//
+// 动态范围后缀用 DV / DV P5 而不是 HDR：这是第三方客户端在不认识
+// VideoRangeType 时唯一能看到杜比视界的途径（Emby 客户端会直接展示该标题）。
+func embyStreamDisplayTitle(stream model.EmbyMediaStream, hdrFormat string) string {
 	if title := strings.TrimSpace(stream.Title); title != "" {
 		return title
 	}
@@ -393,8 +486,8 @@ func embyStreamDisplayTitle(stream model.EmbyMediaStream) string {
 		if codec := displayCodecName(stream.Codec); codec != "" {
 			parts = append(parts, codec)
 		}
-		if stream.VideoRange == "HDR" {
-			parts = append(parts, "HDR")
+		if badge := dynamicRangeBadge(hdrFormat, stream.VideoRange); badge != "" {
+			parts = append(parts, badge)
 		}
 		return strings.Join(parts, " ")
 	case "Audio":
@@ -409,6 +502,25 @@ func embyStreamDisplayTitle(stream model.EmbyMediaStream) string {
 		return codec
 	case "Subtitle":
 		return subtitleDisplayTitle(SubtitleTrack{Label: stream.Title, Codec: stream.Codec})
+	}
+	return ""
+}
+
+// dynamicRangeBadge 是 DisplayTitle 的动态范围短标签。
+// P5 没有兼容层，单独标成 DV P5；其余杜比视界统一 DV。
+func dynamicRangeBadge(hdrFormat, videoRange string) string {
+	switch hdrFormat {
+	case "dolby_vision_p5":
+		return "DV P5"
+	case "dolby_vision_p7", "dolby_vision_p8", "dolby_vision":
+		return "DV"
+	case "hdr10_plus", "hdr10":
+		return "HDR"
+	case "hlg":
+		return "HLG"
+	}
+	if videoRange == "HDR" {
+		return "HDR"
 	}
 	return ""
 }

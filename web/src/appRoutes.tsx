@@ -37,20 +37,13 @@ const ProfileManagementPage = lazy(() =>
   import('./pages/ProfileManagementPage').then((m) => ({ default: m.ProfileManagementPage })),
 )
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
-const StrmManagePage = lazy(() => import('./pages/StrmManagePage').then((m) => ({ default: m.StrmManagePage })))
-const StrmDownloadQueuePage = lazy(() =>
-  import('./pages/StrmQueuePage').then((m) => ({ default: m.StrmDownloadQueuePage })),
-)
-const StrmUploadQueuePage = lazy(() =>
-  import('./pages/StrmQueuePage').then((m) => ({ default: m.StrmUploadQueuePage })),
-)
-const CloudDownloadPage = lazy(() =>
-  import('./pages/CloudDownloadPage').then((m) => ({ default: m.CloudDownloadPage })),
-)
 const ScraperQueuePage = lazy(() => import('./pages/ScraperQueuePage').then((m) => ({ default: m.ScraperQueuePage })))
 const TaskQueuePage = lazy(() => import('./pages/TaskQueuePage').then((m) => ({ default: m.TaskQueuePage })))
 const MediaQualityPage = lazy(() => import('./pages/MediaQualityPage').then((m) => ({ default: m.MediaQualityPage })))
 const SetupWizardPage = lazy(() => import('./pages/SetupWizardPage').then((m) => ({ default: m.SetupWizardPage })))
+const AdminLibrariesPage = lazy(() =>
+  import('./pages/AdminLibrariesPage').then((m) => ({ default: m.AdminLibrariesPage })),
+)
 
 // 常用页面的路由 chunk 空闲预取：应用加载完成后浏览器一空闲就把浏览路径
 // （库列表/库详情/媒体详情/收藏/历史等）的 chunk 拉下来，
@@ -118,13 +111,10 @@ export const appRoutes: AppRoute[] = [
   { path: 'play-profiles', element: <ProfileManagementPage /> },
   { path: 'api-configs', element: <Navigate to="/settings?group=api-configs" replace /> },
   { path: 'settings', element: <SettingsPage />, adminOnly: true },
-  { path: 'strm', element: <StrmManagePage />, adminOnly: true },
-  { path: 'strm/downloads', element: <StrmDownloadQueuePage />, adminOnly: true },
-  { path: 'strm/uploads', element: <StrmUploadQueuePage />, adminOnly: true },
-  { path: 'cloud-downloads', element: <CloudDownloadPage />, adminOnly: true },
   { path: 'scraper/queue', element: <ScraperQueuePage />, adminOnly: true },
   { path: 'queue', element: <TaskQueuePage />, adminOnly: true },
   { path: 'quality', element: <MediaQualityPage />, adminOnly: true },
   { path: 'setup', element: <SetupWizardPage />, adminOnly: true },
   { path: 'admin', element: <AdminPage />, adminOnly: true },
+  { path: 'admin/libraries', element: <AdminLibrariesPage />, adminOnly: true },
 ]
