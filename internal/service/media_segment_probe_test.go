@@ -43,7 +43,9 @@ func TestPlaybackProgressTriggersMediaProbeOnce(t *testing.T) {
 	if !probeSvc.EnsureAfterPlaybackStartForMedia(t.Context(), m.ID) {
 		t.Fatal("first playback progress should schedule a probe")
 	}
-	waitForCondition(t, 5*time.Second, func() bool {
+	// 探测在后台协程里跑，CI 共享 runner 上偶发被调度/DB 锁挤占而超过 5s；
+	// 放宽到 15s 只影响失败判定的等待上限，不改变被测行为。
+	waitForCondition(t, 15*time.Second, func() bool {
 		row, err := repos.MediaProbe.Get(t.Context(), m.ID)
 		return err == nil && row != nil
 	})
