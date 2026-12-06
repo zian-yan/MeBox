@@ -61,10 +61,10 @@ func chapterProbeResult() *FullProbeResult {
 		Container:   "matroska,webm",
 		DurationSec: 1451,
 		BitRate:     8_000_000,
-		Streams: []ProbeStream{
-			{Index: 0, Type: "video", Codec: "hevc", Width: 3840, Height: 2160},
-			{Index: 1, Type: "audio", Codec: "eac3"},
-			{Index: 2, Type: "subtitle", Codec: "ass"},
+		Streams: []model.EmbyMediaStream{
+			{Index: 0, Type: "Video", Codec: "hevc", Width: 3840, Height: 2160},
+			{Index: 1, Type: "Audio", Codec: "eac3"},
+			{Index: 2, Type: "Subtitle", Codec: "ass"},
 		},
 		Chapters: []ProbeChapter{
 			{Index: 0, StartMs: 0, EndMs: 95_000, Title: "Chapter 01"},

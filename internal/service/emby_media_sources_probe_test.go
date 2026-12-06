@@ -23,10 +23,10 @@ func TestEmbyMediaStreamsUseProbeTracksAndEmbeddedSubtitles(t *testing.T) {
 	}
 	if err := repos.MediaProbe.Upsert(t.Context(), &model.MediaProbe{
 		MediaID: m.ID,
-		Payload: `{"streams":[
-			{"index":0,"type":"video","codec":"hevc","profile":"Main 10","width":3840,"height":2160,"pix_fmt":"yuv420p10le","frame_rate":"60.0","hdr_format":"hdr10","video_range":"HDR","bit_depth":10,"level":153,"ref_frames":1,"aspect_ratio":"16:9","color_space":"bt2020nc","color_primaries":"bt2020","color_transfer":"smpte2084","title":"4K HEVC","language":"chi"},
-			{"index":1,"type":"audio","codec":"eac3","profile":"LC","channels":6,"channel_layout":"5.1(side)","sample_rate":48000,"bit_rate":192000,"language":"jpn","title":"日语 5.1"},
-			{"index":2,"type":"subtitle","codec":"ass","language":"chi","title":"简中","default":true,"forced":false}
+		Payload: `{"container":"matroska","duration_sec":1451,"streams":[
+			{"Index":0,"Type":"Video","Codec":"hevc","Profile":"Main 10","Level":153,"Width":3840,"Height":2160,"PixelFormat":"yuv420p10le","AspectRatio":"16:9","AverageFrameRate":60,"RealFrameRate":60,"BitDepth":10,"RefFrames":1,"BitRate":2263000,"CodecTag":"hvc1","TimeBase":"1/1000","NalLengthSize":"4","ColorSpace":"bt2020nc","ColorPrimaries":"bt2020","ColorTransfer":"smpte2084","VideoRange":"HDR","IsAVC":false,"IsInterlaced":false,"IsAnamorphic":false,"Title":"4K HEVC","Language":"chi","DisplayTitle":"4K HEVC HDR"},
+			{"Index":1,"Type":"Audio","Codec":"eac3","Profile":"LC","Channels":6,"ChannelLayout":"5.1(side)","SampleRate":48000,"BitRate":192000,"BitDepth":24,"Language":"jpn","Title":"日语 5.1","IsDefault":true},
+			{"Index":2,"Type":"Subtitle","Codec":"ass","Language":"chi","Title":"简中","IsDefault":true,"IsForced":false,"IsExternal":false,"IsTextSubtitleStream":true,"SupportsExternalStream":false,"DeliveryMethod":"Embedded"}
 		]}`,
 	}); err != nil {
 		t.Fatal(err)
@@ -53,10 +53,22 @@ func TestEmbyMediaStreamsUseProbeTracksAndEmbeddedSubtitles(t *testing.T) {
 		video["AspectRatio"] != "16:9" || video["ColorSpace"] != "bt2020nc" || video["Profile"] != "Main 10" {
 		t.Fatalf("video detail fields = %#v", video)
 	}
+	if video["CodecTag"] != "hvc1" || video["TimeBase"] != "1/1000" || video["NalLengthSize"] != "4" {
+		t.Fatalf("video container fields = %#v", video)
+	}
+	if video["AverageFrameRate"] != 60.0 || video["IsAVC"] != false || video["IsInterlaced"] != false {
+		t.Fatalf("video derived fields = %#v", video)
+	}
+	// Emby 官方 MediaStream 之外的字段一律不得下发。
+	for _, key := range []string{"VideoRangeType", "DvProfile", "DvLevel", "DvBlSignalCompatibilityId", "ColorRange", "FieldOrder", "IsHearingImpaired", "MaxCLL", "MaxFALL", "HdrFormat"} {
+		if _, ok := video[key]; ok {
+			t.Fatalf("non-official field %q must not be advertised: %#v", key, video)
+		}
+	}
 	if audio == nil || audio["Language"] != "jpn" || audio["Channels"] != 6 || audio["SampleRate"] != 48000 {
 		t.Fatalf("audio stream = %#v", audio)
 	}
-	if audio["Profile"] != "LC" || audio["Title"] != "日语 5.1" {
+	if audio["Profile"] != "LC" || audio["Title"] != "日语 5.1" || audio["BitDepth"] != 24 {
 		t.Fatalf("audio detail fields = %#v", audio)
 	}
 	if subtitle == nil {
@@ -67,5 +79,8 @@ func TestEmbyMediaStreamsUseProbeTracksAndEmbeddedSubtitles(t *testing.T) {
 	}
 	if subtitle["DeliveryMethod"] != "Embedded" || subtitle["IsTextSubtitleStream"] != true {
 		t.Fatalf("embedded subtitle delivery = %#v", subtitle)
+	}
+	if subtitle["SupportsExternalStream"] != false {
+		t.Fatalf("embedded subtitle must not claim external stream support: %#v", subtitle)
 	}
 }

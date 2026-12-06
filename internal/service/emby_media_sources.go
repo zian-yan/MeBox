@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/truewhile/MeBox/internal/model"
@@ -181,59 +180,102 @@ func (e *EmbyService) mediaStreams(ctx context.Context, m *model.Media) []map[st
 
 // mediaStreamsWithProbe 复用调用方已经读到的 probe 记录，避免 MediaSource 与
 // MediaStreams 各查一次库。
+//
+// 只下发探测到的轨道：没有 payload（未探测 / 旧版本 payload 反序列化为空）时
+// 不再用 media 行摘要拼造 Video/Audio，客户端看到的轨道集合与探测结果严格一致。
 func (e *EmbyService) mediaStreamsWithProbe(ctx context.Context, m *model.Media, probe *model.MediaProbe) []map[string]any {
+	streams := make([]map[string]any, 0, 6)
 	if probe != nil && strings.TrimSpace(probe.Payload) != "" {
 		var payload mediaProbePayload
-		if err := json.Unmarshal([]byte(probe.Payload), &payload); err == nil && len(payload.Streams) > 0 {
-			streams := make([]map[string]any, 0, len(payload.Streams)+2)
+		if err := json.Unmarshal([]byte(probe.Payload), &payload); err == nil {
 			for _, stream := range payload.Streams {
-				if mapped := embyStreamFromProbe(stream); mapped != nil {
-					streams = append(streams, mapped)
+				if strings.TrimSpace(stream.Type) == "" {
+					continue
 				}
-			}
-			if len(streams) > 0 {
-				return e.appendSubtitleStreams(ctx, streams, m)
+				streams = append(streams, embyMediaStreamToMap(stream))
 			}
 		}
 	}
-	streams := []map[string]any{}
-	if m.VideoCodec != "" || m.Width > 0 {
-		streams = append(streams, map[string]any{
-			"Codec":        m.VideoCodec,
-			"Type":         "Video",
-			"Index":        0,
-			"Width":        m.Width,
-			"Height":       m.Height,
-			"AspectRatio":  "",
-			"IsDefault":    true,
-			"IsForced":     false,
-			"IsExternal":   false,
-			"DisplayTitle": fmt.Sprintf("%dx%d %s", m.Width, m.Height, m.VideoCodec),
-		})
+	return e.appendSubtitleStreams(ctx, streams, m)
+}
+
+// embyMediaStreamToMap 把规范的 Emby MediaStream 转成 Emby 响应用的 map。
+//
+// 兼容层历史上手写 map（字段名靠人工对齐），与探测结构不可避免会漂移；现在
+// 统一从 model.EmbyMediaStream 转换，字段集合只由该结构决定。零值不下发，
+// 与 Emby 服务端「未探测的属性为 null」的表现一致。
+func embyMediaStreamToMap(stream model.EmbyMediaStream) map[string]any {
+	out := map[string]any{
+		"Codec": stream.Codec,
+		"Type":  stream.Type,
+		"Index": stream.Index,
 	}
-	if m.AudioCodec != "" {
-		streams = append(streams, map[string]any{
-			"Codec":      m.AudioCodec,
-			"Type":       "Audio",
-			"Index":      1,
-			"IsDefault":  true,
-			"IsForced":   false,
-			"IsExternal": false,
-		})
+	setString := func(key, value string) {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			out[key] = trimmed
+		}
 	}
-	if len(streams) == 0 {
-		streams = append(streams, map[string]any{
-			"Codec":        "unknown",
-			"Type":         "Video",
-			"Index":        0,
-			"IsDefault":    true,
-			"IsForced":     false,
-			"IsExternal":   false,
-			"DisplayTitle": "Video",
-		})
+	setInt := func(key string, value int) {
+		if value > 0 {
+			out[key] = value
+		}
 	}
-	streams = e.appendSubtitleStreams(ctx, streams, m)
-	return streams
+	setBool := func(key string, value *bool) {
+		if value != nil {
+			out[key] = *value
+		}
+	}
+	setString("CodecTag", stream.CodecTag)
+	setString("Language", strings.ToLower(strings.TrimSpace(stream.Language)))
+	setString("ColorTransfer", stream.ColorTransfer)
+	setString("ColorPrimaries", stream.ColorPrimaries)
+	setString("ColorSpace", stream.ColorSpace)
+	setString("Comment", stream.Comment)
+	setString("TimeBase", stream.TimeBase)
+	setString("CodecTimeBase", stream.CodecTimeBase)
+	setString("Title", stream.Title)
+	setString("Extradata", stream.Extradata)
+	setString("VideoRange", stream.VideoRange)
+	setString("DisplayTitle", stream.DisplayTitle)
+	setString("DisplayLanguage", stream.DisplayLanguage)
+	setString("NalLengthSize", stream.NalLengthSize)
+	setString("ChannelLayout", stream.ChannelLayout)
+	setString("Profile", stream.Profile)
+	setString("AspectRatio", stream.AspectRatio)
+	setString("DeliveryMethod", stream.DeliveryMethod)
+	setString("DeliveryUrl", stream.DeliveryUrl)
+	setString("Path", stream.Path)
+	setString("PixelFormat", stream.PixelFormat)
+
+	setBool("IsInterlaced", stream.IsInterlaced)
+	setBool("IsAVC", stream.IsAVC)
+	setBool("IsDefault", stream.IsDefault)
+	setBool("IsForced", stream.IsForced)
+	setBool("IsExternal", stream.IsExternal)
+	setBool("IsExternalUrl", stream.IsExternalUrl)
+	setBool("IsTextSubtitleStream", stream.IsTextSubtitleStream)
+	setBool("SupportsExternalStream", stream.SupportsExternalStream)
+	setBool("IsAnamorphic", stream.IsAnamorphic)
+
+	if stream.BitRate > 0 {
+		out["BitRate"] = stream.BitRate
+	}
+	setInt("BitDepth", stream.BitDepth)
+	setInt("RefFrames", stream.RefFrames)
+	setInt("PacketLength", stream.PacketLength)
+	setInt("Channels", stream.Channels)
+	setInt("SampleRate", stream.SampleRate)
+	setInt("Height", stream.Height)
+	setInt("Width", stream.Width)
+	setInt("Score", stream.Score)
+	setInt("Level", stream.Level)
+	if stream.AverageFrameRate > 0 {
+		out["AverageFrameRate"] = stream.AverageFrameRate
+	}
+	if stream.RealFrameRate > 0 {
+		out["RealFrameRate"] = stream.RealFrameRate
+	}
+	return out
 }
 
 func (e *EmbyService) loadMediaProbe(ctx context.Context, m *model.Media) *model.MediaProbe {
@@ -247,171 +289,6 @@ func (e *EmbyService) loadMediaProbe(ctx context.Context, m *model.Media) *model
 	return probe
 }
 
-// embyStreamFromProbe 把探测到的轨道映射为 Emby MediaStreams，补齐语言、
-// 声道、采样率、位深、HDR 与内嵌字幕标记。
-func embyStreamFromProbe(stream ProbeStream) map[string]any {
-	codec := strings.ToLower(strings.TrimSpace(stream.Codec))
-	switch strings.ToLower(strings.TrimSpace(stream.Type)) {
-	case "video":
-		title := strings.TrimSpace(stream.Title)
-		if title == "" {
-			title = fmt.Sprintf("%dx%d %s", stream.Width, stream.Height, codec)
-			if stream.HDRFormat != "" {
-				title += " " + strings.ToUpper(stream.HDRFormat)
-			}
-		}
-		videoRange := strings.TrimSpace(stream.VideoRange)
-		if videoRange == "" {
-			videoRange = videoRangeForHDR(stream.HDRFormat)
-		}
-		isInterlaced, fieldOrder := embyFieldOrder(stream.FieldOrder)
-		return map[string]any{
-			"Codec":             codec,
-			"Type":              "Video",
-			"Index":             stream.Index,
-			"Title":             stream.Title,
-			"Language":          strings.ToLower(strings.TrimSpace(stream.Language)),
-			"Width":             stream.Width,
-			"Height":            stream.Height,
-			"AspectRatio":       stream.AspectRatio,
-			"BitRate":           stream.BitRate,
-			"Profile":           stream.Profile,
-			"Level":             stream.Level,
-			"BitDepth":          stream.BitDepth,
-			"PixelFormat":       stream.PixFmt,
-			"RefFrames":         stream.RefFrames,
-			"ColorSpace":        stream.ColorSpace,
-			"ColorTransfer":     stream.ColorTransfer,
-			"ColorPrimaries":    stream.ColorPrimaries,
-			"ColorRange":        embyColorRange(stream.ColorRange),
-			"VideoRange":        videoRange,
-			"VideoRangeType":    embyVideoRangeType(stream),
-			"DvVersionMajor":    stream.DvVersionMajor,
-			"DvVersionMinor":    stream.DvVersionMinor,
-			"DvProfile":         stream.DvProfile,
-			"DvLevel":           stream.DvLevel,
-			"RpuPresentFlag":    stream.RpuPresent,
-			"ElPresentFlag":     stream.ElPresent,
-			"BlPresentFlag":     stream.BlPresent,
-			"DvBlSignalCompatibilityId": stream.DvBlCompatID,
-			"IsInterlaced":      isInterlaced,
-			"FieldOrder":        fieldOrder,
-			"AverageFrameRate":  frameRateFloat(stream.FrameRate),
-			"RealFrameRate":     frameRateFloat(stream.FrameRate),
-			"IsDefault":         stream.Default,
-			"IsForced":          stream.Forced,
-			"IsExternal":        false,
-			"IsHearingImpaired": stream.HearingImpaired,
-			"DisplayTitle":      title,
-		}
-	case "audio":
-		title := strings.TrimSpace(stream.Title)
-		if title == "" {
-			title = strings.ToUpper(codec)
-			if stream.Channels > 0 {
-				title = fmt.Sprintf("%s %dch", title, stream.Channels)
-			}
-			if layout := strings.TrimSpace(stream.ChannelLayout); layout != "" {
-				title += " " + layout
-			}
-		}
-		return map[string]any{
-			"Codec":             codec,
-			"Type":              "Audio",
-			"Index":             stream.Index,
-			"Title":             stream.Title,
-			"Language":          strings.ToLower(strings.TrimSpace(stream.Language)),
-			"Channels":          stream.Channels,
-			"ChannelLayout":     stream.ChannelLayout,
-			"SampleRate":        stream.SampleRate,
-			"BitRate":           stream.BitRate,
-			"BitDepth":          stream.BitsPerSample,
-			"Profile":           stream.Profile,
-			"IsDefault":         stream.Default,
-			"IsForced":          stream.Forced,
-			"IsExternal":        false,
-			"IsHearingImpaired": stream.HearingImpaired,
-			"DisplayTitle":      title,
-		}
-	case "subtitle":
-		isImage := imageSubtitleCodecs[codec]
-		return map[string]any{
-			"Codec":                  subtitleCodecFromExt(codec),
-			"Type":                   "Subtitle",
-			"Index":                  stream.Index,
-			"Language":               strings.ToLower(strings.TrimSpace(stream.Language)),
-			"IsDefault":              stream.Default,
-			"IsForced":               stream.Forced,
-			"IsExternal":             false,
-			"IsTextSubtitleStream":   !isImage,
-			"SupportsExternalStream": false,
-			"IsHearingImpaired":      stream.HearingImpaired,
-			"DeliveryMethod":         "Embedded",
-			"DisplayTitle":           subtitleDisplayTitle(SubtitleTrack{Label: stream.Title, Codec: codec}),
-		}
-	default:
-		return nil
-	}
-}
-
-func videoRangeForHDR(hdr string) string {
-	if strings.TrimSpace(hdr) != "" {
-		return "HDR"
-	}
-	return "SDR"
-}
-
-// embyColorRange 把 ffprobe 的 tv/pc 映射为 Emby 的 Limited/Full。
-func embyColorRange(raw string) string {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "tv", "limited", "mpeg":
-		return "Limited"
-	case "pc", "full", "jpeg":
-		return "Full"
-	}
-	return ""
-}
-
-// embyFieldOrder 返回 (是否隔行, Emby FieldOrder 枚举值)。
-func embyFieldOrder(raw string) (bool, string) {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "progressive":
-		return false, "Progressive"
-	case "tt", "tb":
-		return true, "TopToBottom"
-	case "bb", "bt":
-		return true, "BottomToTop"
-	}
-	return false, ""
-}
-
-// embyVideoRangeType 输出 Emby VideoRangeType 枚举。老 payload（v2 及以前）
-// 没有该字段时按 HDRFormat 兜底，避免客户端拿到空值。
-func embyVideoRangeType(stream ProbeStream) string {
-	if value := strings.TrimSpace(stream.VideoRangeType); value != "" {
-		return value
-	}
-	switch strings.ToLower(strings.TrimSpace(stream.HDRFormat)) {
-	case "dolby_vision":
-		return "DOVI"
-	case "hdr10+":
-		return "HDR10Plus"
-	case "hdr10":
-		return "HDR10"
-	case "hlg":
-		return "HLG"
-	}
-	return "SDR"
-}
-
-func frameRateFloat(value string) float64 {
-	parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-	if err != nil || parsed <= 0 {
-		return 0
-	}
-	return parsed
-}
-
 // appendSubtitleStreams discovers sideloaded external subtitle tracks next to
 // the video and advertises them as Emby Subtitle MediaStreams so third-party
 // clients can request them via /Videos/:id/Subtitles/:index/Stream. When no
@@ -421,8 +298,9 @@ func frameRateFloat(value string) float64 {
 // The streams follow the official Emby external-subtitle contract:
 //   - Codec reports the source codec (ass/ssa/subrip/vtt), matching the RAW
 //     bytes served at the DeliveryUrl (see ServeSubtitleStream / ServeRaw).
-//   - Index is stable and global across the MediaSource (Video 0, Audio 1,
-//     subtitles 2, 3, ...). It never shifts to 1 when audio is absent.
+//   - Index continues after the probed streams (Video 0 / Audio 1 / Subtitle 2...),
+//     and starts at 0 when nothing has been probed yet. It always matches the
+//     Index advertised here: ServeSubtitleStream resolves it the same way.
 //   - IsDefault is false (external subtitles are never auto-selected).
 //   - Path and DeliveryMethod identify the sidecar file.
 func (e *EmbyService) appendSubtitleStreams(ctx context.Context, streams []map[string]any, m *model.Media) []map[string]any {
@@ -437,42 +315,22 @@ func (e *EmbyService) appendSubtitleStreams(ctx context.Context, streams []map[s
 	}
 	// Subtitle indexes continue after every existing stream, including embedded
 	// subtitle tracks from the probe payload, so Index stays stable per source.
-	next := 1
-	for _, stream := range streams {
-		if index, ok := stream["Index"].(int); ok && index >= next {
-			next = index + 1
-		}
-	}
-	mediaID := strings.TrimSpace(m.ID)
-	for _, t := range tracks {
-		index := next
-		next++
-		codec := subtitleCodecFromExt(t.Codec)
-		streams = append(streams, map[string]any{
-			"Codec":          codec,
-			"DeliveryFormat": codec,
-			"Container":      codec,
-			"Type":           "Subtitle",
-			"Index":          index,
-			"IsExternal":     true,
-			"IsForced":       false,
-			"IsDefault":      false,
-			"Language":       t.Lang,
-			"DisplayTitle":   subtitleDisplayTitle(t),
-			"Path":           strings.TrimSpace(t.Path),
-			"DeliveryMethod": "External",
-			// Official Emby / Swagger shape:
-			//   /Videos/{Id}/{MediaSourceId}/Subtitles/{Index}/Stream.{Format}
-			// MediaSourceId is a bare path parameter whose value is the
-			// MediaSource.Id (== m.ID here). No "mediasource_" prefix: that
-			// prefix only appears in real servers because their MediaSource.Id
-			// value itself starts with it, not because the route template says so.
-			"IsTextSubtitleStream":   true, // external sidecar files are always text subtitles
-			"SupportsExternalStream": true,
-			"DeliveryUrl":            "/Videos/" + mediaID + "/" + mediaID + "/Subtitles/" + fmt.Sprint(index) + "/Stream." + codec,
-		})
+	next := maxEmbyStreamIndex(streams) + 1
+	for _, stream := range externalSubtitleStreams(m.ID, tracks, next, true) {
+		streams = append(streams, embyMediaStreamToMap(stream))
 	}
 	return streams
+}
+
+// maxEmbyStreamIndex 返回已下发轨道里最大的 Index（没有轨道时为 -1）。
+func maxEmbyStreamIndex(streams []map[string]any) int {
+	index := -1
+	for _, stream := range streams {
+		if value, ok := stream["Index"].(int); ok && value > index {
+			index = value
+		}
+	}
+	return index
 }
 
 // subtitleCodecFromExt maps a subtitle source codec identifier (which is the

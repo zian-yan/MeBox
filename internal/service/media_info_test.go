@@ -24,21 +24,21 @@ func TestBuildMediaInfoMergesProbeAndExternalSubtitles(t *testing.T) {
 		"size_bytes":123456789,
 		"size_source":"content-length",
 		"streams":[
-			{"index":0,"type":"video","codec":"hevc","width":3840,"height":2160,"hdr_format":"hdr10","bit_depth":10},
-			{"index":1,"type":"audio","codec":"eac3","channels":6,"channel_layout":"5.1(side)","language":"jpn","title":"日语 5.1"},
-			{"index":2,"type":"subtitle","codec":"ass","language":"chi","title":"简中"}
+			{"Index":0,"Type":"Video","Codec":"hevc","Width":3840,"Height":2160,"VideoRange":"HDR","BitDepth":10},
+			{"Index":1,"Type":"Audio","Codec":"eac3","Channels":6,"ChannelLayout":"5.1(side)","Language":"jpn","Title":"日语 5.1"},
+			{"Index":2,"Type":"Subtitle","Codec":"ass","Language":"chi","Title":"简中"}
 		]
 	}`
 	probe := &model.MediaProbe{
-		MediaID:    m.ID,
-		Signature:  mediaProbeSignature(m),
-		Container:  "matroska,webm",
+		MediaID:     m.ID,
+		Signature:   mediaProbeSignature(m),
+		Container:   "matroska,webm",
 		DurationSec: 1451,
-		BitRate:    8000000,
-		SizeBytes:  123456789,
-		SizeSource: "content-length",
-		ProbedAt:   time.Now(),
-		Payload:    payload,
+		BitRate:     8000000,
+		SizeBytes:   123456789,
+		SizeSource:  "content-length",
+		ProbedAt:    time.Now(),
+		Payload:     payload,
 	}
 	external := []SubtitleTrack{{
 		Lang: "eng", Label: "English", Codec: "srt", Source: "external",
@@ -55,23 +55,52 @@ func TestBuildMediaInfoMergesProbeAndExternalSubtitles(t *testing.T) {
 	if !info.BitRateKnown || info.BitRate != 8000000 {
 		t.Fatalf("bitrate = %d known=%v", info.BitRate, info.BitRateKnown)
 	}
-	if len(info.VideoTracks) != 1 || info.VideoTracks[0].HDRFormat != "hdr10" || info.VideoTracks[0].BitDepth != 10 {
-		t.Fatalf("video tracks = %#v", info.VideoTracks)
+	if len(info.MediaStreams) != 4 {
+		t.Fatalf("media streams = %#v, want 3 probed + 1 external", info.MediaStreams)
 	}
-	if len(info.AudioTracks) != 1 || info.AudioTracks[0].Language != "jpn" || info.AudioTracks[0].Channels != 6 {
-		t.Fatalf("audio tracks = %#v", info.AudioTracks)
+
+	video := info.MediaStreams[0]
+	if video.Type != "Video" || video.Codec != "hevc" || video.Width != 3840 || video.BitDepth != 10 || video.VideoRange != "HDR" {
+		t.Fatalf("video stream = %#v", video)
 	}
-	if len(info.SubtitleTracks) != 2 {
-		t.Fatalf("subtitle tracks = %#v", info.SubtitleTracks)
+	audio := info.MediaStreams[1]
+	if audio.Type != "Audio" || audio.Language != "jpn" || audio.Channels != 6 {
+		t.Fatalf("audio stream = %#v", audio)
 	}
-	if info.SubtitleTracks[0].External || info.SubtitleTracks[0].Title != "简中" {
-		t.Fatalf("embedded subtitle = %#v", info.SubtitleTracks[0])
+	embedded := info.MediaStreams[2]
+	if probeBoolValue(embedded.IsExternal) || embedded.Title != "简中" {
+		t.Fatalf("embedded subtitle = %#v", embedded)
 	}
-	if !info.SubtitleTracks[1].External || info.SubtitleTracks[1].Path == "" {
-		t.Fatalf("external subtitle = %#v", info.SubtitleTracks[1])
+	externalSub := info.MediaStreams[3]
+	if !probeBoolValue(externalSub.IsExternal) || externalSub.Path == "" || externalSub.DeliveryMethod != "External" {
+		t.Fatalf("external subtitle = %#v", externalSub)
 	}
-	if info.SubtitleTracks[1].Index <= info.SubtitleTracks[0].Index {
-		t.Fatalf("external subtitle index must follow embedded streams: %#v", info.SubtitleTracks)
+	if externalSub.Index <= embedded.Index {
+		t.Fatalf("external subtitle index must follow embedded streams: %#v", info.MediaStreams)
+	}
+	// 外挂字幕在原生接口里不带 Emby 兼容层的 DeliveryUrl。
+	if externalSub.DeliveryUrl != "" {
+		t.Fatalf("native media info must not expose an Emby delivery url: %#v", externalSub)
+	}
+}
+
+// 未探测时不下发任何伪造轨道：只有 media 行摘要不再被当成探测结果。
+func TestBuildMediaInfoDoesNotFabricateStreamsBeforeProbe(t *testing.T) {
+	m := &model.Media{
+		Base:       model.Base{ID: "m-unprobed"},
+		Path:       "/media/movie.mkv",
+		Container:  "mkv",
+		VideoCodec: "h264",
+		AudioCodec: "aac",
+		Width:      1920,
+		Height:     1080,
+	}
+	info := BuildMediaInfo(m, nil, nil)
+	if len(info.MediaStreams) != 0 {
+		t.Fatalf("media streams = %#v, want none before probing", info.MediaStreams)
+	}
+	if info.Probed {
+		t.Fatal("unprobed media must not report probed=true")
 	}
 }
 

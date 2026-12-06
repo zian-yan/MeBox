@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/truewhile/MeBox/internal/model"
 )
 
 // ffprobeFullTimeout 是一次全量探测（含章节）的超时。远端直链实测 3～4 秒，
@@ -23,65 +25,6 @@ type ProbeInput struct {
 	Headers map[string]string
 }
 
-// ProbeStream 是一路轨道的关键字段，供详情页展示。
-type ProbeStream struct {
-	Index         int    `json:"index"`
-	Type          string `json:"type"`
-	Codec         string `json:"codec,omitempty"`
-	Profile       string `json:"profile,omitempty"`
-	Language      string `json:"language,omitempty"`
-	Title         string `json:"title,omitempty"`
-	Width         int    `json:"width,omitempty"`
-	Height        int    `json:"height,omitempty"`
-	PixFmt        string `json:"pix_fmt,omitempty"`
-	FrameRate     string `json:"frame_rate,omitempty"`
-	Channels      int    `json:"channels,omitempty"`
-	ChannelLayout string `json:"channel_layout,omitempty"`
-	SampleRate    int    `json:"sample_rate,omitempty"`
-	BitRate       int64  `json:"bit_rate,omitempty"`
-	Default       bool   `json:"default,omitempty"`
-	Forced        bool   `json:"forced,omitempty"`
-	// 视频增强信息：用于详情页展示与转码直通判断。
-	BitDepth       int    `json:"bit_depth,omitempty"`
-	ColorTransfer  string `json:"color_transfer,omitempty"`
-	ColorPrimaries string `json:"color_primaries,omitempty"`
-	ColorSpace     string `json:"color_space,omitempty"`
-	HDRFormat      string `json:"hdr_format,omitempty"`
-	VideoRange     string `json:"video_range,omitempty"`
-	Level          int    `json:"level,omitempty"`
-	RefFrames      int    `json:"ref_frames,omitempty"`
-	AspectRatio    string `json:"aspect_ratio,omitempty"`
-	SampleAspectRatio string `json:"sample_aspect_ratio,omitempty"`
-	// ColorRange 保存 ffprobe 原值：tv（limited）/ pc（full）/ unknown。
-	ColorRange string `json:"color_range,omitempty"`
-	// FieldOrder 保存 ffprobe 原值：progressive / tt / bb / tb / bt。
-	FieldOrder string `json:"field_order,omitempty"`
-	// VideoRangeType 是 Emby/Jellyfin 的色彩范围枚举（SDR/HDR10/HDR10Plus/
-	// HLG/DOVI/DOVIWithHDR10/DOVIWithSDR/DOVIWithHLG/DOVIWithEL/DOVIWithHDR10Plus）。
-	VideoRangeType string `json:"video_range_type,omitempty"`
-	// HDR10Plus 标记流内是否存在 SMPTE 2094-40 动态元数据。
-	HDR10Plus bool `json:"hdr10_plus,omitempty"`
-	// 杜比视界配置（来自 DOVI configuration record side data）。
-	DvProfile      int  `json:"dv_profile,omitempty"`
-	DvLevel        int  `json:"dv_level,omitempty"`
-	DvVersionMajor int  `json:"dv_version_major,omitempty"`
-	DvVersionMinor int  `json:"dv_version_minor,omitempty"`
-	DvBlCompatID   int  `json:"dv_bl_compat_id,omitempty"`
-	RpuPresent     bool `json:"rpu_present,omitempty"`
-	ElPresent      bool `json:"el_present,omitempty"`
-	BlPresent      bool `json:"bl_present,omitempty"`
-	// HDR 内容亮度元数据（Content light level side data）。
-	MaxCLL  int `json:"max_cll,omitempty"`
-	MaxFALL int `json:"max_fall,omitempty"`
-	// BitsPerSample 主要给无损音频（FLAC/ALAC/TrueHD）的位深。
-	BitsPerSample int `json:"bits_per_sample,omitempty"`
-	// CodecTag 保留容器内的四字符编码标签，便于识别非常规封装。
-	CodecTag string `json:"codec_tag,omitempty"`
-	// HearingImpaired / Comment 来自流 disposition 与 tags，Emby 有同名字段。
-	HearingImpaired bool   `json:"hearing_impaired,omitempty"`
-	Comment         string `json:"comment,omitempty"`
-}
-
 // ProbeChapter 是一个内嵌章节区间。
 type ProbeChapter struct {
 	Index   int    `json:"index"`
@@ -91,6 +34,10 @@ type ProbeChapter struct {
 }
 
 // FullProbeResult 是一次全量探测的裁剪结果。
+//
+// Streams 直接使用 Emby 官方的 MediaStream 结构（model.EmbyMediaStream）：
+// 它同时是落库 payload、原生详情接口与 Emby 兼容层的对外契约，只保留
+// emby_openapi.json 里定义的字段。
 type FullProbeResult struct {
 	Container   string
 	DurationSec int
@@ -101,31 +48,34 @@ type FullProbeResult struct {
 	// SizeSource 标记大小来源：local / strm-format / content-range /
 	// content-length / strm-file / unknown，供详情页区分精确值。
 	SizeSource string
-	Streams    []ProbeStream
+	Streams    []model.EmbyMediaStream
 	Chapters   []ProbeChapter
 }
 
 // mediaProbePayload 是落库的媒体信息结构。它只包含白名单字段——刻意不接受
 // ffprobe 的原始 JSON，因为其中的 format.filename 是播放直链（含签名与
 // pickcode），原样保存会外泄。
+//
+// 文件级字段保持 snake_case（属于 MeBox 原生接口的既有形态），轨道则是
+// Emby MediaStream 的 PascalCase 结构。
 type mediaProbePayload struct {
-	Container   string         `json:"container,omitempty"`
-	DurationSec int            `json:"duration_sec"`
-	BitRate     int64          `json:"bit_rate,omitempty"`
-	SizeBytes   int64          `json:"size_bytes,omitempty"`
-	SizeSource  string         `json:"size_source,omitempty"`
-	Streams     []ProbeStream  `json:"streams"`
-	Chapters    []ProbeChapter `json:"chapters,omitempty"`
+	Container   string                  `json:"container,omitempty"`
+	DurationSec int                     `json:"duration_sec"`
+	BitRate     int64                   `json:"bit_rate,omitempty"`
+	SizeBytes   int64                   `json:"size_bytes,omitempty"`
+	SizeSource  string                  `json:"size_source,omitempty"`
+	Streams     []model.EmbyMediaStream `json:"streams"`
+	Chapters    []ProbeChapter          `json:"chapters,omitempty"`
 }
 
-// StreamsOfType 返回指定类型的轨道，供详情页分组展示。
-func (r *FullProbeResult) StreamsOfType(kind string) []ProbeStream {
+// StreamsOfType 返回指定类型（video/audio/subtitle，大小写无关）的轨道。
+func (r *FullProbeResult) StreamsOfType(kind string) []model.EmbyMediaStream {
 	if r == nil {
 		return nil
 	}
-	out := make([]ProbeStream, 0, len(r.Streams))
+	out := make([]model.EmbyMediaStream, 0, len(r.Streams))
 	for _, s := range r.Streams {
-		if s.Type == kind {
+		if strings.EqualFold(s.Type, kind) {
 			out = append(out, s)
 		}
 	}
@@ -139,7 +89,7 @@ func (r *FullProbeResult) PayloadJSON() (string, error) {
 	}
 	streams := r.Streams
 	if streams == nil {
-		streams = []ProbeStream{}
+		streams = []model.EmbyMediaStream{}
 	}
 	body, err := json.Marshal(mediaProbePayload{
 		Container:   r.Container,
@@ -247,18 +197,20 @@ type rawFullProbe struct {
 		// bits_per_raw_sample 在部分容器/编码下才有；bits_per_sample 兜底。
 		BitsPerRawSample probeNumber `json:"bits_per_raw_sample"`
 		BitsPerSample    probeNumber `json:"bits_per_sample"`
+		TimeBase         string      `json:"time_base"`
+		CodecTimeBase    string      `json:"codec_time_base"`
+		NalLengthSize    string      `json:"nal_length_size"`
 		ColorTransfer    string      `json:"color_transfer"`
 		ColorPrimaries   string      `json:"color_primaries"`
 		ColorSpace       string      `json:"color_space"`
-		ColorRange       string      `json:"color_range"`
 		FieldOrder       string      `json:"field_order"`
 		CodecTag         string      `json:"codec_tag_string"`
 		Level            probeNumber `json:"level"`
 		Refs             probeNumber `json:"refs"`
-		SampleAspectRatio string     `json:"sample_aspect_ratio"`
-		DisplayAspectRatio string    `json:"display_aspect_ratio"`
-		SideDataList     []probeSideData `json:"side_data_list"`
-		Tags          struct {
+		SampleAspectRatio  string     `json:"sample_aspect_ratio"`
+		DisplayAspectRatio string     `json:"display_aspect_ratio"`
+		SideDataList       []probeSideData `json:"side_data_list"`
+		Tags               struct {
 			Language string `json:"language"`
 			Title    string `json:"title"`
 			Comment  string `json:"comment"`
@@ -290,70 +242,66 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 		DurationSec: raw.Format.Duration.int(),
 		BitRate:     raw.Format.BitRate.int64(),
 		SizeBytes:   raw.Format.Size.int64(),
-		Streams:     make([]ProbeStream, 0, len(raw.Streams)),
+		Streams:     make([]model.EmbyMediaStream, 0, len(raw.Streams)),
 		Chapters:    make([]ProbeChapter, 0, len(raw.Chapters)),
 	}
 	for _, s := range raw.Streams {
-		stream := ProbeStream{
-			Index:         s.Index,
-			Type:          s.CodecType,
-			Codec:         s.CodecName,
-			Profile:       s.Profile,
-			Language:      strings.TrimSpace(s.Tags.Language),
-			Title:         strings.TrimSpace(s.Tags.Title),
+		streamType := embyStreamType(s.CodecType)
+		if streamType == "" {
+			// 数据流 / 附件等轨道 Emby 不建模，直接丢弃。
+			continue
+		}
+		stream := model.EmbyMediaStream{
+			Codec:       strings.ToLower(strings.TrimSpace(s.CodecName)),
+			CodecTag:    strings.TrimSpace(s.CodecTag),
+			Language:    strings.ToLower(strings.TrimSpace(s.Tags.Language)),
+			Title:       strings.TrimSpace(s.Tags.Title),
+			Comment:     strings.TrimSpace(s.Tags.Comment),
+			TimeBase:    strings.TrimSpace(s.TimeBase),
+			CodecTimeBase: strings.TrimSpace(s.CodecTimeBase),
+			NalLengthSize: strings.TrimSpace(s.NalLengthSize),
+
 			Width:         s.Width,
 			Height:        s.Height,
-			PixFmt:        s.PixFmt,
-			FrameRate:     normalizeFrameRate(firstNonEmpty(s.AvgFrameRate, s.RFrameRate)),
+			PixelFormat:   strings.TrimSpace(s.PixFmt),
+			BitRate:       s.BitRate.int64(),
+			BitDepth:      firstPositiveInt(s.BitsPerRawSample.int(), s.BitsPerSample.int()),
+			RefFrames:     s.Refs.int(),
 			Channels:      s.Channels,
-			ChannelLayout: s.ChannelLayout,
-			SampleRate:        s.SampleRate.int(),
-			BitRate:           s.BitRate.int64(),
-			Default:           s.Disposition.Default != 0,
-			Forced:            s.Disposition.Forced != 0,
-			Level:             s.Level.int(),
-			RefFrames:         s.Refs.int(),
-			SampleAspectRatio: strings.TrimSpace(s.SampleAspectRatio),
-			AspectRatio:       firstNonEmpty(strings.TrimSpace(s.DisplayAspectRatio), aspectRatio(s.Width, s.Height)),
-			CodecTag:          strings.TrimSpace(s.CodecTag),
-			HearingImpaired:   s.Disposition.HearingImpaired != 0,
-			Comment:           strings.TrimSpace(s.Tags.Comment),
+			ChannelLayout: strings.TrimSpace(s.ChannelLayout),
+			SampleRate:    s.SampleRate.int(),
+
+			IsDefault: probeBool(s.Disposition.Default != 0),
+			IsForced:  probeBool(s.Disposition.Forced != 0),
+			// 内嵌轨道一律 IsExternal=false：外挂字幕由字幕发现逻辑另行追加。
+			IsExternal: probeBool(false),
+
+			AverageFrameRate: parseFrameRate(firstNonEmpty(s.AvgFrameRate, s.RFrameRate)),
+			RealFrameRate:    parseFrameRate(firstNonEmpty(s.RFrameRate, s.AvgFrameRate)),
+
+			Profile:     strings.TrimSpace(s.Profile),
+			Type:        streamType,
+			AspectRatio: firstNonEmpty(strings.TrimSpace(s.DisplayAspectRatio), aspectRatio(s.Width, s.Height)),
+			Index:       s.Index,
+			Level:       s.Level.int(),
+
+			ColorTransfer:  strings.TrimSpace(s.ColorTransfer),
+			ColorPrimaries: strings.TrimSpace(s.ColorPrimaries),
+			ColorSpace:     strings.TrimSpace(s.ColorSpace),
+			IsAnamorphic:   probeBool(sampleAspectChanged(s.SampleAspectRatio)),
 		}
 		switch stream.Type {
-		case "video":
-			stream.BitDepth = s.BitsPerRawSample.int()
-			if stream.BitDepth <= 0 {
-				stream.BitDepth = s.BitsPerSample.int()
-			}
-			stream.ColorTransfer = strings.TrimSpace(s.ColorTransfer)
-			stream.ColorPrimaries = strings.TrimSpace(s.ColorPrimaries)
-			stream.ColorSpace = strings.TrimSpace(s.ColorSpace)
-			stream.ColorRange = strings.ToLower(strings.TrimSpace(s.ColorRange))
-			stream.FieldOrder = strings.ToLower(strings.TrimSpace(s.FieldOrder))
-			analysis := analyzeVideoColor(stream.ColorTransfer, s.SideDataList)
-			stream.HDRFormat = analysis.HDRFormat
-			stream.VideoRange = analysis.VideoRange
-			stream.VideoRangeType = analysis.VideoRangeType
-			stream.HDR10Plus = analysis.HDR10Plus
-			stream.MaxCLL = analysis.MaxCLL
-			stream.MaxFALL = analysis.MaxFALL
-			if analysis.HasDolbyVision {
-				dv := analysis.DolbyVision
-				stream.DvProfile = dv.Profile
-				stream.DvLevel = dv.Level
-				stream.DvVersionMajor = dv.VersionMajor
-				stream.DvVersionMinor = dv.VersionMinor
-				stream.DvBlCompatID = dv.BlCompatID
-				stream.RpuPresent = dv.Rpu
-				stream.ElPresent = dv.El
-				stream.BlPresent = dv.Bl
-			}
-		case "audio":
-			stream.BitsPerSample = s.BitsPerRawSample.int()
-			if stream.BitsPerSample <= 0 {
-				stream.BitsPerSample = s.BitsPerSample.int()
-			}
+		case "Video":
+			stream.VideoRange = detectVideoRange(stream.ColorTransfer, s.SideDataList)
+			stream.IsInterlaced = probeBool(isInterlacedFieldOrder(s.FieldOrder))
+			stream.IsAVC = probeBool(stream.Codec == "h264" || stream.Codec == "avc")
+		case "Subtitle":
+			stream.DeliveryMethod = "Embedded"
+			stream.IsTextSubtitleStream = probeBool(!imageSubtitleCodecs[stream.Codec])
+			stream.SupportsExternalStream = probeBool(false)
 		}
+		stream.DisplayTitle = embyStreamDisplayTitle(stream)
+		stream.DisplayLanguage = subtitleLanguageName(stream.Language)
 		result.Streams = append(result.Streams, stream)
 	}
 	for index, chapter := range raw.Chapters {
@@ -367,132 +315,42 @@ func parseFullProbeJSON(data []byte) (*FullProbeResult, error) {
 	return result, nil
 }
 
-// probeSideData 是 ffprobe stream.side_data_list 的一项。不同 side_data_type
-// 带不同字段，这里统一声明超集：解析失败/缺省时保持零值，不影响其它字段。
+// probeSideData 是 ffprobe stream.side_data_list 的一项。探测只关心「有没有」
+// 某类元数据（DOVI / HDR10+），具体参数不再落库，因此只声明类型。
 type probeSideData struct {
 	SideDataType string `json:"side_data_type"`
-
-	// DOVI configuration record（杜比视界）。
-	DvVersionMajor     probeNumber `json:"dv_version_major"`
-	DvVersionMinor     probeNumber `json:"dv_version_minor"`
-	DvProfile          probeNumber `json:"dv_profile"`
-	DvLevel            probeNumber `json:"dv_level"`
-	RpuPresentFlag     probeNumber `json:"rpu_present_flag"`
-	ElPresentFlag      probeNumber `json:"el_present_flag"`
-	BlPresentFlag      probeNumber `json:"bl_present_flag"`
-	DvBlSignalCompatID probeNumber `json:"dv_bl_signal_compatibility_id"`
-
-	// Content light level metadata。
-	MaxContent probeNumber `json:"max_content"`
-	MaxAverage probeNumber `json:"max_average"`
 }
 
-// dvRecord 是杜比视界 configuration record 的关键参数。
-type dvRecord struct {
-	VersionMajor int
-	VersionMinor int
-	Profile      int
-	Level        int
-	BlCompatID   int
-	Rpu          bool
-	El           bool
-	Bl           bool
-}
-
-// videoColorAnalysis 是一路视频轨的色彩/HDR 判定结果。
-type videoColorAnalysis struct {
-	HDRFormat      string
-	VideoRange     string
-	VideoRangeType string
-	HDR10Plus      bool
-	HasDolbyVision bool
-	DolbyVision    dvRecord
-	MaxCLL         int
-	MaxFALL        int
-}
-
-// analyzeVideoColor 汇总 side_data 与 transfer 特性，产出与 Emby/Jellyfin
-// 一致的 VideoRange（SDR/HDR）与 VideoRangeType 枚举。
+// detectVideoRange 汇总 side_data 与 transfer 特性，产出与 Emby
+// MediaStream.VideoRange 一致的 SDR/HDR 两态。
 //
 // 判定优先级（从强到弱）：
-//  1. DOVI configuration record → DOVI*（EL 优先，其次按 BL 兼容层分组）；
-//  2. SMPTE 2094-40 动态元数据 → HDR10Plus；
-//  3. color_transfer=smpte2084 → HDR10，arib-std-b67 → HLG；
+//  1. DOVI configuration record → HDR；
+//  2. SMPTE 2094-40 动态元数据 → HDR；
+//  3. color_transfer=smpte2084（HDR10）/ arib-std-b67（HLG）→ HDR；
 //  4. 其余 → SDR。
 //
 // 没有 transfer 也没有 side_data 的条目仍归 SDR：ffprobe 对 MPEG-2/H.264
 // 老片通常不写 transfer，把它们标成 SDR 比留空更贴近客户端预期。
-func analyzeVideoColor(transfer string, sideData []probeSideData) videoColorAnalysis {
-	result := videoColorAnalysis{VideoRange: "SDR", VideoRangeType: "SDR"}
-	result.MaxCLL, result.MaxFALL = parseContentLight(sideData)
-
-	if dv, ok := parseDolbyVision(sideData); ok {
-		result.HasDolbyVision = true
-		result.DolbyVision = dv
-		result.HDRFormat = "dolby_vision"
-		result.VideoRange = "HDR"
-		result.VideoRangeType = dolbyVisionRangeType(dv)
-		return result
+func detectVideoRange(transfer string, sideData []probeSideData) string {
+	if hasDolbyVisionRecord(sideData) || hasHDR10PlusMetadata(sideData) {
+		return "HDR"
 	}
-
-	if hasHDR10PlusMetadata(sideData) {
-		result.HDR10Plus = true
-		result.HDRFormat = "hdr10+"
-		result.VideoRange = "HDR"
-		result.VideoRangeType = "HDR10Plus"
-		return result
-	}
-
 	switch strings.ToLower(strings.TrimSpace(transfer)) {
-	case "smpte2084", "smpte-st-2084":
-		result.HDRFormat = "hdr10"
-		result.VideoRange = "HDR"
-		result.VideoRangeType = "HDR10"
-	case "arib-std-b67":
-		result.HDRFormat = "hlg"
-		result.VideoRange = "HDR"
-		result.VideoRangeType = "HLG"
+	case "smpte2084", "smpte-st-2084", "arib-std-b67":
+		return "HDR"
 	}
-	return result
+	return "SDR"
 }
 
-// dolbyVisionRangeType 把 DOVI 参数映射为 Emby VideoRangeType 枚举。
-// EL（增强层）存在时优先报 DOVIWithEL —— 客户端据此判断需要双层解码。
-func dolbyVisionRangeType(dv dvRecord) string {
-	if dv.El {
-		return "DOVIWithEL"
-	}
-	switch dv.BlCompatID {
-	case 1:
-		return "DOVIWithHDR10"
-	case 2:
-		return "DOVIWithSDR"
-	case 4:
-		return "DOVIWithHLG"
-	case 6:
-		return "DOVIWithHDR10Plus"
-	}
-	return "DOVI"
-}
-
-func parseDolbyVision(sideData []probeSideData) (dvRecord, bool) {
+func hasDolbyVisionRecord(sideData []probeSideData) bool {
 	for _, item := range sideData {
 		name := strings.ToLower(strings.TrimSpace(item.SideDataType))
-		if !strings.Contains(name, "dovi") && !strings.Contains(name, "dolby vision") {
-			continue
+		if strings.Contains(name, "dovi") || strings.Contains(name, "dolby vision") {
+			return true
 		}
-		return dvRecord{
-			VersionMajor: item.DvVersionMajor.int(),
-			VersionMinor: item.DvVersionMinor.int(),
-			Profile:      item.DvProfile.int(),
-			Level:        item.DvLevel.int(),
-			BlCompatID:   item.DvBlSignalCompatID.int(),
-			Rpu:          item.RpuPresentFlag.int() != 0,
-			El:           item.ElPresentFlag.int() != 0,
-			Bl:           item.BlPresentFlag.int() != 0,
-		}, true
 	}
-	return dvRecord{}, false
+	return false
 }
 
 func hasHDR10PlusMetadata(sideData []probeSideData) bool {
@@ -505,16 +363,117 @@ func hasHDR10PlusMetadata(sideData []probeSideData) bool {
 	return false
 }
 
-// parseContentLight 读取 HDR10 的 MaxCLL / MaxFALL（单位 nit）。
-func parseContentLight(sideData []probeSideData) (int, int) {
-	for _, item := range sideData {
-		name := strings.ToLower(strings.TrimSpace(item.SideDataType))
-		if !strings.Contains(name, "content light") {
-			continue
-		}
-		return item.MaxContent.int(), item.MaxAverage.int()
+// embyStreamType 把 ffprobe 的 codec_type 转成 Emby 的 Video/Audio/Subtitle。
+// 数据流（data）、附件（attachment）等轨道 Emby 不建模，返回空串由调用方丢弃。
+func embyStreamType(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "video":
+		return "Video"
+	case "audio":
+		return "Audio"
+	case "subtitle":
+		return "Subtitle"
 	}
-	return 0, 0
+	return ""
+}
+
+// embyStreamDisplayTitle 生成 Emby 风格的 DisplayTitle：
+// 视频 "1080p H.264"、音频 "AAC 5.1"、字幕 "字幕 (ASS)"。
+// 容器自带标题时优先用原标题。
+func embyStreamDisplayTitle(stream model.EmbyMediaStream) string {
+	if title := strings.TrimSpace(stream.Title); title != "" {
+		return title
+	}
+	switch stream.Type {
+	case "Video":
+		parts := make([]string, 0, 3)
+		if label := resolutionLabel(stream.Width, stream.Height); label != "" {
+			parts = append(parts, label)
+		}
+		if codec := displayCodecName(stream.Codec); codec != "" {
+			parts = append(parts, codec)
+		}
+		if stream.VideoRange == "HDR" {
+			parts = append(parts, "HDR")
+		}
+		return strings.Join(parts, " ")
+	case "Audio":
+		codec := displayCodecName(stream.Codec)
+		layout := strings.TrimSpace(stream.ChannelLayout)
+		if layout != "" {
+			return strings.TrimSpace(codec + " " + layout)
+		}
+		if stream.Channels > 0 {
+			return fmt.Sprintf("%s %dch", codec, stream.Channels)
+		}
+		return codec
+	case "Subtitle":
+		return subtitleDisplayTitle(SubtitleTrack{Label: stream.Title, Codec: stream.Codec})
+	}
+	return ""
+}
+
+func resolutionLabel(width, height int) string {
+	switch {
+	case height >= 2000:
+		return "4K"
+	case height >= 1000:
+		return "1080p"
+	case height >= 700:
+		return "720p"
+	case height >= 500:
+		return "576p"
+	case height > 0:
+		return "480p"
+	case width > 0:
+		return fmt.Sprintf("%dx%d", width, height)
+	}
+	return ""
+}
+
+func displayCodecName(codec string) string {
+	switch strings.ToLower(strings.TrimSpace(codec)) {
+	case "":
+		return ""
+	case "h264":
+		return "H.264"
+	case "hevc", "h265":
+		return "HEVC"
+	case "av1":
+		return "AV1"
+	case "vp9":
+		return "VP9"
+	case "mpeg2video":
+		return "MPEG2"
+	case "subrip":
+		return "SRT"
+	default:
+		return strings.ToUpper(strings.TrimSpace(codec))
+	}
+}
+
+// isInterlacedFieldOrder 报告 field_order 是否表示隔行扫描
+// （tt/tb/bt/bb），progressive 与未知值都不是。
+func isInterlacedFieldOrder(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "tt", "tb", "bt", "bb":
+		return true
+	}
+	return false
+}
+
+// sampleAspectChanged 报告像素宽高比是否非 1:1（Emby 的 IsAnamorphic）。
+// "0:1" / "N/A" 是 ffprobe 的「未知」写法，不能当成变形。
+func sampleAspectChanged(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return false
+	}
+	switch strings.ToLower(raw) {
+	case "1:1", "0:1", "n/a", "unknown":
+		return false
+	}
+	return true
 }
 
 // aspectRatio 用最大公约数得到 480:181 这类显示比例。
@@ -544,21 +503,46 @@ func secondsToMillis(seconds float64) int64 {
 	return int64(seconds*1000 + 0.5)
 }
 
-// normalizeFrameRate 把 "24000/1001" 这类分数帧率换算成可读形式；"0/0"
-// （未知）返回空串。
-func normalizeFrameRate(raw string) string {
+// parseFrameRate 把 "24000/1001" 这类分数帧率换算成数值；"0/0"（未知）返回 0。
+func parseFrameRate(raw string) float64 {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return ""
+		return 0
 	}
 	parts := strings.SplitN(raw, "/", 2)
 	if len(parts) != 2 {
-		return raw
+		parsed, err := strconv.ParseFloat(raw, 64)
+		if err != nil || parsed <= 0 {
+			return 0
+		}
+		return parsed
 	}
 	num, errNum := strconv.ParseFloat(parts[0], 64)
 	den, errDen := strconv.ParseFloat(parts[1], 64)
 	if errNum != nil || errDen != nil || den == 0 || num <= 0 {
-		return ""
+		return 0
 	}
-	return strconv.FormatFloat(num/den, 'f', 3, 64)
+	return num / den
+}
+
+// probeBool 把探测结论转成 *bool：探测到就一定下发（false 也是有意义的结论）。
+func probeBool(value bool) *bool {
+	v := value
+	return &v
+}
+
+// probeBoolValue 读取 *bool 的布尔值，未探测（nil）按 false 处理。
+func probeBoolValue(value *bool) bool {
+	return value != nil && *value
+}
+
+// firstPositiveInt 返回第一个大于 0 的值，用于 bits_per_raw_sample →
+// bits_per_sample 这类回退。
+func firstPositiveInt(values ...int) int {
+	for _, value := range values {
+		if value > 0 {
+			return value
+		}
+	}
+	return 0
 }

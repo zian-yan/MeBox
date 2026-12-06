@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,6 +11,9 @@ import (
 
 // MediaInfo 是媒体详情页/API 的技术信息快照。它把 media_probes 的完整
 // payload、media 行的摘要与文件系统发现的外挂字幕合并成一个稳定结构。
+//
+// MediaStreams 直接使用 Emby 官方的 MediaStream 结构（PascalCase），与
+// Emby 兼容层同源同形；外层容器/大小/时长等文件级字段仍是 MeBox 原生形态。
 type MediaInfo struct {
 	Container   string `json:"container,omitempty"`
 	DurationSec int    `json:"duration_sec"`
@@ -21,71 +25,16 @@ type MediaInfo struct {
 	// strm-file / unknown。
 	SizeSource string `json:"size_source,omitempty"`
 
-	VideoTracks    []MediaInfoTrack `json:"video_tracks"`
-	AudioTracks    []MediaInfoTrack `json:"audio_tracks"`
-	SubtitleTracks []MediaInfoTrack `json:"subtitle_tracks"`
-	Chapters       []MediaInfoChapter `json:"chapters,omitempty"`
+	// MediaStreams 只包含本次探测到的轨道（外加文件系统发现的外挂字幕），
+	// 未探测时为空数组——不再用 media 行摘要拼造轨道。
+	MediaStreams []model.EmbyMediaStream `json:"MediaStreams"`
+	Chapters     []MediaInfoChapter      `json:"chapters,omitempty"`
 
 	Source    string     `json:"source,omitempty"`
 	Probed    bool       `json:"probed"`
 	ProbedAt  *time.Time `json:"probed_at,omitempty"`
 	Stale     bool       `json:"stale"`
 	LastError string     `json:"last_error,omitempty"`
-}
-
-// MediaInfoTrack 统一表示视频/音频/字幕轨道。
-type MediaInfoTrack struct {
-	Index int    `json:"index"`
-	Type  string `json:"type"`
-	Codec string `json:"codec,omitempty"`
-	// Profile / PixFmt / FrameRate / HDRFormat 主要用于视频轨。
-	Profile       string `json:"profile,omitempty"`
-	PixFmt        string `json:"pix_fmt,omitempty"`
-	FrameRate     string `json:"frame_rate,omitempty"`
-	HDRFormat     string `json:"hdr_format,omitempty"`
-	VideoRange    string `json:"video_range,omitempty"`
-	BitDepth      int    `json:"bit_depth,omitempty"`
-	Level         int    `json:"level,omitempty"`
-	RefFrames     int    `json:"ref_frames,omitempty"`
-	AspectRatio   string `json:"aspect_ratio,omitempty"`
-	SampleAspectRatio string `json:"sample_aspect_ratio,omitempty"`
-	ColorSpace    string `json:"color_space,omitempty"`
-	ColorPrimaries string `json:"color_primaries,omitempty"`
-	ColorTransfer string `json:"color_transfer,omitempty"`
-	// ColorRange 是 ffprobe 原值 tv/pc；前端展示为有限/完整。
-	ColorRange string `json:"color_range,omitempty"`
-	FieldOrder string `json:"field_order,omitempty"`
-	// VideoRangeType 与 Emby VideoRangeType 枚举一致。
-	VideoRangeType string `json:"video_range_type,omitempty"`
-	HDR10Plus      bool   `json:"hdr10_plus,omitempty"`
-	DvProfile      int    `json:"dv_profile,omitempty"`
-	DvLevel        int    `json:"dv_level,omitempty"`
-	DvVersionMajor int    `json:"dv_version_major,omitempty"`
-	DvVersionMinor int    `json:"dv_version_minor,omitempty"`
-	DvBlCompatID   int    `json:"dv_bl_compat_id,omitempty"`
-	RpuPresent     bool   `json:"rpu_present,omitempty"`
-	ElPresent      bool   `json:"el_present,omitempty"`
-	BlPresent      bool   `json:"bl_present,omitempty"`
-	MaxCLL         int    `json:"max_cll,omitempty"`
-	MaxFALL        int    `json:"max_fall,omitempty"`
-	BitsPerSample  int    `json:"bits_per_sample,omitempty"`
-	CodecTag       string `json:"codec_tag,omitempty"`
-	HearingImpaired bool  `json:"hearing_impaired,omitempty"`
-	Comment        string `json:"comment,omitempty"`
-	Width         int    `json:"width,omitempty"`
-	Height        int    `json:"height,omitempty"`
-	BitRate       int64  `json:"bit_rate,omitempty"`
-	Channels      int    `json:"channels,omitempty"`
-	ChannelLayout string `json:"channel_layout,omitempty"`
-	SampleRate    int    `json:"sample_rate,omitempty"`
-	Language      string `json:"language,omitempty"`
-	Title         string `json:"title,omitempty"`
-	Default       bool   `json:"default"`
-	Forced        bool   `json:"forced"`
-	// External 仅字幕有意义：true=外挂文件，false=内嵌流。
-	External bool   `json:"external"`
-	Delivery string `json:"delivery,omitempty"`
-	Path     string `json:"path,omitempty"`
 }
 
 // MediaInfoChapter 是内嵌章节。
@@ -96,19 +45,17 @@ type MediaInfoChapter struct {
 	Title   string `json:"title,omitempty"`
 }
 
-// BuildMediaInfo 组装详情页技术信息。probe 可以为 nil（尚未探测），此时用
-// media 行摘要兜底；external 是文件系统发现的外挂字幕。
+// BuildMediaInfo 组装详情页技术信息。probe 可以为 nil（尚未探测），此时只剩
+// 文件级信息与外挂字幕，不再推测轨道；external 是文件系统发现的外挂字幕。
 func BuildMediaInfo(m *model.Media, probe *model.MediaProbe, external []SubtitleTrack) *MediaInfo {
 	if m == nil {
 		return nil
 	}
 	info := &MediaInfo{
-		Container:      strings.TrimSpace(m.Container),
-		DurationSec:    m.DurationSec,
-		SizeBytes:      m.SizeBytes,
-		VideoTracks:    []MediaInfoTrack{},
-		AudioTracks:    []MediaInfoTrack{},
-		SubtitleTracks: []MediaInfoTrack{},
+		Container:    strings.TrimSpace(m.Container),
+		DurationSec:  m.DurationSec,
+		SizeBytes:    m.SizeBytes,
+		MediaStreams: []model.EmbyMediaStream{},
 	}
 	if probe != nil && strings.TrimSpace(probe.Container) != "" &&
 		(info.Container == "" || strings.EqualFold(info.Container, "strm")) {
@@ -151,15 +98,10 @@ func BuildMediaInfo(m *model.Media, probe *model.MediaProbe, external []Subtitle
 					info.BitRateKnown = payload.BitRate > 0
 				}
 				for _, stream := range payload.Streams {
-					track := mediaInfoTrackFromProbe(stream)
-					switch strings.ToLower(stream.Type) {
-					case "video":
-						info.VideoTracks = append(info.VideoTracks, track)
-					case "audio":
-						info.AudioTracks = append(info.AudioTracks, track)
-					case "subtitle":
-						info.SubtitleTracks = append(info.SubtitleTracks, track)
+					if strings.TrimSpace(stream.Type) == "" {
+						continue
 					}
+					info.MediaStreams = append(info.MediaStreams, stream)
 				}
 				for _, chapter := range payload.Chapters {
 					info.Chapters = append(info.Chapters, MediaInfoChapter{
@@ -169,44 +111,11 @@ func BuildMediaInfo(m *model.Media, probe *model.MediaProbe, external []Subtitle
 			}
 		}
 	}
-	if len(info.VideoTracks) == 0 && (m.VideoCodec != "" || m.Width > 0 || m.Height > 0) {
-		info.VideoTracks = append(info.VideoTracks, MediaInfoTrack{
-			Index: 0, Type: "video", Codec: m.VideoCodec, Width: m.Width, Height: m.Height,
-		})
-	}
-	if len(info.AudioTracks) == 0 && m.AudioCodec != "" {
-		info.AudioTracks = append(info.AudioTracks, MediaInfoTrack{
-			Index: 1, Type: "audio", Codec: m.AudioCodec,
-		})
-	}
-	nextIndex := 1
-	for _, stream := range info.VideoTracks {
-		if stream.Index >= nextIndex {
-			nextIndex = stream.Index + 1
-		}
-	}
-	for _, stream := range info.AudioTracks {
-		if stream.Index >= nextIndex {
-			nextIndex = stream.Index + 1
-		}
-	}
-	for _, stream := range info.SubtitleTracks {
-		if stream.Index >= nextIndex {
-			nextIndex = stream.Index + 1
-		}
-	}
-	for _, track := range external {
-		info.SubtitleTracks = append(info.SubtitleTracks, MediaInfoTrack{
-			Index:    nextIndex,
-			Type:     "subtitle",
-			Codec:    strings.ToLower(strings.TrimSpace(track.Codec)),
-			Language: strings.ToLower(strings.TrimSpace(track.Lang)),
-			Title:    strings.TrimSpace(track.Label),
-			External: true,
-			Delivery: strings.TrimSpace(track.Delivery),
-			Path:     strings.TrimSpace(track.Path),
-		})
-		nextIndex++
+	// 外挂字幕不是 ffprobe 的产物，但 Emby 同样把它作为 MediaStream 下发，
+	// 因此并入同一个数组并顺延 Index。
+	if len(external) > 0 {
+		start := maxStreamIndex(info.MediaStreams) + 1
+		info.MediaStreams = append(info.MediaStreams, externalSubtitleStreams(m.ID, external, start, false)...)
 	}
 	if info.SizeSource == "" {
 		info.SizeSource = mediaInfoSizeSource(m, probe)
@@ -214,61 +123,68 @@ func BuildMediaInfo(m *model.Media, probe *model.MediaProbe, external []Subtitle
 	return info
 }
 
-func mediaInfoTrackFromProbe(stream ProbeStream) MediaInfoTrack {
-	track := MediaInfoTrack{
-		Index:         stream.Index,
-		Type:          strings.ToLower(strings.TrimSpace(stream.Type)),
-		Codec:         strings.ToLower(strings.TrimSpace(stream.Codec)),
-		Profile:       stream.Profile,
-		PixFmt:        stream.PixFmt,
-		FrameRate:     stream.FrameRate,
-		HDRFormat:     stream.HDRFormat,
-		VideoRange:    stream.VideoRange,
-		BitDepth:      stream.BitDepth,
-		Level:         stream.Level,
-		RefFrames:     stream.RefFrames,
-		AspectRatio:   stream.AspectRatio,
-		SampleAspectRatio: stream.SampleAspectRatio,
-		ColorSpace:    stream.ColorSpace,
-		ColorPrimaries: stream.ColorPrimaries,
-		ColorTransfer: stream.ColorTransfer,
-		ColorRange:    stream.ColorRange,
-		FieldOrder:    stream.FieldOrder,
-		VideoRangeType: stream.VideoRangeType,
-		HDR10Plus:     stream.HDR10Plus,
-		DvProfile:     stream.DvProfile,
-		DvLevel:       stream.DvLevel,
-		DvVersionMajor: stream.DvVersionMajor,
-		DvVersionMinor: stream.DvVersionMinor,
-		DvBlCompatID:  stream.DvBlCompatID,
-		RpuPresent:    stream.RpuPresent,
-		ElPresent:     stream.ElPresent,
-		BlPresent:     stream.BlPresent,
-		MaxCLL:        stream.MaxCLL,
-		MaxFALL:       stream.MaxFALL,
-		BitsPerSample: stream.BitsPerSample,
-		CodecTag:      stream.CodecTag,
-		HearingImpaired: stream.HearingImpaired,
-		Comment:       stream.Comment,
-		Width:         stream.Width,
-		Height:        stream.Height,
-		BitRate:       stream.BitRate,
-		Channels:      stream.Channels,
-		ChannelLayout: stream.ChannelLayout,
-		SampleRate:    stream.SampleRate,
-		Language:      strings.ToLower(strings.TrimSpace(stream.Language)),
-		Title:         stream.Title,
-		Default:       stream.Default,
-		Forced:        stream.Forced,
-		External:      false,
-	}
-	if track.Type == "subtitle" {
-		track.Delivery = subtitleDeliveryForCodec(track.Codec)
-		if imageSubtitleCodecs[track.Codec] {
-			track.Delivery = "burn"
+// maxStreamIndex 返回当前轨道里最大的 Index（没有任何轨道时为 -1）。
+//
+// Type 为空的条目是反序列化不出形状的脏数据，下发时会被丢弃，这里也必须跳过：
+// 否则外挂字幕的起始 Index 会被抬高，出现「广告了字幕却拉不到」。
+func maxStreamIndex(streams []model.EmbyMediaStream) int {
+	index := -1
+	for _, stream := range streams {
+		if strings.TrimSpace(stream.Type) == "" {
+			continue
+		}
+		if stream.Index > index {
+			index = stream.Index
 		}
 	}
-	return track
+	return index
+}
+
+// externalSubtitleStreams 把文件系统发现的外挂字幕转成 Emby MediaStream。
+//
+// withDeliveryURL 只在 Emby 兼容层为 true：原生详情接口不暴露
+// /Videos/... 这类 Emby 路由，避免前端把兼容层地址当成可播放资源。
+func externalSubtitleStreams(mediaID string, tracks []SubtitleTrack, startIndex int, withDeliveryURL bool) []model.EmbyMediaStream {
+	streams := make([]model.EmbyMediaStream, 0, len(tracks))
+	index := startIndex
+	for _, track := range tracks {
+		codec := subtitleCodecFromExt(track.Codec)
+		lang := strings.ToLower(strings.TrimSpace(track.Lang))
+		path := strings.TrimSpace(track.Path)
+		stream := model.EmbyMediaStream{
+			Codec:         codec,
+			Type:          "Subtitle",
+			Index:         index,
+			Language:      lang,
+			DisplayLanguage: subtitleLanguageName(lang),
+			DisplayTitle:  subtitleDisplayTitle(track),
+			IsExternal:    probeBool(true),
+			IsForced:      probeBool(false),
+			IsDefault:     probeBool(false),
+			// 外挂字幕文件都是文本字幕，且支持客户端直接拉取。
+			IsTextSubtitleStream:   probeBool(true),
+			SupportsExternalStream: probeBool(true),
+			DeliveryMethod:         "External",
+			Path:                   path,
+		}
+		if withDeliveryURL && path != "" {
+			stream.DeliveryUrl = subtitleDeliveryURL(mediaID, index, codec)
+			stream.IsExternalUrl = probeBool(false)
+		}
+		streams = append(streams, stream)
+		index++
+	}
+	return streams
+}
+
+// subtitleDeliveryURL 是 Emby 客户端拉取外挂字幕的官方路由
+// （/Videos/{Id}/{MediaSourceId}/Subtitles/{Index}/Stream.{Format}）。
+func subtitleDeliveryURL(mediaID string, index int, codec string) string {
+	mediaID = strings.TrimSpace(mediaID)
+	if mediaID == "" {
+		return ""
+	}
+	return "/Videos/" + mediaID + "/" + mediaID + "/Subtitles/" + strconv.Itoa(index) + "/Stream." + codec
 }
 
 func mediaInfoSizeSource(m *model.Media, probe *model.MediaProbe) string {

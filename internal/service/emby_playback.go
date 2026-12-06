@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -114,8 +115,8 @@ func (e *EmbyService) ProxyRemoteSetFavorite(ctx context.Context, mountID, remot
 // the original (unconverted) subtitle bytes to w — matching the source Codec
 // advertised in MediaStreams. The index mapping mirrors appendSubtitleStreams
 // so the DeliveryUrl advertised in MediaStreams lines up exactly with the
-// served track: subtitles start at 1 when no audio stream is present, otherwise
-// at 2 (after Video 0 + Audio 1).
+// served track: subtitles start right after the probed stream indexes (0 when
+// nothing has been probed yet).
 //
 // 只服务外挂字幕文件（DiscoverExternalOnly）：云盘/strm 媒体的容器内嵌字幕
 // 不做服务端提取，客户端直连播放直链时自行解析。
@@ -133,22 +134,38 @@ func (e *EmbyService) ServeSubtitleStream(ctx context.Context, w io.Writer, medi
 		return ErrSubtitleNotFound
 	}
 	index, err := strconv.Atoi(strings.TrimSpace(indexStr))
-	if err != nil || index < 1 {
+	if err != nil || index < 0 {
 		return ErrSubtitleNotFound
 	}
 	tracks, err := e.subtitle.DiscoverExternalOnly(ctx, m.ID)
 	if err != nil || len(tracks) == 0 {
 		return ErrSubtitleNotFound
 	}
-	first := 1
-	if strings.TrimSpace(m.AudioCodec) != "" {
-		first = 2
-	}
-	offset := index - first
+	offset := index - e.externalSubtitleStartIndex(ctx, m)
 	if offset < 0 || offset >= len(tracks) {
 		return ErrSubtitleNotFound
 	}
 	return e.subtitle.ServeRaw(ctx, m.ID, tracks[offset].Path, w)
+}
+
+// externalSubtitleStartIndex 返回外挂字幕在 MediaStreams 里的起始 Index。
+//
+// 它必须与 mediaStreams 的下发规则完全一致：字幕接在探测到的轨道索引之后
+// （未探测时为 0）。历史实现用 media 行的 AudioCodec 推算「视频 0 + 音频 1」，
+// 在没有探测结果的场景会与下发的 MediaStreams 对不上。
+func (e *EmbyService) externalSubtitleStartIndex(ctx context.Context, m *model.Media) int {
+	if e == nil || m == nil {
+		return 0
+	}
+	probe := e.loadMediaProbe(ctx, m)
+	if probe == nil || strings.TrimSpace(probe.Payload) == "" {
+		return 0
+	}
+	var payload mediaProbePayload
+	if err := json.Unmarshal([]byte(probe.Payload), &payload); err != nil {
+		return 0
+	}
+	return maxStreamIndex(payload.Streams) + 1
 }
 
 // SubtitleStreamCodec resolves the source codec (ass/subrip/vtt/ssa) for a
@@ -163,18 +180,14 @@ func (e *EmbyService) SubtitleStreamCodec(ctx context.Context, mediaID, indexStr
 		return ""
 	}
 	index, err := strconv.Atoi(strings.TrimSpace(indexStr))
-	if err != nil || index < 1 {
+	if err != nil || index < 0 {
 		return ""
 	}
 	tracks, err := e.subtitle.DiscoverExternalOnly(ctx, m.ID)
 	if err != nil || len(tracks) == 0 {
 		return ""
 	}
-	first := 1
-	if strings.TrimSpace(m.AudioCodec) != "" {
-		first = 2
-	}
-	offset := index - first
+	offset := index - e.externalSubtitleStartIndex(ctx, m)
 	if offset < 0 || offset >= len(tracks) {
 		return ""
 	}

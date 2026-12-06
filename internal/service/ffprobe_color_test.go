@@ -2,9 +2,9 @@ package service
 
 import "testing"
 
-// 杜比视界 Profile 7（EL + BL，BL 兼容 HDR10+）是双层 DV 的典型形态：
-// 客户端必须看到 VideoRangeType=DOVIWithEL 才能正确选择解码链路。
-func TestParseFullProbeJSONDetectsDolbyVisionWithEL(t *testing.T) {
+// 杜比视界（任意 profile）在 Emby 语义里都只体现为 VideoRange=HDR；
+// 细分等级不再作为探测字段下发。
+func TestParseFullProbeJSONDetectsDolbyVisionAsHDR(t *testing.T) {
 	data := []byte(`{
 		"format": {"format_name":"matroska,webm","duration":"6120","bit_rate":"73067000","size":"56000000000"},
 		"streams": [{
@@ -16,11 +16,11 @@ func TestParseFullProbeJSONDetectsDolbyVisionWithEL(t *testing.T) {
 			"height": 2160,
 			"pix_fmt": "yuv420p10le",
 			"avg_frame_rate": "24000/1001",
+			"r_frame_rate": "24000/1001",
 			"color_space": "bt2020nc",
 			"color_transfer": "smpte2084",
 			"color_primaries": "bt2020",
-			"color_range": "tv",
-			"field_order": "progressive",
+			"field_order": "tt",
 			"bits_per_raw_sample": "10",
 			"side_data_list": [
 				{"side_data_type":"DOVI configuration record","dv_version_major":1,"dv_version_minor":0,"dv_profile":7,"dv_level":6,"rpu_present_flag":1,"el_present_flag":1,"bl_present_flag":1,"dv_bl_signal_compatibility_id":6},
@@ -37,131 +37,68 @@ func TestParseFullProbeJSONDetectsDolbyVisionWithEL(t *testing.T) {
 		t.Fatalf("streams = %d", len(result.Streams))
 	}
 	video := result.Streams[0]
-	if video.VideoRange != "HDR" || video.VideoRangeType != "DOVIWithEL" {
-		t.Fatalf("range = %q/%q", video.VideoRange, video.VideoRangeType)
+	if video.VideoRange != "HDR" {
+		t.Fatalf("video range = %q, want HDR", video.VideoRange)
 	}
-	if video.HDRFormat != "dolby_vision" {
-		t.Fatalf("hdr format = %q", video.HDRFormat)
+	// tt 是上下隔行；Emby 侧只保留 IsInterlaced 的布尔结论。
+	if !probeBoolValue(video.IsInterlaced) {
+		t.Fatal("field_order=tt must be reported as interlaced")
 	}
-	if video.DvProfile != 7 || video.DvLevel != 6 || video.DvBlCompatID != 6 {
-		t.Fatalf("dv profile/level/compat = %d/%d/%d", video.DvProfile, video.DvLevel, video.DvBlCompatID)
+	// 帧率是数值（24000/1001 ≈ 23.976），不再下发字符串。
+	if got := video.AverageFrameRate; got < 23.97 || got > 23.98 {
+		t.Fatalf("average frame rate = %v", got)
 	}
-	if !video.RpuPresent || !video.ElPresent || !video.BlPresent {
-		t.Fatalf("dv flags = rpu:%v el:%v bl:%v", video.RpuPresent, video.ElPresent, video.BlPresent)
-	}
-	if video.MaxCLL != 1000 || video.MaxFALL != 400 {
-		t.Fatalf("content light = %d/%d", video.MaxCLL, video.MaxFALL)
-	}
-	if video.ColorRange != "tv" || video.FieldOrder != "progressive" {
-		t.Fatalf("color range / field order = %q/%q", video.ColorRange, video.FieldOrder)
-	}
-	if video.FrameRate != "23.976" {
-		t.Fatalf("frame rate = %q", video.FrameRate)
+	if video.BitDepth != 10 {
+		t.Fatalf("bit depth = %d", video.BitDepth)
 	}
 }
 
-func TestAnalyzeVideoColorVariants(t *testing.T) {
+func TestDetectVideoRangeVariants(t *testing.T) {
 	cases := []struct {
-		name       string
-		transfer   string
-		sideData   []probeSideData
-		wantRange  string
-		wantType   string
-		wantFormat string
+		name     string
+		transfer string
+		sideData []probeSideData
+		want     string
 	}{
-		{
-			name:       "sdr",
-			transfer:   "bt709",
-			wantRange:  "SDR",
-			wantType:   "SDR",
-			wantFormat: "",
-		},
-		{
-			name:       "hdr10",
-			transfer:   "smpte2084",
-			wantRange:  "HDR",
-			wantType:   "HDR10",
-			wantFormat: "hdr10",
-		},
-		{
-			name:       "hlg",
-			transfer:   "arib-std-b67",
-			wantRange:  "HDR",
-			wantType:   "HLG",
-			wantFormat: "hlg",
-		},
+		{name: "sdr", transfer: "bt709", want: "SDR"},
+		{name: "hdr10", transfer: "smpte2084", want: "HDR"},
+		{name: "hlg", transfer: "arib-std-b67", want: "HDR"},
 		{
 			name:     "hdr10plus",
 			transfer: "smpte2084",
-			sideData: []probeSideData{
-				{SideDataType: "HDR Dynamic Metadata SMPTE2094-40 (HDR10+)"},
-			},
-			wantRange:  "HDR",
-			wantType:   "HDR10Plus",
-			wantFormat: "hdr10+",
+			sideData: []probeSideData{{SideDataType: "HDR Dynamic Metadata SMPTE2094-40 (HDR10+)"}},
+			want:     "HDR",
 		},
 		{
-			name:     "dovi_profile8_hdr10",
-			transfer: "smpte2084",
-			sideData: []probeSideData{
-				{
-					SideDataType:       "DOVI configuration record",
-					DvProfile:          probeNumber(8),
-					DvLevel:            probeNumber(6),
-					DvBlSignalCompatID: probeNumber(1),
-					RpuPresentFlag:     probeNumber(1),
-					BlPresentFlag:      probeNumber(1),
-				},
-			},
-			wantRange:  "HDR",
-			wantType:   "DOVIWithHDR10",
-			wantFormat: "dolby_vision",
-		},
-		{
-			name:     "dovi_profile8_sdr",
+			name:     "dovi",
 			transfer: "bt709",
-			sideData: []probeSideData{
-				{
-					SideDataType:       "DOVI configuration record",
-					DvProfile:          probeNumber(8),
-					DvBlSignalCompatID: probeNumber(2),
-					BlPresentFlag:      probeNumber(1),
-				},
-			},
-			wantRange:  "HDR",
-			wantType:   "DOVIWithSDR",
-			wantFormat: "dolby_vision",
+			sideData: []probeSideData{{SideDataType: "DOVI configuration record"}},
+			want:     "HDR",
 		},
+		{name: "unknown transfer", transfer: "", want: "SDR"},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := analyzeVideoColor(tc.transfer, tc.sideData)
-			if got.VideoRange != tc.wantRange || got.VideoRangeType != tc.wantType || got.HDRFormat != tc.wantFormat {
-				t.Fatalf("analyze = %+v", got)
+			if got := detectVideoRange(tc.transfer, tc.sideData); got != tc.want {
+				t.Fatalf("detectVideoRange(%q) = %q, want %q", tc.transfer, got, tc.want)
 			}
 		})
 	}
 }
 
-func TestEmbyVideoRangeTypeAndColorRange(t *testing.T) {
-	if got := embyVideoRangeType(ProbeStream{VideoRangeType: "DOVIWithEL"}); got != "DOVIWithEL" {
-		t.Fatalf("range type = %q", got)
+func TestSampleAspectChanged(t *testing.T) {
+	cases := map[string]bool{
+		"":      false,
+		"1:1":   false,
+		"0:1":   false,
+		"N/A":   false,
+		"4:3":   true,
+		"64:45": true,
 	}
-	// 老 payload 没有 video_range_type 时按 hdr_format 兜底。
-	if got := embyVideoRangeType(ProbeStream{HDRFormat: "hdr10+"}); got != "HDR10Plus" {
-		t.Fatalf("legacy range type = %q", got)
-	}
-	if got := embyColorRange("tv"); got != "Limited" {
-		t.Fatalf("color range tv = %q", got)
-	}
-	if got := embyColorRange("pc"); got != "Full" {
-		t.Fatalf("color range pc = %q", got)
-	}
-	if interlaced, order := embyFieldOrder("tt"); !interlaced || order != "TopToBottom" {
-		t.Fatalf("field order tt = %v/%q", interlaced, order)
-	}
-	if interlaced, order := embyFieldOrder("progressive"); interlaced || order != "Progressive" {
-		t.Fatalf("field order progressive = %v/%q", interlaced, order)
+	for raw, want := range cases {
+		if got := sampleAspectChanged(raw); got != want {
+			t.Fatalf("sampleAspectChanged(%q) = %v, want %v", raw, got, want)
+		}
 	}
 }

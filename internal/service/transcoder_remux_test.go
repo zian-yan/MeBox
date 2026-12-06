@@ -116,7 +116,7 @@ func TestRemuxAppliesToQuality(t *testing.T) {
 
 // 只有 8bit 4:2:0 的 H.264 能安全复制；Hi10P / 4:2:2 / HEVC 复制过去浏览器黑屏。
 func TestRemuxCopyableHeight(t *testing.T) {
-	const blurayPayload = `{"container":"mpegts","duration_sec":1451,"bit_rate":42609934,"streams":[{"index":0,"type":"video","codec":"h264","profile":"High","width":1920,"height":1080,"pix_fmt":"yuv420p","frame_rate":"23.976"},{"index":1,"type":"audio","codec":"pcm_bluray","channels":2}]}`
+	const blurayPayload = `{"container":"mpegts","duration_sec":1451,"bit_rate":42609934,"streams":[{"Index":0,"Type":"Video","Codec":"h264","Profile":"High","Width":1920,"Height":1080,"PixelFormat":"yuv420p","AverageFrameRate":23.976},{"Index":1,"Type":"Audio","Codec":"pcm_bluray","Channels":2}]}`
 
 	cases := []struct {
 		name  string
@@ -135,17 +135,17 @@ func TestRemuxCopyableHeight(t *testing.T) {
 		},
 		{
 			name:  "hevc cannot be copied into browser hls",
-			probe: &model.MediaProbe{VideoCodec: "hevc", Height: 1080, Payload: `{"streams":[{"type":"video","profile":"Main 10","pix_fmt":"yuv420p10le"}]}`},
+			probe: &model.MediaProbe{VideoCodec: "hevc", Height: 1080, Payload: `{"streams":[{"Type":"Video","Profile":"Main 10","PixelFormat":"yuv420p10le"}]}`},
 			want:  0,
 		},
 		{
 			name:  "hi10p h264 is unplayable in browsers",
-			probe: &model.MediaProbe{VideoCodec: "h264", Height: 1080, Payload: `{"streams":[{"type":"video","profile":"High 10","pix_fmt":"yuv420p10le"}]}`},
+			probe: &model.MediaProbe{VideoCodec: "h264", Height: 1080, Payload: `{"streams":[{"Type":"Video","Profile":"High 10","PixelFormat":"yuv420p10le"}]}`},
 			want:  0,
 		},
 		{
 			name:  "4:2:2 h264 is unplayable in browsers",
-			probe: &model.MediaProbe{VideoCodec: "h264", Height: 1080, Payload: `{"streams":[{"type":"video","profile":"High 4:2:2","pix_fmt":"yuv422p"}]}`},
+			probe: &model.MediaProbe{VideoCodec: "h264", Height: 1080, Payload: `{"streams":[{"Type":"Video","Profile":"High 4:2:2","PixelFormat":"yuv422p"}]}`},
 			want:  0,
 		},
 		{

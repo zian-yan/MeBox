@@ -67,6 +67,16 @@ func TestEmbyMediaStreamsAttachSameNameSubtitle(t *testing.T) {
 	if err != nil || m == nil {
 		t.Fatalf("find media: %v", err)
 	}
+	// 轨道只来自探测结果：先落一条 Video+Audio 的 payload，外挂字幕才会顺延到 2。
+	if err := svc.repo.MediaProbe.Upsert(t.Context(), &model.MediaProbe{
+		MediaID: m.ID,
+		Payload: `{"container":"mp4","duration_sec":120,"streams":[
+			{"Index":0,"Type":"Video","Codec":"h264","Width":1920,"Height":1080},
+			{"Index":1,"Type":"Audio","Codec":"aac","Channels":2}
+		]}`,
+	}); err != nil {
+		t.Fatalf("seed probe: %v", err)
+	}
 	streams := svc.mediaStreams(t.Context(), m)
 
 	// Video (0) + Audio (1) + one Subtitle (2)
@@ -84,9 +94,6 @@ func TestEmbyMediaStreamsAttachSameNameSubtitle(t *testing.T) {
 	// the official Emby external-subtitle contract.
 	if sub["Codec"] != "ass" {
 		t.Fatalf("subtitle codec = %v, want ass", sub["Codec"])
-	}
-	if sub["DeliveryFormat"] != "ass" {
-		t.Fatalf("subtitle delivery format = %v, want ass", sub["DeliveryFormat"])
 	}
 	if sub["IsDefault"] != false {
 		t.Fatalf("subtitle IsDefault = %v, want false", sub["IsDefault"])
@@ -125,7 +132,10 @@ func TestEmbyMediaStreamsSubtitleDisplayTitleFriendly(t *testing.T) {
 		t.Fatalf("find media: %v", err)
 	}
 	streams := svc.mediaStreams(t.Context(), m)
-	sub := streams[2]
+	if len(streams) != 1 || streams[0]["Type"] != "Subtitle" {
+		t.Fatalf("without a probe only the sidecar subtitle is advertised: %#v", streams)
+	}
+	sub := streams[0]
 	// No language tag on the filename -> should fall back to "字幕 (ASS)",
 	// matching official Emby's friendly label rather than a bare "und".
 	if sub["DisplayTitle"] != "字幕 (ASS)" {
@@ -143,7 +153,8 @@ func TestEmbyServeSubtitleStreamServesRawSource(t *testing.T) {
 	svc.SetSubtitleService(newTestSubtitleService(t, svc))
 
 	var buf bytes.Buffer
-	if err := svc.ServeSubtitleStream(t.Context(), &buf, mediaID, "2", ""); err != nil {
+	// 未探测时没有 Video/Audio 轨道，外挂字幕的 Index 从 0 开始。
+	if err := svc.ServeSubtitleStream(t.Context(), &buf, mediaID, "0", ""); err != nil {
 		t.Fatalf("serve subtitle: %v", err)
 	}
 	// Emby must get the RAW ASS source, NOT a WebVTT conversion.
@@ -170,7 +181,7 @@ func TestEmbyServeSubtitleStreamBadIndexNotFound(t *testing.T) {
 	}
 }
 
-func TestEmbyMediaStreamsNoSubtitleServiceKeepsVideoAudio(t *testing.T) {
+func TestEmbyMediaStreamsWithoutProbeAreEmpty(t *testing.T) {
 	svc := newTestEmbyService(t)
 	lib := model.Library{Name: "电影", Path: `/media/movies`, Type: "movie", Enabled: true}
 	if err := svc.repo.Library.Create(t.Context(), &lib); err != nil {
@@ -184,7 +195,8 @@ func TestEmbyMediaStreamsNoSubtitleServiceKeepsVideoAudio(t *testing.T) {
 		t.Fatalf("find media: %v", err)
 	}
 	streams := svc.mediaStreams(t.Context(), m)
-	if len(streams) != 2 {
-		t.Fatalf("expected 2 streams (video/audio) without subtitle service, got %d: %#v", len(streams), streams)
+	// 未探测时不再用 media 行摘要拼造 Video/Audio，轨道集合为空。
+	if len(streams) != 0 {
+		t.Fatalf("expected no streams without a probe, got %d: %#v", len(streams), streams)
 	}
 }

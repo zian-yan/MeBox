@@ -69,6 +69,13 @@ func TestEmbySubtitleOfficialRouteServesRawASS(t *testing.T) {
 	}).Error; err != nil {
 		t.Fatalf("create media: %v", err)
 	}
+	// 轨道集合只来自探测结果：落一条 Video(0)+Audio(1)，外挂字幕顺延到 2。
+	if err := repos.MediaProbe.Upsert(t.Context(), &model.MediaProbe{
+		MediaID: mediaID,
+		Payload: `{"container":"mkv","streams":[{"Index":0,"Type":"Video","Codec":"h264"},{"Index":1,"Type":"Audio","Codec":"aac"}]}`,
+	}); err != nil {
+		t.Fatalf("seed probe: %v", err)
+	}
 
 	const secret = "test-secret"
 	router := gin.New()
@@ -142,6 +149,13 @@ func TestEmbySubtitleDeliveryUrlGetsToken(t *testing.T) {
 		AudioCodec: "aac",
 	}).Error; err != nil {
 		t.Fatalf("create media: %v", err)
+	}
+	// 轨道集合只来自探测结果：落一条 Video(0)+Audio(1)，外挂字幕顺延到 2。
+	if err := repos.MediaProbe.Upsert(t.Context(), &model.MediaProbe{
+		MediaID: mediaID,
+		Payload: `{"container":"mkv","streams":[{"Index":0,"Type":"Video","Codec":"h264"},{"Index":1,"Type":"Audio","Codec":"aac"}]}`,
+	}); err != nil {
+		t.Fatalf("seed probe: %v", err)
 	}
 
 	const secret = "test-secret"

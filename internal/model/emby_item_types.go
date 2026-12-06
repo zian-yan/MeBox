@@ -83,30 +83,76 @@ type EmbyMediaSource struct {
 }
 
 // EmbyMediaStream 媒体流（视频/音频/字幕）。
+//
+// 字段与 emby_openapi.json#/components/schemas/MediaStream 的官方定义一一对应，
+// 不多也不少：这是媒体探测（ffprobe）、原生详情接口与 Emby 兼容层共用的唯一
+// 轨道结构，任何一处增删字段都会同时改变三者的对外契约。
+//
+// 布尔字段统一用 *bool：false 是「探测结论为否」，nil 是「未探测到」，两者在
+// 客户端语义完全不同（例如 IsExternal=false 的内嵌字幕 vs 未提供的判断）。
 type EmbyMediaStream struct {
-	Codec              string `json:"Codec"`
-	Type               string `json:"Type"` // Video / Audio / Subtitle
-	Language           string `json:"Language,omitempty"`
-	DisplayTitle       string `json:"DisplayTitle,omitempty"`
-	Index              int    `json:"Index"`
-	IsDefault          bool   `json:"IsDefault"`
-	IsForced           bool   `json:"IsForced"`
-	IsExternal         bool   `json:"IsExternal,omitempty"`
-	Height             int    `json:"Height,omitempty"`
-	Width              int    `json:"Width,omitempty"`
-	BitRate            int64  `json:"BitRate,omitempty"`
-	Channels           int    `json:"Channels,omitempty"`
-	SampleRate         int    `json:"SampleRate,omitempty"`
-	AspectRatio        string `json:"AspectRatio,omitempty"`
-	VideoRange         string `json:"VideoRange,omitempty"`
-	DeliveryUrl        string `json:"DeliveryUrl,omitempty"`
-	DeliveryMethod     string `json:"DeliveryMethod,omitempty"`
-	ExternalUrl        string `json:"ExternalUrl,omitempty"`
-	ExternalSubtitleId string `json:"ExternalSubtitleId,omitempty"`
-	SubtitleFileName   string `json:"SubtitleFileName,omitempty"`
-	Title              string `json:"Title,omitempty"`
-	Comment            string `json:"Comment,omitempty"`
-	Path               string `json:"Path,omitempty"`
+	Codec string `json:"Codec"`
+	// CodecTag 是容器内的四字符编码标签（如 hvc1 / avc1）。
+	CodecTag string `json:"CodecTag,omitempty"`
+	Language string `json:"Language,omitempty"`
+
+	ColorTransfer  string `json:"ColorTransfer,omitempty"`
+	ColorPrimaries string `json:"ColorPrimaries,omitempty"`
+	ColorSpace     string `json:"ColorSpace,omitempty"`
+	Comment        string `json:"Comment,omitempty"`
+
+	TimeBase     string `json:"TimeBase,omitempty"`
+	CodecTimeBase string `json:"CodecTimeBase,omitempty"`
+	Title        string `json:"Title,omitempty"`
+	Extradata    string `json:"Extradata,omitempty"`
+
+	// VideoRange 只有 HDR / SDR 两态（与 Emby 语义一致）。
+	VideoRange   string `json:"VideoRange,omitempty"`
+	DisplayTitle string `json:"DisplayTitle,omitempty"`
+	// DisplayLanguage 是语言的展示名（如 Chinese），客户端用于本地化标题。
+	DisplayLanguage string `json:"DisplayLanguage,omitempty"`
+	NalLengthSize   string `json:"NalLengthSize,omitempty"`
+
+	IsInterlaced *bool `json:"IsInterlaced,omitempty"`
+	IsAVC        *bool `json:"IsAVC,omitempty"`
+
+	ChannelLayout string `json:"ChannelLayout,omitempty"`
+	BitRate       int64  `json:"BitRate,omitempty"`
+	BitDepth      int    `json:"BitDepth,omitempty"`
+	RefFrames     int    `json:"RefFrames,omitempty"`
+	PacketLength  int    `json:"PacketLength,omitempty"`
+	Channels      int    `json:"Channels,omitempty"`
+	SampleRate    int    `json:"SampleRate,omitempty"`
+
+	IsDefault *bool `json:"IsDefault,omitempty"`
+	IsForced  *bool `json:"IsForced,omitempty"`
+
+	Height int `json:"Height,omitempty"`
+	Width  int `json:"Width,omitempty"`
+
+	AverageFrameRate float64 `json:"AverageFrameRate,omitempty"`
+	RealFrameRate    float64 `json:"RealFrameRate,omitempty"`
+
+	Profile string `json:"Profile,omitempty"`
+	// Type 取 Video / Audio / Subtitle。
+	Type        string `json:"Type"`
+	AspectRatio string `json:"AspectRatio,omitempty"`
+	Index       int    `json:"Index"`
+	Score       int    `json:"Score,omitempty"`
+
+	IsExternal *bool `json:"IsExternal,omitempty"`
+
+	DeliveryMethod string `json:"DeliveryMethod,omitempty"`
+	DeliveryUrl    string `json:"DeliveryUrl,omitempty"`
+	IsExternalUrl  *bool  `json:"IsExternalUrl,omitempty"`
+
+	IsTextSubtitleStream   *bool `json:"IsTextSubtitleStream,omitempty"`
+	SupportsExternalStream *bool `json:"SupportsExternalStream,omitempty"`
+
+	Path        string `json:"Path,omitempty"`
+	PixelFormat string `json:"PixelFormat,omitempty"`
+	Level       int    `json:"Level,omitempty"`
+	IsAnamorphic *bool `json:"IsAnamorphic,omitempty"`
 }
 
 // EmbyPerson 人员信息。

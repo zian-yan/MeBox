@@ -450,10 +450,10 @@ func subtitleTracksFromProbe(probe embeddedSubtitleProbe) []SubtitleTrack {
 
 // subtitleTracksFromProbeStreams 把 MediaProbe 落库的轨道转成字幕列表，
 // 避免 STRM 起播时再跑一次 ffprobe。
-func subtitleTracksFromProbeStreams(streams []ProbeStream) []SubtitleTrack {
+func subtitleTracksFromProbeStreams(streams []model.EmbyMediaStream) []SubtitleTrack {
 	tracks := make([]SubtitleTrack, 0, len(streams))
 	for _, stream := range streams {
-		if stream.Type != "subtitle" {
+		if !strings.EqualFold(stream.Type, "Subtitle") {
 			continue
 		}
 		codec := strings.ToLower(strings.TrimSpace(stream.Codec))
@@ -468,13 +468,13 @@ func subtitleTracksFromProbeStreams(streams []ProbeStream) []SubtitleTrack {
 		if label == "" {
 			label = "字幕"
 		}
-		if stream.Forced {
+		if probeBoolValue(stream.IsForced) {
 			label += "（强制）"
-		} else if stream.Default {
+		} else if probeBoolValue(stream.IsDefault) {
 			label += "（默认）"
 		}
 		delivery := subtitleDeliveryForCodec(codec)
-		if imageSubtitleCodecs[codec] {
+		if imageSubtitleCodecs[codec] || (stream.IsTextSubtitleStream != nil && !*stream.IsTextSubtitleStream) {
 			delivery = "burn"
 		}
 		sourceLabel := "（内嵌）"

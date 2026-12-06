@@ -531,7 +531,7 @@ func mediaProbeInputKind(m *model.Media) string {
 // 既固定长度，也不把路径或 pickcode 再抄一份进数据库。
 // mediaProbeSchemaVersion 参与签名：新增探测字段后 bump 一次，旧 payload
 // 会在下一次播放时自动重探，而不是一直显示“—”。
-const mediaProbeSchemaVersion = "v3"
+const mediaProbeSchemaVersion = "v4"
 
 func mediaProbeSignature(m *model.Media) string {
 	if m == nil {
@@ -558,7 +558,7 @@ func firstStreamCodec(result *FullProbeResult, kind string) string {
 		return ""
 	}
 	for _, stream := range result.Streams {
-		if stream.Type == kind && stream.Codec != "" {
+		if strings.EqualFold(stream.Type, kind) && stream.Codec != "" {
 			return stream.Codec
 		}
 	}
@@ -571,7 +571,7 @@ func firstStreamDimension(result *FullProbeResult, kind string, width bool) int 
 		return 0
 	}
 	for _, stream := range result.Streams {
-		if stream.Type != kind {
+		if !strings.EqualFold(stream.Type, kind) {
 			continue
 		}
 		if width {

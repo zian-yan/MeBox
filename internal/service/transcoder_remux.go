@@ -64,9 +64,9 @@ func remuxCopyableHeight(probe *model.MediaProbe) int {
 // probePayloadStreams 只解析落库 payload 里与直通判断有关的字段。
 type probePayloadStreams struct {
 	Streams []struct {
-		Type    string `json:"type"`
-		Profile string `json:"profile"`
-		PixFmt  string `json:"pix_fmt"`
+		Type        string `json:"Type"`
+		Profile     string `json:"Profile"`
+		PixelFormat string `json:"PixelFormat"`
 	} `json:"streams"`
 }
 
@@ -91,7 +91,7 @@ func browserSafeH264Payload(payload string) bool {
 		default:
 			return false
 		}
-		switch strings.ToLower(strings.TrimSpace(stream.PixFmt)) {
+		switch strings.ToLower(strings.TrimSpace(stream.PixelFormat)) {
 		case "", "yuv420p", "yuvj420p":
 		default:
 			return false
