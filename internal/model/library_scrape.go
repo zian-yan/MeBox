@@ -20,11 +20,10 @@ type LibraryScrapeConfig struct {
 	PreferredLanguage string `json:"preferred_language,omitempty"`
 	// CountryCode is the metadata country used to disambiguate releases.
 	CountryCode string `json:"country_code,omitempty"`
-	// MetadataFetchers is the ordered provider list, e.g.
-	// ["tmdb", "douban", "bangumi", "thetvdb"]. Adult libraries only accept
-	// ["adult"].
+	// MetadataFetchers is the ordered provider list; "tmdb" is the only general
+	// provider. Adult libraries only accept ["adult"].
 	MetadataFetchers []string `json:"metadata_fetchers,omitempty"`
-	// ImageFetchers is the ordered artwork provider list, e.g. ["fanart"].
+	// ImageFetchers is the ordered artwork provider list, currently ["tmdb"].
 	// TMDb artwork is attached by the metadata provider itself.
 	ImageFetchers []string `json:"image_fetchers,omitempty"`
 	// RefreshMode is the default for a manual refresh: "additive" (Jellyfin

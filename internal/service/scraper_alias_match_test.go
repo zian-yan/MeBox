@@ -48,7 +48,7 @@ func TestEnrichOneUsesAlternateLanguageTitleAndKeepsLocalizedMetadata(t *testing
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "未分类", Path: `/media/电视剧/未分类`, Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -103,7 +103,7 @@ func TestEnrichOneDoesNotFallbackTVEpisodeToMovie(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "欧美剧", Path: `/media/电视剧/欧美剧`, Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {

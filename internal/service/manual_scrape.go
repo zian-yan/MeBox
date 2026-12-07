@@ -112,27 +112,6 @@ func (s *ScraperService) manualRequestMatch(ctx context.Context, req ManualScrap
 		if match := s.manualTMDbMatchByID(ctx, req.TMDbID, mediaType); match != nil {
 			return mergeManualRequestIntoMatch(match, req), nil
 		}
-	case req.BangumiID > 0 && (source == "" || source == "bangumi"):
-		if s.bangumi != nil {
-			match, err := s.bangumi.GetSubject(ctx, req.BangumiID)
-			if err == nil && match != nil {
-				return mergeManualRequestIntoMatch(match, req), nil
-			}
-		}
-	case strings.TrimSpace(req.TheTVDBID) != "" && (source == "" || source == "thetvdb"):
-		if s.thetvdb != nil {
-			match, err := s.thetvdb.GetSeriesMatchByID(ctx, req.TheTVDBID)
-			if err == nil && match != nil {
-				return mergeManualRequestIntoMatch(match, req), nil
-			}
-		}
-	case strings.TrimSpace(req.DoubanID) != "" && (source == "" || source == "douban"):
-		if s.douban != nil {
-			match, err := s.douban.GetMatchByID(ctx, req.DoubanID)
-			if err == nil && match != nil {
-				return mergeManualRequestIntoMatch(match, req), nil
-			}
-		}
 	case source == "adult":
 		var match *Match
 		if s.adult != nil {

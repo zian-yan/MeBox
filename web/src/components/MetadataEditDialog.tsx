@@ -182,10 +182,9 @@ export function MetadataEditDialog({
         {!isSeries && (
           <Field label="集" value={form.episode_num} onChange={(value) => set('episode_num', value)} inputMode="numeric" />
         )}
+        {/* TMDb 是唯一可编辑的通用刮削 ID。历史 douban_id / thetvdb_id / bangumi_id
+            仍随表单一并提交（值取自媒体记录），用于成人番号映射与合集分组，不再提供输入项。 */}
         <Field label="TMDb ID" value={form.tmdb_id} onChange={(value) => set('tmdb_id', value)} inputMode="numeric" />
-        <Field label="Bangumi ID" value={form.bangumi_id} onChange={(value) => set('bangumi_id', value)} inputMode="numeric" />
-        <Field label="豆瓣 ID" value={form.douban_id} onChange={(value) => set('douban_id', value)} />
-        <Field label="TheTVDB ID" value={form.thetvdb_id} onChange={(value) => set('thetvdb_id', value)} />
         <Field label="语言" value={form.languages} onChange={(value) => set('languages', value)} placeholder="zh,en" />
         <Field label="国家/地区" value={form.countries} onChange={(value) => set('countries', value)} placeholder="CN,JP,US" />
         <Field label="类型" value={form.genres} onChange={(value) => set('genres', value)} placeholder="剧情,动画" />

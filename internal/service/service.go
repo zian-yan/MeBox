@@ -31,9 +31,6 @@ type Container struct {
 	Transcoder       *TranscoderService
 	FFprobe          *FFprobeService
 	TMDb             *TMDbProvider
-	Bangumi          *BangumiProvider
-	TheTVDB          *TheTVDBProvider
-	Fanart           *FanartProvider
 	Scraper          *ScraperService
 	Playback         *PlaybackService
 	Segments         *MediaSegmentService
@@ -57,7 +54,6 @@ type Container struct {
 	PlayProfiles     *PlayProfileService
 	Permissions      *PermissionService
 	SystemUpdate     *SystemUpdateService
-	Douban           *DoubanProvider
 	Token            *TokenService
 	AuthSessions     *AuthSessionService
 	ServerIdentity   *ServerIdentityService

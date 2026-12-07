@@ -12,20 +12,18 @@ import (
 	"github.com/truewhile/MeBox/internal/repository"
 )
 
-// ScraperService coordinates metadata enrichment across providers.
+// ScraperService coordinates metadata enrichment across the two supported
+// providers: TMDb for general libraries and the adult provider for libraries
+// explicitly selected in "adult.library_ids".
 type ScraperService struct {
-	cfg     *config.Config
-	log     *zap.Logger
-	repo    *repository.Container
-	tmdb    *TMDbProvider
-	bangumi *BangumiProvider
-	thetvdb *TheTVDBProvider
-	douban  *DoubanProvider
-	fanart  *FanartProvider
-	adult   *AdultProvider
-	hub     *Hub
-	cache   *RuntimeCacheService
-	images  *ImageProxy
+	cfg    *config.Config
+	log    *zap.Logger
+	repo   *repository.Container
+	tmdb   *TMDbProvider
+	adult  *AdultProvider
+	hub    *Hub
+	cache  *RuntimeCacheService
+	images *ImageProxy
 
 	// Caches provider-chain results keyed by media kind/query/year. Per-instance
 	// so services with different provider config never share results.
@@ -46,9 +44,6 @@ func NewScraperService(
 	log *zap.Logger,
 	repo *repository.Container,
 	tmdb *TMDbProvider,
-	bangumi *BangumiProvider,
-	thetvdb *TheTVDBProvider,
-	fanart *FanartProvider,
 	hub *Hub,
 	adult ...*AdultProvider,
 ) *ScraperService {
@@ -58,13 +53,9 @@ func NewScraperService(
 	}
 	return &ScraperService{
 		cfg: cfg, log: log, repo: repo,
-		tmdb: tmdb, bangumi: bangumi, thetvdb: thetvdb, fanart: fanart, adult: adultProvider, hub: hub,
+		tmdb: tmdb, adult: adultProvider, hub: hub,
 		lookupCache: newScrapeLookupCache(),
 	}
-}
-
-func (s *ScraperService) SetDouban(douban *DoubanProvider) {
-	s.douban = douban
 }
 
 func (s *ScraperService) SetRuntimeCache(cache *RuntimeCacheService) *ScraperService {
@@ -89,21 +80,12 @@ const (
 	maxScrapeDelayMS        = 5 * 60 * 1000
 )
 
-// AnyEnabled reports whether at least one provider can run.
+// AnyEnabled reports whether at least one supported provider can run.
 func (s *ScraperService) AnyEnabled() bool {
 	if s.tmdb != nil && s.tmdb.Enabled() {
 		return true
 	}
-	if s.bangumi != nil && s.bangumi.Enabled() {
-		return true
-	}
-	if s.thetvdb != nil && s.thetvdb.Enabled() {
-		return true
-	}
 	if s.adult != nil && s.adult.Enabled() {
-		return true
-	}
-	if s.douban != nil && s.douban.Enabled() {
 		return true
 	}
 	return false

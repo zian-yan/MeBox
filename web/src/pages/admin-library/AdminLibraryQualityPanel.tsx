@@ -24,7 +24,7 @@ const CARDS: IssueCard[] = [
   {
     issue: 'unmatched',
     title: '未匹配元数据',
-    description: '扫描入库但还没匹配到 TMDB / Bangumi 等来源。',
+    description: '扫描入库但还没匹配到 TMDB / 成人番号源等来源。',
     icon: Search,
     accent: 'text-[var(--app-brand-text)]',
   },

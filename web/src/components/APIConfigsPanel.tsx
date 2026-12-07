@@ -28,7 +28,7 @@ export function APIConfigsPanel() {
         <div>
           <p className="font-display text-lg font-semibold text-[var(--app-text)]">外部 API 配置</p>
           <p className="text-xs text-[var(--app-muted)]">
-            TMDb / Bangumi / TheTVDB / Fanart / OpenAI / Douban / Adult 密钥与源管理
+            TMDb / Adult / MetaTube / OpenAI 密钥与源管理
             · AES-GCM 加密存储
           </p>
         </div>

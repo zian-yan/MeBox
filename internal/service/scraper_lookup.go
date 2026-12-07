@@ -29,39 +29,6 @@ func (s *ScraperService) matchFromMediaExternalIDs(ctx context.Context, m *model
 			}
 		}
 	}
-	if strings.TrimSpace(m.DoubanID) != "" && s.douban != nil && s.douban.Enabled() {
-		if match, err := s.douban.GetMatchByID(ctx, strings.TrimSpace(m.DoubanID)); err == nil && match != nil {
-			if s.mediaExternalIDMatchTrusted(m, lib, match, "douban") {
-				match.Provider = "douban"
-				preferExistingLocalizedEpisodeTitle(m, lib, match)
-				return match
-			}
-		} else if err != nil {
-			s.log.Debug("douban id lookup failed", zap.String("media_id", m.ID), zap.String("douban_id", m.DoubanID), zap.Error(err))
-		}
-	}
-	if m.BangumiID > 0 && s.bangumi != nil && s.bangumi.Enabled() {
-		if match, err := s.bangumi.GetSubject(ctx, m.BangumiID); err == nil && match != nil {
-			if s.mediaExternalIDMatchTrusted(m, lib, match, "bangumi") {
-				match.Provider = "bangumi"
-				preferExistingLocalizedEpisodeTitle(m, lib, match)
-				return match
-			}
-		} else if err != nil {
-			s.log.Debug("bangumi id lookup failed", zap.String("media_id", m.ID), zap.Int("bangumi_id", m.BangumiID), zap.Error(err))
-		}
-	}
-	if strings.TrimSpace(m.TheTVDBID) != "" && s.thetvdb != nil && s.thetvdb.Enabled() {
-		if match, err := s.thetvdb.GetSeriesMatchByID(ctx, strings.TrimSpace(m.TheTVDBID)); err == nil && match != nil {
-			if s.mediaExternalIDMatchTrusted(m, lib, match, "thetvdb") {
-				match.Provider = "thetvdb"
-				preferExistingLocalizedEpisodeTitle(m, lib, match)
-				return match
-			}
-		} else if err != nil {
-			s.log.Debug("thetvdb id lookup failed", zap.String("media_id", m.ID), zap.String("thetvdb_id", m.TheTVDBID), zap.Error(err))
-		}
-	}
 	return nil
 }
 
@@ -107,14 +74,6 @@ func mediaExternalIDSourceMatches(m *model.Media, match *Match, source string) b
 	switch strings.ToLower(strings.TrimSpace(source)) {
 	case "tmdb":
 		return m.TMDbID > 0 && match.TMDbID == m.TMDbID
-	case "bangumi":
-		return m.BangumiID > 0 && match.BangumiID == m.BangumiID
-	case "douban":
-		return strings.TrimSpace(m.DoubanID) != "" &&
-			strings.TrimSpace(match.DoubanID) == strings.TrimSpace(m.DoubanID)
-	case "thetvdb":
-		return strings.TrimSpace(m.TheTVDBID) != "" &&
-			strings.TrimSpace(match.TheTVDBID) == strings.TrimSpace(m.TheTVDBID)
 	default:
 		return false
 	}
@@ -128,14 +87,6 @@ func mediaPathHintMatchesExternalID(m *model.Media, lib *model.Library, match *M
 	switch strings.ToLower(strings.TrimSpace(source)) {
 	case "tmdb":
 		return hints.TMDbID > 0 && hints.TMDbID == match.TMDbID
-	case "bangumi":
-		return hints.BangumiID > 0 && hints.BangumiID == match.BangumiID
-	case "douban":
-		return strings.TrimSpace(hints.DoubanID) != "" &&
-			strings.TrimSpace(hints.DoubanID) == strings.TrimSpace(match.DoubanID)
-	case "thetvdb":
-		return strings.TrimSpace(hints.TheTVDBID) != "" &&
-			strings.TrimSpace(hints.TheTVDBID) == strings.TrimSpace(match.TheTVDBID)
 	default:
 		return false
 	}
@@ -163,43 +114,5 @@ func preferExistingLocalizedEpisodeTitle(m *model.Media, lib *model.Library, mat
 	match.Title = title
 }
 
-// applyFanartArtworkForConfig applies artwork providers in the order configured
-// for the library (Jellyfin ImageFetcherOrder). Only Fanart.tv exists today;
-// TMDb artwork arrives with the metadata match itself.
-func (s *ScraperService) applyFanartArtworkForConfig(ctx context.Context, match *Match, cfg model.LibraryScrapeConfig) {
-	if !LibraryUsesImageProvider(cfg, scrapeProviderFanart) {
-		return
-	}
-	s.applyFanartArtwork(ctx, match)
-}
-
-func (s *ScraperService) applyFanartArtwork(ctx context.Context, match *Match) {
-	if s == nil || s.fanart == nil || !s.fanart.Enabled() || match == nil {
-		return
-	}
-	apply := func(a *Artwork) {
-		if a == nil {
-			return
-		}
-		if a.Poster != "" {
-			match.PosterURL = a.Poster
-		}
-		if a.Backdrop != "" {
-			match.BackdropURL = a.Backdrop
-		}
-	}
-	if match.TMDbID > 0 {
-		if a, err := s.fanart.MovieArtwork(ctx, match.TMDbID); err == nil {
-			apply(a)
-		} else {
-			s.log.Debug("fanart movie artwork failed", zap.Int("tmdb_id", match.TMDbID), zap.Error(err))
-		}
-	}
-	if strings.TrimSpace(match.TheTVDBID) != "" {
-		if a, err := s.fanart.TVArtwork(ctx, strings.TrimSpace(match.TheTVDBID)); err == nil {
-			apply(a)
-		} else {
-			s.log.Debug("fanart tv artwork failed", zap.String("thetvdb_id", match.TheTVDBID), zap.Error(err))
-		}
-	}
-}
+// TMDb artwork arrives with the metadata match itself, so there is no separate
+// image-provider step anymore.

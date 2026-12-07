@@ -29,15 +29,6 @@ func (s *ApiConfigService) getConfigFromFile(provider string) (*model.APIConfig,
 	case "tmdb":
 		apiKey = s.cfg.Secrets.TMDbAPIKey
 		hasKey = apiKey != ""
-	case "bangumi":
-		apiKey = s.cfg.Secrets.BangumiToken
-		hasKey = apiKey != ""
-	case "thetvdb":
-		apiKey = s.cfg.Secrets.TheTVDBAPIKey
-		hasKey = apiKey != ""
-	case "fanart":
-		apiKey = s.cfg.Secrets.FanartAPIKey
-		hasKey = apiKey != ""
 	}
 
 	if !hasKey {

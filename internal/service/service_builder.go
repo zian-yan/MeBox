@@ -80,10 +80,6 @@ func (b *serviceContainerBuilder) initProviderServices() {
 	b.c.Crypto = NewCryptoService(b.cfg.Secrets.JWTSecret, b.log)
 	b.c.APIConfig = NewAPIConfigService(b.log, b.repos, b.c.Crypto)
 	b.c.TMDb = NewTMDbProvider(b.cfg, b.log, b.c.APIConfig)
-	b.c.Bangumi = NewBangumiProvider(b.cfg, b.log)
-	b.c.TheTVDB = NewTheTVDBProvider(b.cfg, b.log)
-	b.c.Douban = NewDoubanProvider(b.cfg, b.log)
-	b.c.Fanart = NewFanartProvider(b.cfg, b.log)
 	b.c.RecognitionWords = NewRecognitionWordsService(b.log, b.repos)
 	b.c.Danmaku = NewDanmakuService(b.log, b.repos)
 	b.c.Reader = reader.NewReaderService(b.cfg, b.log, b.repos)
@@ -91,11 +87,9 @@ func (b *serviceContainerBuilder) initProviderServices() {
 	adult := NewAdultProvider(b.log, b.c.APIConfig, b.repos)
 	b.c.Scraper = NewScraperService(
 		b.cfg, b.log, b.repos,
-		b.c.TMDb, b.c.Bangumi, b.c.TheTVDB, b.c.Fanart,
-		b.c.WSHub, adult,
+		b.c.TMDb, b.c.WSHub, adult,
 	)
 	b.c.Scraper.SetRuntimeCache(b.c.Cache)
-	b.c.Scraper.SetDouban(b.c.Douban)
 }
 
 func (b *serviceContainerBuilder) configureMediaSearchBackend() {

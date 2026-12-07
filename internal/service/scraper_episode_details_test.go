@@ -93,7 +93,7 @@ func TestEnrichLibraryDefersEpisodeDetailsUntilMainMetadataFinishes(t *testing.T
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	cfg.Secrets.TMDbImageProxy = upstream.URL + "/images"
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "番剧", Path: t.TempDir(), Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {

@@ -44,7 +44,7 @@ In practice, MeBox gives you:
 | Area | Highlights |
 | --- | --- |
 | **Libraries** | Movies, TV, anime, variety, music, custom libraries; multi-root scanning; poster wall; continue watching |
-| **Metadata** | TMDb, Bangumi, Douban, TheTVDB, Fanart, NFO import, manual matching, scrape queue |
+| **Metadata** | TMDb plus an adult number scraper (JavDB/JavBus/MetaTube), NFO import, manual matching, scrape queue |
 | **Playback** | Web player, HLS transcoding, danmaku, subtitles, play profiles, history and favourites |
 | **Emby/Jellyfin client compatible** | Full Emby server protocol implementation: Infuse, SenPlayer, Fileball, and official Emby/Jellyfin clients can add MeBox as an Emby server and sign in with MeBox accounts — poster walls, watch progress, and multi-user work out of the box |
 | **Remote Emby mounts** | Browse remote Emby libraries inside MeBox without a separate Emby client |
@@ -160,7 +160,7 @@ environment:
 ## First-time setup
 
 1. Create a library with a container path such as `/media/Movies`, then scan
-2. Add metadata providers (TMDb, Bangumi, etc.) in system settings
+2. Add the TMDb API in system settings (adult libraries can use MetaTube)
 3. Optionally configure cloud accounts under STRM management
 4. Add the server in Emby-compatible players at `http://SERVER_IP:18080` using MeBox credentials
 

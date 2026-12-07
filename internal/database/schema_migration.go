@@ -43,6 +43,11 @@ func AutoMigrateWithConfig(db *gorm.DB, cfg *config.Config, log *zap.Logger) err
 	if err := removeObsoleteOrganizeData(db); err != nil {
 		return err
 	}
+	// 刮削器收敛为 TMDb + 成人源：清掉老库里豆瓣/Bangumi/TheTVDB/Fanart 的
+	// API 配置行与库级 provider 引用，避免升级后残留失效配置。
+	if err := removeRetiredScrapers(db); err != nil {
+		return err
+	}
 	// 回填书源归属：老库的书源没有 user_id，按「谁书架上有这本书」分配或复制副本。
 	if err := backfillReaderSourceOwnership(db); err != nil {
 		return err

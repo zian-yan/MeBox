@@ -210,7 +210,7 @@ func TestEnrichOneAnimeMixedEpisodesAndTheatrical(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "动漫", Path: `/media/anime`, Type: "anime", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {

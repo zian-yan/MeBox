@@ -107,15 +107,12 @@ type DatabaseConfig struct {
 }
 
 // SecretsConfig 保存 JWT / 第三方 API 密钥（不要提交值）。
+// 刮削器仅保留 TMDb 与成人源：豆瓣 / Bangumi / TheTVDB / Fanart 的密钥字段已移除。
 type SecretsConfig struct {
 	JWTSecret      string `mapstructure:"jwt_secret"`
 	TMDbAPIKey     string `mapstructure:"tmdb_api_key"`
 	TMDbAPIProxy   string `mapstructure:"tmdb_api_proxy"`
 	TMDbImageProxy string `mapstructure:"tmdb_image_proxy"`
-	BangumiToken   string `mapstructure:"bangumi_access_token"`
-	TheTVDBAPIKey  string `mapstructure:"thetvdb_api_key"`
-	FanartAPIKey   string `mapstructure:"fanart_tv_api_key"`
-	DoubanCookie   string `mapstructure:"douban_cookie"`
 	// 用于加密的密钥，如果为空则使用 JWTSecret
 	EncryptionKey string `mapstructure:"encryption_key"`
 }

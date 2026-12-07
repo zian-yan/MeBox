@@ -10,9 +10,9 @@ import (
 	"github.com/truewhile/MeBox/internal/model"
 )
 
-// lookup runs the provider chain after local NFO has been considered:
-// TMDb -> Douban -> Bangumi -> TheTVDB. Douban and Bangumi do not require API
-// keys; providers that are unavailable or return an error are skipped.
+// lookup runs the configured provider chain after local NFO has been
+// considered: TMDb today. Providers that are unavailable or return an error
+// are skipped. Adult libraries never reach this chain.
 //
 // Results are cached per (kind, theatrical, query, year) because every
 // episode of a show produces the same candidate; bypassCache forces a fresh
@@ -70,36 +70,6 @@ func (s *ScraperService) lookupUncached(ctx context.Context, kind string, isThea
 					match.Provider = "tmdb"
 					return match
 				}
-			}
-		case scrapeProviderDouban:
-			if s.douban == nil || !s.douban.Enabled() {
-				continue
-			}
-			if m, err := s.douban.SearchMatch(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithTheatrical(kind, isTheatrical, m) {
-				m.Provider = "douban"
-				return m
-			} else if err != nil {
-				s.log.Debug("douban search failed", zap.String("query", query), zap.Error(err))
-			}
-		case scrapeProviderBangumi:
-			if s.bangumi == nil || !s.bangumi.Enabled() {
-				continue
-			}
-			if m, err := s.bangumi.Search(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithTheatrical(kind, isTheatrical, m) {
-				m.Provider = "bangumi"
-				return m
-			} else if err != nil {
-				s.log.Debug("bangumi search failed", zap.String("query", query), zap.Error(err))
-			}
-		case scrapeProviderTheTVDB:
-			if s.thetvdb == nil || !s.thetvdb.Enabled() || !isTVMetadataKind(kind) {
-				continue
-			}
-			if m, err := s.thetvdb.SearchSeries(ctx, query); err == nil && m != nil && metadataMatchCompatibleWithType(kind, m) {
-				m.Provider = "thetvdb"
-				return m
-			} else if err != nil {
-				s.log.Debug("thetvdb search failed", zap.String("query", query), zap.Error(err))
 			}
 		}
 	}

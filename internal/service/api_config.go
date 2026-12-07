@@ -5,7 +5,7 @@
 // read so values stored on disk are useless without the JWT secret.
 //
 // On first read it seeds the table with the providers supported by
-// MeBox today (TMDb / Bangumi / TheTVDB / Fanart / OpenAI / Douban).
+// MeBox today (TMDb / Adult / MetaTube / OpenAI).
 package service
 
 import (
@@ -37,10 +37,6 @@ func NewAPIConfigService(log *zap.Logger, repo *repository.Container, crypto *Cr
 func (s *APIConfigService) SeedDefaults(ctx context.Context) error {
 	defaults := []model.APIConfig{
 		{Provider: "tmdb", BaseURL: "https://api.themoviedb.org/3", Description: "TMDb (movies + tv)", Enabled: true},
-		{Provider: "bangumi", BaseURL: "https://api.bgm.tv", Description: "Bangumi (anime)", Enabled: true},
-		{Provider: "thetvdb", BaseURL: "https://api4.thetvdb.com/v4", Description: "TheTVDB (tv)", Enabled: true},
-		{Provider: "fanart", BaseURL: "https://webservice.fanart.tv/v3", Description: "Fanart.tv (artwork)", Enabled: true},
-		{Provider: "douban", Description: "Douban cookie (zh metadata)", Enabled: true},
 		{Provider: "adult", BaseURL: "https://javdb.com", Extra: "https://javbus.sbs,https://www.javbus.com,https://www.cdnbus.cyou,https://www.javsee.cyou,https://www.busjav.cyou", Description: "Adult / 番号元数据（JavDB/JavBus）", Enabled: true},
 		{Provider: "metatube", BaseURL: "http://127.0.0.1:7700", Description: "MetaTube Server 番号刮削后端", Enabled: true},
 		{Provider: "openai", BaseURL: "https://api.openai.com/v1", Description: "OpenAI-compatible (smart search)", Enabled: true},

@@ -170,7 +170,7 @@ func TestManualSearchReturnsTMDbCandidatePage(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "电影", Path: "/media/movie", Type: "movie", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -229,7 +229,7 @@ func TestManualSearchFallsBackToMovieFolderForGenericQuery(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "Movies", Path: `/media/movies`, Type: "movie", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -290,7 +290,7 @@ func TestManualSearchReturnsMovieFallbackForTVTypedTMDbSearch(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "电视剧", Path: `/media/tv`, Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -355,7 +355,7 @@ func TestManualSearchAnimeTheatricalPrefersTMDbMovie(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "动漫", Path: `/media/anime`, Type: "anime", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -423,7 +423,7 @@ func TestManualSearchAllProvidersTMDbNumericIDTriesMovieAndTVNamespaces(t *testi
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "电影", Path: `/media/movie`, Type: "movie", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -480,7 +480,7 @@ func TestManualSearchTMDbProviderIDUsesIDLookupOnly(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "电影", Path: `/media/movie`, Type: "movie", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -551,7 +551,7 @@ func TestManualSearchAllProvidersProviderIDSkipsAdultSource(t *testing.T) {
 	if _, err := apiConfig.Update(t.Context(), "adult", APIConfigPatch{BaseURL: &adultBaseURL}); err != nil {
 		t.Fatal(err)
 	}
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log), NewAdultProvider(log, apiConfig))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log), NewAdultProvider(log, apiConfig))
 
 	lib := model.Library{Name: "电影", Path: `/media/movie`, Type: "movie", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -586,7 +586,7 @@ func TestManualTMDbCandidatesSkipOtherProviderIDs(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, nil, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, nil, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	if got := scraper.manualTMDbCandidates(t.Context(), "{douban=36941123}", 0, "movie"); len(got) != 0 {
 		t.Fatalf("tmdb candidates for douban id = %#v, want none", got)
@@ -625,7 +625,7 @@ func TestManualSearchIncludesAdultProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	log := zap.NewNop()
-	scraper := NewScraperService(&config.Config{}, log, repos, nil, nil, nil, nil, NewHub(log), NewAdultProvider(log, apiConfig))
+	scraper := NewScraperService(&config.Config{}, log, repos, nil, NewHub(log), NewAdultProvider(log, apiConfig))
 
 	lib := model.Library{Name: "成人", Path: "/media/adult", Type: "adult", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -682,7 +682,7 @@ func TestApplyManualMatchSavesSelectedCloudMatchWhenDetailsSlow(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "OpenList · Movies", Path: "cloud://openlist/Movies", Type: "movie", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -731,7 +731,7 @@ func TestApplyManualMovieMatchClearsEpisodeMarkers(t *testing.T) {
 	}
 	repos := repository.New(db)
 	log := zap.NewNop()
-	scraper := NewScraperService(&config.Config{}, log, repos, nil, nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(&config.Config{}, log, repos, nil, NewHub(log))
 
 	lib := model.Library{Name: "欧美剧", Path: "/media/tv/euus", Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -818,7 +818,7 @@ func TestApplyManualTVMatchRebuildsEpisodeIdentityFromPath(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	root := t.TempDir()
 	lib := model.Library{Name: "动漫", Path: root, Type: "anime", Enabled: true}

@@ -45,7 +45,7 @@
 | 模块 | 说明 |
 | --- | --- |
 | **媒体库** | 电影、电视剧、动漫、综艺、音乐与自定义库；多根目录、扫库、海报墙、继续观看 |
-| **元数据刮削** | TMDb、Bangumi、Douban、TheTVDB、Fanart 等；支持 NFO、手动匹配、刮削队列 |
+| **元数据刮削** | TMDb 与成人番号刮削源（JavDB/JavBus/MetaTube）；支持 NFO、手动匹配、刮削队列 |
 | **播放** | 网页播放器、HLS 转码、弹幕、字幕、播放配置档、观看历史与收藏 |
 | **Emby/Jellyfin 客户端兼容** | 内置完整 Emby 服务端协议实现：Infuse、SenPlayer、Fileball、Emby/Jellyfin 官方客户端等可直接把本服务当作 Emby 服务器添加，使用 MeBox 账号登录，海报墙、进度同步、多用户无缝衔接 |
 | **远程 Emby 挂载** | 将远程 Emby 媒体库挂载到本地界面统一浏览（无需单独开 Emby 客户端） |
@@ -180,7 +180,7 @@ environment:
 ## 首次使用建议
 
 1. **创建媒体库** → 填写 `/media/...` → 执行扫库
-2. **配置元数据源** → 系统设置中添加 TMDb、Bangumi 等 API
+2. **配置元数据源** → 系统设置中添加 TMDb API（成人库可另配 MetaTube）
 3. **（可选）配置网盘账号** → 在系统设置中添加 OpenList / 115 / WebDAV 等，已入库的 STRM 条目可直接播放
 4. **第三方播放器** → 以 Emby 服务器添加 `http://服务器IP:18080`，使用 MeBox 账号登录
 

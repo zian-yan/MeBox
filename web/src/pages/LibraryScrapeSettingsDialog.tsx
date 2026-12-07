@@ -1,17 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { useEffect, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 
 import type { Library, LibraryScrapeConfig } from '../types'
 import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 
-const METADATA_PROVIDERS = [
-  { id: 'tmdb', label: 'TMDb', hint: '主源，海报/背景/演职员/单集详情' },
-  { id: 'douban', label: 'Douban', hint: '中文标题与评分，无需 API Key' },
-  { id: 'bangumi', label: 'Bangumi', hint: '动画/番剧元数据，无需 API Key' },
-  { id: 'thetvdb', label: 'TheTVDB', hint: '仅剧集，需要 API Key' },
-] as const
+// MeBox ships exactly two scrapers. General libraries use TMDb; adult
+// libraries are pinned to the adult provider by the backend and never fall
+// back to TMDb.
+const GENERAL_PROVIDER = { id: 'tmdb', label: 'TMDb', hint: '主源，海报/背景/演职员/单集详情' }
+const ALLOWED_METADATA_PROVIDERS = ['tmdb'] as const
+const ALLOWED_IMAGE_PROVIDERS = ['tmdb'] as const
 
 const LANGUAGE_OPTIONS = [
   { value: 'zh-CN', label: '简体中文 (zh-CN)' },
@@ -44,11 +43,18 @@ type FormState = {
 const DEFAULT_FORM: FormState = {
   preferred_language: 'zh-CN',
   country_code: 'CN',
-  metadata_fetchers: ['tmdb', 'douban', 'bangumi', 'thetvdb'],
-  image_fetchers: ['fanart'],
+  metadata_fetchers: [...ALLOWED_METADATA_PROVIDERS],
+  image_fetchers: [...ALLOWED_IMAGE_PROVIDERS],
   refresh_mode: 'additive',
   replace_all_images: false,
   auto_refresh_days: 0,
+}
+
+// Older rows may still name removed scrapers; keep only supported providers so
+// saving never writes a configuration the backend would reject.
+function keepSupportedProviders(values: string[] | undefined, allowed: readonly string[]): string[] {
+  const filtered = (values ?? []).filter((value) => allowed.includes(value))
+  return filtered.length > 0 ? filtered : [...allowed]
 }
 
 function formFromLibrary(library: Library | null): FormState {
@@ -57,12 +63,8 @@ function formFromLibrary(library: Library | null): FormState {
   return {
     preferred_language: cfg.preferred_language?.trim() || DEFAULT_FORM.preferred_language,
     country_code: cfg.country_code?.trim() || DEFAULT_FORM.country_code,
-    metadata_fetchers:
-      cfg.metadata_fetchers && cfg.metadata_fetchers.length > 0
-        ? [...cfg.metadata_fetchers]
-        : [...DEFAULT_FORM.metadata_fetchers],
-    image_fetchers:
-      cfg.image_fetchers && cfg.image_fetchers.length > 0 ? [...cfg.image_fetchers] : [...DEFAULT_FORM.image_fetchers],
+    metadata_fetchers: keepSupportedProviders(cfg.metadata_fetchers, ALLOWED_METADATA_PROVIDERS),
+    image_fetchers: keepSupportedProviders(cfg.image_fetchers, ALLOWED_IMAGE_PROVIDERS),
     refresh_mode: cfg.refresh_mode === 'full' ? 'full' : 'additive',
     replace_all_images: Boolean(cfg.replace_all_images),
     auto_refresh_days:
@@ -100,43 +102,11 @@ export function LibraryScrapeSettingsDialog({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, saving, onClose])
 
-  const providerLabel = useMemo(() => {
-    const map = new Map<string, string>(METADATA_PROVIDERS.map((item) => [item.id, item.label]))
-    return (id: string) => map.get(id) ?? id
-  }, [])
-
   if (!open || !library || typeof document === 'undefined') return null
 
   const patch = (next: Partial<FormState>) => setForm((prev) => ({ ...prev, ...next }))
 
-  const toggleFetcher = (id: string) => {
-    setForm((prev) => {
-      const active = prev.metadata_fetchers.includes(id)
-      return {
-        ...prev,
-        metadata_fetchers: active
-          ? prev.metadata_fetchers.filter((item) => item !== id)
-          : [...prev.metadata_fetchers, id],
-      }
-    })
-  }
-
-  const moveFetcher = (index: number, delta: number) => {
-    setForm((prev) => {
-      const target = index + delta
-      if (target < 0 || target >= prev.metadata_fetchers.length) return prev
-      const next = [...prev.metadata_fetchers]
-      const [moved] = next.splice(index, 1)
-      next.splice(target, 0, moved)
-      return { ...prev, metadata_fetchers: next }
-    })
-  }
-
   const submit = async () => {
-    if (form.metadata_fetchers.length === 0) {
-      toast.error('至少保留一个元数据源')
-      return
-    }
     await onSave({
       preferred_language: form.preferred_language,
       country_code: form.country_code,
@@ -198,8 +168,8 @@ export function LibraryScrapeSettingsDialog({
       <div className="space-y-5">
           {isAdultLibrary && (
             <div className="rounded-glass-md border border-[#ff2d55]/30 bg-[#ff2d55]/8 px-4 py-3 text-xs text-[var(--app-subtle)]">
-              这是一个成人媒体库。刮削源固定为成人番号源（JavDB / JavBus / MetaTube），不会回落到通用元数据源；
-              下面的元数据源顺序仅对该库的分类/展示保留，不参与实际匹配。
+              这是一个成人媒体库。刮削源固定为成人番号源（JavDB / JavBus / MetaTube），
+              不会回落到 TMDb 通用元数据源。
             </div>
           )}
 
@@ -238,96 +208,27 @@ export function LibraryScrapeSettingsDialog({
           </section>
 
           <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-[var(--app-text)]">元数据源优先级</h4>
-              <span className="text-[11px] text-[var(--app-muted)]">从上到下依次尝试，命中即停止</span>
+            <h4 className="text-sm font-semibold text-[var(--app-text)]">刮削源</h4>
+            <div className="rounded-xl border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 px-3 py-2.5">
+              <p className="flex items-center gap-2 text-sm font-medium text-[var(--app-text)]">
+                {isAdultLibrary ? 'Adult / 番号源' : GENERAL_PROVIDER.label}
+                <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-normal text-[var(--app-muted)]">
+                  固定
+                </span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--app-muted)]">
+                {isAdultLibrary
+                  ? 'JavDB / JavBus / MetaTube，仅对显式勾选的成人库生效'
+                  : GENERAL_PROVIDER.hint}
+              </p>
             </div>
-
-            <div className="space-y-2">
-              {form.metadata_fetchers.map((id, index) => (
-                <div
-                  key={id}
-                  className="flex items-center gap-3 rounded-xl border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 px-3 py-2"
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[11px] font-semibold text-[var(--app-muted)]">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-[var(--app-text)]">{providerLabel(id)}</p>
-                    <p className="truncate text-[11px] text-[var(--app-muted)]">
-                      {METADATA_PROVIDERS.find((item) => item.id === id)?.hint ?? id}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => moveFetcher(index, -1)}
-                    disabled={index === 0}
-                    className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-white hover:text-[var(--app-text)] disabled:opacity-30"
-                    title="上移"
-                  >
-                    <ArrowUp size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveFetcher(index, 1)}
-                    disabled={index === form.metadata_fetchers.length - 1}
-                    className="rounded-lg p-1.5 text-[var(--app-muted)] transition hover:bg-white hover:text-[var(--app-text)] disabled:opacity-30"
-                    title="下移"
-                  >
-                    <ArrowDown size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleFetcher(id)}
-                    className="rounded-lg px-2 py-1 text-[11px] text-rose-500 transition hover:bg-rose-50"
-                  >
-                    移除
-                  </button>
-                </div>
-              ))}
-              {form.metadata_fetchers.length === 0 && (
-                <p className="rounded-xl border border-dashed border-[var(--app-border)] px-3 py-4 text-center text-xs text-[var(--app-muted)]">
-                  尚未选择任何元数据源
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {METADATA_PROVIDERS.filter((item) => !form.metadata_fetchers.includes(item.id)).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => toggleFetcher(item.id)}
-                  className="rounded-lg border border-[var(--app-border)] bg-white px-2.5 py-1 text-xs text-[var(--app-subtle)] transition hover:border-brand-400 hover:text-[var(--app-brand-text)]"
-                >
-                  + {item.label}
-                </button>
-              ))}
-            </div>
+            <p className="text-[11px] text-[var(--app-muted)]">
+              当前版本仅内置 TMDb 与成人番号刮削器，海报/背景图随元数据源一同获取。
+            </p>
           </section>
 
           <section className="space-y-3">
-            <h4 className="text-sm font-semibold text-[var(--app-text)]">图片与更新策略</h4>
-            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-[var(--app-border)]/80 bg-[var(--app-panel-soft)]/60 px-3 py-2.5">
-              <div>
-                <span className="block text-sm text-[var(--app-text)]">使用 Fanart.tv 补充高清海报/背景</span>
-                <span className="mt-0.5 block text-[11px] text-[var(--app-muted)]">
-                  需要配置 Fanart API Key；关闭后只使用元数据源自带图片
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                className="mt-1 h-5 w-5 accent-brand-500"
-                checked={form.image_fetchers.includes('fanart')}
-                onChange={(event) =>
-                  patch({
-                    image_fetchers: event.target.checked
-                      ? Array.from(new Set([...form.image_fetchers, 'fanart']))
-                      : form.image_fetchers.filter((item) => item !== 'fanart'),
-                  })
-                }
-              />
-            </label>
+            <h4 className="text-sm font-semibold text-[var(--app-text)]">更新策略</h4>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">

@@ -153,7 +153,7 @@ func TestEnrichOneCloudPathHintOverridesStaleTMDbID(t *testing.T) {
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	cfg.Secrets.TMDbImageProxy = upstream.URL + "/images"
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "OpenList · 国产剧", Path: "cloud://openlist/国产剧", Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -245,7 +245,7 @@ func TestEnrichOneRejectsStaleEpisodeTMDbIDBySeriesTitle(t *testing.T) {
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	cfg.Secrets.TMDbImageProxy = upstream.URL + "/images"
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	lib := model.Library{Name: "OpenList · 国产剧", Path: "cloud://openlist/国产剧", Type: "tv", Enabled: true}
 	if err := repos.DB.Create(&lib).Error; err != nil {
@@ -341,7 +341,7 @@ func TestEnrichOneUsesLocalPathExternalIDHints(t *testing.T) {
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	root := t.TempDir()
 	mediaPath := filepath.Join(root, "错误标题 (2010) {tmdb-27205}", "bad-file-name.mkv")

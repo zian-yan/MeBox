@@ -8,27 +8,26 @@ import (
 	"github.com/truewhile/MeBox/internal/repository"
 )
 
+// MeBox ships exactly two scrapers: TMDb for general libraries and the adult
+// provider (restricted to libraries explicitly listed in "adult.library_ids").
 const (
-	scrapeProviderTMDb    = "tmdb"
-	scrapeProviderDouban  = "douban"
-	scrapeProviderBangumi = "bangumi"
-	scrapeProviderTheTVDB = "thetvdb"
-	scrapeProviderFanart  = "fanart"
-	scrapeProviderAdult   = "adult"
+	scrapeProviderTMDb  = "tmdb"
+	scrapeProviderAdult = "adult"
 
 	scrapeRefreshAdditive = "additive"
 	scrapeRefreshFull     = "full"
 )
 
-// defaultMetadataFetchers mirrors the historical provider chain. It is only
-// used when a library has no explicit configuration (or for libraries created
-// before per-library settings existed).
+// defaultMetadataFetchers is used when a library has no explicit configuration
+// (or for libraries created before per-library settings existed).
 func defaultMetadataFetchers() []string {
-	return []string{scrapeProviderTMDb, scrapeProviderDouban, scrapeProviderBangumi, scrapeProviderTheTVDB}
+	return []string{scrapeProviderTMDb}
 }
 
+// defaultImageFetchers keeps TMDb as the only artwork source: TMDb artwork is
+// attached by the metadata provider itself.
 func defaultImageFetchers() []string {
-	return []string{scrapeProviderFanart}
+	return []string{scrapeProviderTMDb}
 }
 
 // LoadLibraryScrapeConfig resolves the effective scrape configuration for a
@@ -74,7 +73,7 @@ func LibraryUsesProvider(cfg model.LibraryScrapeConfig, provider string) bool {
 }
 
 // LibraryUsesImageProvider reports whether the effective config asks for an
-// artwork provider (Fanart.tv today).
+// artwork provider (TMDb today).
 func LibraryUsesImageProvider(cfg model.LibraryScrapeConfig, provider string) bool {
 	provider = strings.ToLower(strings.TrimSpace(provider))
 	for _, item := range cfg.ImageFetchers {
@@ -145,18 +144,6 @@ func (s *ScraperService) anyProviderForLibraryConfig(ctx context.Context, lib *m
 		switch strings.ToLower(strings.TrimSpace(provider)) {
 		case scrapeProviderTMDb:
 			if s.tmdb != nil && s.tmdb.Enabled() {
-				return true
-			}
-		case scrapeProviderDouban:
-			if s.douban != nil && s.douban.Enabled() {
-				return true
-			}
-		case scrapeProviderBangumi:
-			if s.bangumi != nil && s.bangumi.Enabled() {
-				return true
-			}
-		case scrapeProviderTheTVDB:
-			if s.thetvdb != nil && s.thetvdb.Enabled() {
 				return true
 			}
 		case scrapeProviderAdult:

@@ -254,7 +254,7 @@ export function ScraperQueuePage({ embedded = false }: { embedded?: boolean }) {
                 ))}
             </div>
             <p className="text-xs text-[var(--app-muted)] mt-0.5">
-              媒体元数据在线识别与海报/剧照下载进度（TMDb / 豆瓣 / Bangumi / TheTVDB）
+              媒体元数据在线识别与海报/剧照下载进度（TMDb / Adult）
             </p>
           </div>
         </div>

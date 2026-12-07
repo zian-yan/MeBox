@@ -50,7 +50,7 @@ func TestEnrichOneAcceptsProviderFirstResultEvenWithDifferentYear(t *testing.T) 
 	cfg.Secrets.TMDbAPIKey = "test-key"
 	cfg.Secrets.TMDbAPIProxy = upstream.URL
 	log := zap.NewNop()
-	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, NewTMDbProvider(cfg, log, nil), NewHub(log))
 
 	root := t.TempDir()
 	mediaPath := filepath.Join(root, "Auto Show (2026)", "Season 1", "Auto Show - S01E03 - 第 3 集.mkv")
@@ -94,7 +94,7 @@ func TestEnrichOnePrefersLocalMetadataWithoutProvider(t *testing.T) {
 	}
 	repos := repository.New(db)
 	log := zap.NewNop()
-	scraper := NewScraperService(&config.Config{}, log, repos, nil, nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(&config.Config{}, log, repos, nil, NewHub(log))
 
 	root := t.TempDir()
 	showDir := filepath.Join(root, "间谍过家家")

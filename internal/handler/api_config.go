@@ -1,4 +1,4 @@
-// Package handler — third-party API config (TMDb / Bangumi / TheTVDB / …).
+// Package handler — third-party API config (TMDb / Adult / MetaTube / …).
 //
 // All routes live under /api/admin/api-configs/* so only administrators
 // can list / update / delete provider keys.

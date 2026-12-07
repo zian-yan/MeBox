@@ -138,14 +138,14 @@ func (s *MediaService) UpdateLibraryScrapeConfig(ctx context.Context, libraryID 
 	cfg = cfg.Normalized()
 	for _, provider := range cfg.MetadataFetchers {
 		switch provider {
-		case scrapeProviderTMDb, scrapeProviderDouban, scrapeProviderBangumi, scrapeProviderTheTVDB, scrapeProviderAdult:
+		case scrapeProviderTMDb, scrapeProviderAdult:
 		default:
 			return fmt.Errorf("unsupported metadata provider: %s", provider)
 		}
 	}
 	for _, provider := range cfg.ImageFetchers {
 		switch provider {
-		case scrapeProviderFanart, scrapeProviderTMDb:
+		case scrapeProviderTMDb:
 		default:
 			return fmt.Errorf("unsupported image provider: %s", provider)
 		}

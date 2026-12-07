@@ -1,11 +1,10 @@
 // Package service — scraper orchestrator.
 //
 // ScraperService follows a Jellyfin-style model: local metadata readers run
-// first, then the library's ordered metadata providers (default
-// TMDb -> Douban -> Bangumi -> TheTVDB), then the library's image providers
-// (Fanart.tv today). The first type-compatible provider result is accepted.
-// Adult providers run only for libraries explicitly listed in
-// "adult.library_ids" and never fall back to the general chain.
+// first, then the library's ordered metadata providers (TMDb is the only
+// general provider). The first type-compatible provider result is accepted.
+// The adult provider runs only for libraries explicitly listed in
+// "adult.library_ids" and never falls back to the general chain.
 package service
 
 import (
@@ -94,7 +93,6 @@ func (s *ScraperService) EnrichOneWithOptions(ctx context.Context, m *model.Medi
 
 	if !options.ForceRematch {
 		if match := s.matchFromMediaExternalIDs(ctx, m, lib); match != nil {
-			s.applyFanartArtworkForConfig(ctx, match, cfg)
 			mergeLocalMetadataIntoMatch(match, local)
 			return s.applyProviderMatchWithOptions(ctx, m, lib, match, options)
 		}
@@ -130,14 +128,13 @@ func (s *ScraperService) EnrichOneWithOptions(ctx context.Context, m *model.Medi
 		}
 		return s.markScrapeNoMatch(ctx, m, query)
 	}
-	s.applyFanartArtworkForConfig(ctx, match, cfg)
 	mergeLocalMetadataIntoMatch(match, local)
 
 	return s.applyProviderMatchWithOptions(ctx, m, lib, match, options)
 }
 
 // enrichAdultLibrary is the only entry point allowed to call the adult
-// provider. It never falls back to TMDb/Douban/Bangumi/TheTVDB.
+// provider. It never falls back to the general TMDb chain.
 func (s *ScraperService) enrichAdultLibrary(ctx context.Context, m *model.Media, lib *model.Library, local *LocalMetadata, selected bool, options ScrapeOptions) error {
 	if !selected {
 		return s.markScrapeNoMatch(ctx, m, "adult library not selected or adult content disabled")

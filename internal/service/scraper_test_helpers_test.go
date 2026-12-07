@@ -101,7 +101,7 @@ func newTestScraper(t *testing.T) (*ScraperService, *repository.Container, func(
 	cfg.Secrets.TMDbImageProxy = upstream.URL + "/images"
 	log := zap.NewNop()
 	tmdb := NewTMDbProvider(cfg, log, nil)
-	scraper := NewScraperService(cfg, log, repos, tmdb, nil, nil, nil, NewHub(log))
+	scraper := NewScraperService(cfg, log, repos, tmdb, NewHub(log))
 
 	return scraper, repos, upstream.Close
 }

@@ -48,7 +48,7 @@ const MODULE_GUIDES = [
     title: '智能刮削与元数据',
     badge: '海报与信息',
     description:
-      '内置 TMDb、Bangumi、TheTVDB、豆瓣等元数据源。入库时自动识别文件名匹配海报、背景图、演职员及中文简介。支持手动精确搜刮、识别词过滤（过滤广告词与压制组标签）及 NFO 本地文件导出。',
+      '内置 TMDb 与成人番号刮削源。入库时自动识别文件名匹配海报、背景图、演职员及中文简介。支持手动精确搜刮、识别词过滤（过滤广告词与压制组标签）及 NFO 本地文件导出。',
   },
   {
     icon: Play,
@@ -250,7 +250,7 @@ export function AboutSettingsPanel() {
               <span className="font-semibold text-[var(--app-text)] text-sm">智能识别与刮削</span>
             </div>
             <p className="text-xs leading-relaxed text-[var(--app-muted)]">
-              扫描入库后，后台服务会自动提取文件名并通过 TMDb / 豆瓣 / Bangumi 等抓取高清海报、演职员与分集信息；如遇特殊命名，可在详情页中一键进行「手动搜刮」。
+              扫描入库后，后台服务会自动提取文件名并通过 TMDb（成人库走番号源）抓取高清海报、演职员与分集信息；如遇特殊命名，可在详情页中一键进行「手动搜刮」。
             </p>
           </div>
 
