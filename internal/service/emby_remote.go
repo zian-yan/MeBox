@@ -162,8 +162,37 @@ type embyRemotePersonImageRef struct {
 // embyRemoteMaxImageTags 限制图片标签映射的条目数，避免长期运行后无界增长。
 const embyRemoteMaxImageTags = 20000
 
+// newEmbyRemoteTransport 构造远程 Emby 专用连接池。
+//
+// 必须显式配置而不是直接复用 http.DefaultTransport：后者的
+// MaxIdleConnsPerHost 只有 2，而首页会同时打几十路 /Items、/Items/Latest
+// 与图片回源请求，跨境线路上会不断重建 TCP/TLS。这里把每主机空闲连接
+// 提到 32，让突发请求复用已经建立（且已通过 TLS 握手）的连接。
+func newEmbyRemoteTransport() *http.Transport {
+	return &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   32,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		// 只限制「等到响应头」的时间。API client 自身有 15s 整体超时；
+		// stream client 没有整体超时（否则长视频会被掐断），因此靠这里
+		// 兜住上游在排队/握手阶段卡死的情况，避免 goroutine 永久悬挂。
+		ResponseHeaderTimeout: 30 * time.Second,
+	}
+}
+
 // NewEmbyRemoteService 构造远程 Emby 聚合服务。
 func NewEmbyRemoteService(cfg *config.Config, log *zap.Logger, repo *repository.Container, crypto *CryptoService) *EmbyRemoteService {
+	// API 与流式代理共用同一个 Transport（也就共用连接池）：两者打的是
+	// 同一批远程主机，分开建池会让空闲连接数翻倍且彼此无法复用。
+	transport := newEmbyRemoteTransport()
 	return &EmbyRemoteService{
 		cfg:    cfg,
 		log:    log,
@@ -171,13 +200,13 @@ func NewEmbyRemoteService(cfg *config.Config, log *zap.Logger, repo *repository.
 		crypto: crypto,
 		http: &http.Client{
 			Timeout:   embyRemoteHTTPTimeout,
-			Transport: &embyRemoteTransport{base: http.DefaultTransport},
+			Transport: &embyRemoteTransport{base: transport},
 		},
 		// 流式代理必须用无整体 Timeout 的 client：http.Client.Timeout
 		// 覆盖整个响应体读取过程，15s 的常规超时会让代理播放播到
 		// 15 秒整被掐断。生命周期由请求 ctx 控制。
 		stream: &http.Client{
-			Transport: &embyRemoteTransport{base: http.DefaultTransport},
+			Transport: &embyRemoteTransport{base: transport},
 		},
 		remoteGate: make(chan struct{}, embyRemoteConcurrencyLimit),
 	}

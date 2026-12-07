@@ -553,10 +553,11 @@ func listMediaHandler(svc *service.Container) gin.HandlerFunc {
 				c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 				return
 			}
-			itemTypes := ""
-			if view, err := svc.EmbyRemote.RemoteLibraryByID(ctx, mountID, remoteID); err == nil && view != nil {
-				itemTypes = remoteLibraryItemTypes(view.CollectionType)
-			}
+			// 挂载行已经带了远程库类型（ResolveMount 从 emby_mounts 读取），
+			// 不必再走 RemoteLibraryByID：那会遍历全部挂载 × 账号重新聚合
+			// 远程 Views，只为拿一个 CollectionType，在远程库列表上是明显的
+			// 重复开销。
+			itemTypes := remoteLibraryItemTypes(mount.CollectionType)
 			items, total, err := svc.EmbyRemote.RemoteLibraryMedia(ctx, mount, acct, remoteID, itemTypes, (page-1)*size, size)
 			if err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
